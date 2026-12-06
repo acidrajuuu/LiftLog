@@ -986,8 +986,9 @@ const goalBlock=(k,ex)=>goalsFor(ex).map(g=>dayBar(k,g)).join('');
 let T={end:0,h:null};
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.2,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.2);o.start(c.currentTime+t);o.stop(c.currentTime+t+.2)})}catch(e){}try{Bridge&&Bridge.vibrate?Bridge.vibrate():navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function tickH(){try{if(Bridge&&Bridge.tick)Bridge.tick();else if(navigator.vibrate)navigator.vibrate(4)}catch(e){}}
-function startTimer(sec){T.end=Date.now()+sec*1000;$('#timer').classList.add('on');clearInterval(T.h);T.h=setInterval(tick,250);tick()}
-function tick(){const l=Math.max(0,Math.round((T.end-Date.now())/1000));$('#tleft').textContent=Math.floor(l/60)+':'+pad(l%60);if(l<=0){clearInterval(T.h);beep();setTimeout(()=>$('#timer').classList.remove('on'),1500)}}
+const restSync=()=>{T.nat=0;try{if(Bridge&&Bridge.restAt){if(T.end>Date.now()+1500)Bridge.restAt(T.end,'Next set');else Bridge.restOff()}}catch(e){}};
+function startTimer(sec){T.end=Date.now()+sec*1000;restSync();$('#timer').classList.add('on');clearInterval(T.h);T.h=setInterval(tick,250);tick()}
+function tick(){const l=Math.max(0,Math.round((T.end-Date.now())/1000));if(l<=0&&T.end&&Date.now()-T.end>3000){clearInterval(T.h);$('#timer').classList.remove('on');return}if(l<=1&&!T.nat&&!document.hidden){T.nat=1;try{Bridge&&Bridge.restOff&&Bridge.restOff()}catch(e){}}$('#tleft').textContent=Math.floor(l/60)+':'+pad(l%60);if(l<=0){clearInterval(T.h);beep();setTimeout(()=>$('#timer').classList.remove('on'),1500)}}
 let tT=null;function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600)}
 const sheet=h=>{$('#pane').innerHTML='<div class="grab"></div>'+h;$('#pane').scrollTop=0;$('#sheet').classList.add('on');document.body.style.overflow='hidden'};
 const sclose=()=>{$('#sheet').classList.remove('on');document.body.style.overflow='';if(V.tab==='set'&&V.rx){V.rx=null;render()}};
@@ -1833,7 +1834,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   case 'exp':{const t=JSON.stringify(S);if(Bridge&&Bridge.copy){try{Bridge.copy(t);toast('Backup copied. Paste it into a note to keep it.')}catch(e){}re=false;break}navigator.clipboard.writeText(t).then(()=>toast('Backup copied. Paste it into a note to keep it.'),()=>{$('#imp').classList.remove('hide');$('#impt').value=t;toast('Copy the text in the box')});re=false;break}
   case 'impshow':$('#imp').classList.toggle('hide');re=false;break;
   case 'imp':try{const p=JSON.parse($('#impt').value);if(!p.cfg||!p.days)throw 0;restoreFrom(p)}catch(e){toast('That text is not a Lift Log backup');re=false}break;
-  case 't-30':T.end-=30000;tick();re=false;break;case 't+30':T.end+=30000;tick();re=false;break;case 'tstop':T.end=Date.now();clearInterval(T.h);$('#timer').classList.remove('on');re=false;break;
+  case 't-30':T.end-=30000;restSync();tick();re=false;break;case 't+30':T.end+=30000;restSync();tick();re=false;break;case 'tstop':T.end=Date.now();restSync();clearInterval(T.h);$('#timer').classList.remove('on');re=false;break;
   case 'newex':{const n=$('#newex').value.trim();if(!n){re=false;break}d().ex.push({n,g:'Chest',t:'mc',sets:[0,1,2,3].map(()=>({w:'',r:'',d:0}))});touch(k);break}
   default:re=false}
   if(re)render()});
@@ -2021,13 +2022,13 @@ async function buildFigure(T){const gltf=await new Promise((ok,no)=>new BM.GLTF(
   const G={};for(const k in parts){const geo=BM.merge(parts[k],false);geo.translate(-cx,-box.min.y,-cz);geo.scale(sc,sc,sc);
     if(k==='forearms')cut(geo,(p,i)=>p.getY(i)<wristY&&Math.abs(p.getX(i))>.12);
     if(k==='calves')cut(geo,(p,i)=>p.getY(i)<ankleY+.012);
+    if(k==='traps')cut(geo,(p,i)=>{const ax=Math.abs(p.getX(i));return ax<.11&&p.getY(i)>top-.2-Math.max(0,ax-.06)*.5});
     G[k]=geo}
   /* thicken whole limbs around their own axis so the muscle layers stay together */
   const thick=(keys,f,side)=>{const bins={},B2=.02,each=fn=>keys.forEach(k=>{const p=G[k]&&G[k].attributes.position;if(!p)return;for(let i=0;i<p.count;i++)if(Math.sign(p.getX(i))===side)fn(p,i);p.needsUpdate=true});
     each((p,i)=>{const b=Math.round(p.getY(i)/B2),o=bins[b]||(bins[b]={x:0,z:0,n:0});o.x+=p.getX(i);o.z+=p.getZ(i);o.n++});
     each((p,i)=>{const o=bins[Math.round(p.getY(i)/B2)];if(!o)return;const ax=o.x/o.n,az=o.z/o.n;p.setX(i,ax+(p.getX(i)-ax)*f);p.setZ(i,az+(p.getZ(i)-az)*f)})};
   /* longer neck: stretch the traps and neck muscles up from the shoulder line */
-  {const p=G.traps&&G.traps.attributes.position,base=top-.3;if(p){for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>base){const w=Math.max(0,Math.min(1,1-(Math.abs(p.getX(i))-.045)/.11));p.setY(i,base+(y-base)*(1+.3*w))}}p.needsUpdate=true}}
   for(const sd of [-1,1]){thick(['biceps','triceps','forearms'],1.16,sd);thick(['quads','hams','adductors'],1.07,sd);thick(['calves'],1.1,sd)}
   for(const k in G){const geo=G[k];geo.computeVertexNormals();
     const m=new T.MeshStandardMaterial({color:0xeceef3,roughness:.38,metalness:.05});if(k!=='other')mats[k]=m;const mesh=new T.Mesh(geo,m);mesh.userData.k=k==='other'?null:k;g.add(mesh);meshes.push(mesh)}
@@ -2046,8 +2047,9 @@ async function buildFigure(T){const gltf=await new Promise((ok,no)=>new BM.GLTF(
         /* heavier brow, a touch wider cheekbones */
         z+=.005*ss((z-.03)/.03)*ss(1-Math.abs(y-(jaw+.14))/.022);x*=1+.04*ss(1-Math.abs(y-(jaw+.11))/.03);
         /* thick neck, blended into the jaw */
-        x*=1.18-.18*up;z*=1.1-.1*up;if(y<jaw)p.setY(i,jaw-(jaw-y)*1.6);
-        p.setX(i,x+hx);p.setZ(i,z+hz)}geo.translate(-(b.min.x+b.max.x)/2,top-.055-jaw,nk-.004-(b.min.z+b.max.z)/2+.012)});
+        /* one solid neck: thick under the jaw, flaring into the trapezius */
+        const fl=ss((jaw-y-.03)/.15);x*=(1.06-.06*up)*(1+.42*fl);z*=(1.05-.05*up)*(1+.15*fl);if(y<jaw)p.setY(i,jaw-(jaw-y)*2.6);
+        p.setX(i,x+hx);p.setZ(i,z+hz)}geo.translate(-(b.min.x+b.max.x)/2,top-.055-jaw,nk-.004-(b.min.z+b.max.z)/2+.016)});
     [['handL',1],['handR',-1]].forEach(([k,sd])=>{const H=HB.find(b=>Math.sign(b.min.x+b.max.x)===sd);if(!H||!P[k])return;
       mk(P[k],(geo,b)=>geo.translate((H.min.x+H.max.x)/2-(b.min.x+b.max.x)/2,wristY+.03-b.max.y,(H.min.z+H.max.z)/2-(b.min.z+b.max.z)/2))});
     [['footL',1],['footR',-1]].forEach(([k,sd])=>{const F=FB.find(b=>Math.sign(b.min.x+b.max.x)===sd);if(!F||!P[k])return;
