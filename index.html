@@ -611,6 +611,10 @@ nav button.on{color:var(--ink)}
 .pill.dn{background:linear-gradient(160deg,rgba(79,220,127,.24),rgba(79,220,127,.05));border-color:rgba(79,220,127,.35)}
 .pill.dn b{color:var(--ink)}
 .pill.sel{border-color:var(--gc);box-shadow:inset 0 0 0 1px var(--gc),0 0 20px -4px var(--gc);transform:translateY(-1px)}
+.vrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 14px 12px;margin-top:-2px}.vrow::-webkit-scrollbar{display:none}
+.vrow button{flex:none;height:32px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);color:var(--mut);font-size:12.5px;font-weight:560;transition:background .25s,color .25s,border-color .25s}
+.vrow button.on{background:color-mix(in srgb,var(--gc) 22%,transparent);border-color:var(--gc);color:var(--ink)}
+.pill small.vt{color:color-mix(in srgb,var(--gc) 70%,#fff)}
 .pill.sel b{color:var(--ink)}
 .pill.add{min-width:46px;color:var(--mut);font-size:22px}
 .ruw .rlab{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--mut);z-index:2;pointer-events:none}
@@ -921,7 +925,7 @@ const pend=()=>S.cfg.pending;
 function pullPending(k,rt){const P=pend(),mine=P.filter(x=>x.rt===rt);if(!mine.length)return;const d=own(k);
   for(const x of mine)d.rem.push({id:x.id,t:x.t,from:x.from,done:0,via:'Routine '+rt});S.cfg.pending=P.filter(x=>x.rt!==rt);touchCfg()}
 const logged=d=>d.ex.some(e=>e.sets.some(s=>num(s.r)>0));
-function mk(rx,k){const p=plan(rx,k);return {n:rx.n,g:rx.g,t:rx.t,sets:p.w.map(w=>({w,r:'',d:0}))}}
+function mk(rx,k){const p=plan(rx,k),ls=p.last&&varsOf(rx.n)?p.last.e.sets:null;return {n:rx.n,g:rx.g,t:rx.t,sets:p.w.map((w,i)=>{const s={w,r:'',d:0},v=ls&&ls[i]&&ls[i].v;if(v)s.v=v;return s})}}
 function startRoutine(k,id){const d=own(k);
   if(logged(d)&&d.rt!==id&&isLift(id)){toast('Sets are already logged on this day. Remove them first to switch routine.');return}
   d.rt=d.rt===id?'':id;V.rtOpen=false;
@@ -1217,7 +1221,9 @@ const setRuler=(i,w,smooth)=>{const R=RU['rw'+i];if(R)R.set(w,smooth)};
 /* set logging */
 function lastSet(i,e,j){const p=plan(rxOf(e.n),V.date);const s=p.last&&p.last.e.sets[j];return s&&num(s.r)>0?s:null}
 function repInit(i,e,j){const s=e.sets[j];if(s&&s.d&&num(s.r))return num(s.r);const l=lastSet(i,e,j);return l?num(l.r):e.pr?1:rxOf(e.n).max}
-function pillsHTML(i,e){const j=actSet(i,e);return e.sets.map((s,n)=>{const l=lastSet(i,e,n);return `<button class="pill${s.d?' dn':''}${n===j?' sel':''}" data-a="psel" data-i="${i}" data-j="${n}"><b>${s.d?`${kg(num(s.w))}×${s.r}`:String(s.w)!==''?kg(num(s.w)):'–'}</b><small>${s.d?'Set '+(n+1):l?`last ${kg(num(l.w))}×${l.r}`:'Set '+(n+1)}</small></button>`}).join('')+`<button class="pill add" data-a="addset" data-i="${i}" aria-label="Add set">+</button>`}
+function pillsHTML(i,e){const j=actSet(i,e),vs=varsOf(e.n);return e.sets.map((s,n)=>{const l=lastSet(i,e,n);return `<button class="pill${s.d?' dn':''}${n===j?' sel':''}" data-a="psel" data-i="${i}" data-j="${n}"><b>${s.d?`${kg(num(s.w))}×${s.r}`:String(s.w)!==''?kg(num(s.w)):'–'}</b>${vs?`<small class="vt">${esc(varOf(e.n,s.v).l)}</small>`:`<small>${s.d?'Set '+(n+1):l?`last ${kg(num(l.w))}×${l.r}`:'Set '+(n+1)}</small>`}</button>`}).join('')+`<button class="pill add" data-a="addset" data-i="${i}" aria-label="Add set">+</button>`}
+function varRow(i,e){const vs=varsOf(e.n);if(!vs)return '';const cur=varOf(e.n,(e.sets[actSet(i,e)]||{}).v).id;return vs.map(v=>`<button class="${v.id===cur?'on':''}" data-a="svar" data-i="${i}" data-v="${v.id}">${esc(v.l)}</button>`).join('')}
+function updVar(i,e){const el=$id('vr_'+i);if(el)el.innerHTML=varRow(i,e)}
 function updLogBtn(i){const e=day(V.date).ex[i],lb=$id('lb'+i);if(!e||!lb)return;const j=actSet(i,e),s=e.sets[j],w=RU['rw'+i]?RU['rw'+i].val():num(s.w),r=RU['rr'+i]?RU['rr'+i].val():1;
   lb.innerHTML=`${ICK}${s.d?'Update':'Log'} set ${j+1}<span>${kg(w)} kg × ${r}</span>`;const ud=$id('ud'+i);if(ud)ud.classList.toggle('hide',!s.d)}
 function initCard(i){const e=day(V.date).ex[i];if(!e)return;const {load}=lookOf(e.n),j=actSet(i,e),s=e.sets[j];
@@ -1227,7 +1233,7 @@ function initCard(i){const e=day(V.date).ex[i];if(!e)return;const {load}=lookOf(
 function commitW(i,w){const k=V.date,e=own(k).ex[i];if(!e)return;const j=actSet(i,e),s=e.sets[j];if(s.d){setLoad(i,true,w);updLogBtn(i);return}
   const old=s.w;s.w=w;for(let m=j+1;m<e.sets.length;m++){const sm=e.sets[m];if(!sm.d&&(String(sm.w)===''||num(sm.w)===num(old)))sm.w=w}
   touch(k);const pl=$id('pl_'+i);if(pl)pl.innerHTML=pillsHTML(i,e);setLoad(i,true);updLogBtn(i);refreshNums()}
-function selSet(i,j){V.act[i]=j;const e=day(V.date).ex[i];if(!e)return;const s=e.sets[j];const pl=$id('pl_'+i);if(pl)pl.innerHTML=pillsHTML(i,e);
+function selSet(i,j){V.act[i]=j;const e=day(V.date).ex[i];if(!e)return;const s=e.sets[j];const pl=$id('pl_'+i);if(pl)pl.innerHTML=pillsHTML(i,e);updVar(i,e);
   const rw=RU['rw'+i],rr=RU['rr'+i];if(rw)rw.set(num(s.w),true);if(rr)rr.set(repInit(i,e,j),true);setLoad(i,true);updLogBtn(i)}
 function rerenderEx(i){const k=V.date,d=day(k),el=$id('ex'+i);if(!el||!d.ex[i])return;el.outerHTML=exCard(k,d,d.ex[i],i);setLoad(i,false);initCard(i);refreshNums()}
 function logSet(i){const k=V.date,d=own(k),e=d.ex[i];if(!e)return;const j=actSet(i,e),s=e.sets[j],wasDone=s.d;
@@ -1348,6 +1354,7 @@ function exCard(k,d,e,i){const rx=rxOf(e.n),p=plan(rx,k),best=bestBefore(e.n,k),
    ${lad}
    ${stageShell(i,lk.load,lk.pose)}
    <div class="pills" id="pl_${i}">${pillsHTML(i,e)}</div>
+   ${varsOf(e.n)?`<div class="vrow" id="vr_${i}">${varRow(i,e)}</div>`:''}
    ${rulerBox('rw'+i,rulerVals(lk.load),lk.load==='db'?40:12,'kg',v=>lk.load==='db'||Math.abs(v%10)<1e-6)}
    ${rulerBox('rr'+i,REPV,30,'reps',()=>true,v=>String(v))}
    <div class="logrow"><button class="undo hide" id="ud${i}" data-a="unlog" data-i="${i}" aria-label="Undo this set">↺</button><button class="logb" id="lb${i}" data-a="logset" data-i="${i}"></button></div>
@@ -1763,7 +1770,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   case 'sstart':d().start=Date.now();d().end=null;touch(k);break;
   case 'send':d().end=Date.now();touch(k);break;
   case 'ck':{const e=d().ex[i],s=e.sets[j];s.d=s.d?0:1;if(s.d&&!num(s.r)){s.r=e.pr?1:rxOf(e.n).max}if(s.d){startTimer(e.pr?270:REST[e.t]||90);if(!d().start)d().start=Date.now()-60000}touch(k);if(s.d)checkWins(k,i);V.act[i]=Math.min(j+1,e.sets.length-1);break}
-  case 'addset':{const e=d().ex[i],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:'',d:0});V.act[i]=e.sets.length-1;touch(k);rerenderEx(i);re=false;break}
+  case 'addset':{const e=d().ex[i],l=e.sets[e.sets.length-1];e.sets.push(l&&l.v?{w:l.w,r:'',d:0,v:l.v}:{w:l?l.w:'',r:'',d:0});V.act[i]=e.sets.length-1;touch(k);rerenderEx(i);re=false;break}
   case 'delset':{const e=d().ex[i];if(e.sets.length>1){e.sets.pop();if(V.act[i]>=e.sets.length)delete V.act[i];touch(k);rerenderEx(i)}re=false;break}
   case 'exmenu':V.more[i]=!V.more[i];break;
   case 'exup':if(i>0){const e=d().ex;[e[i-1],e[i]]=[e[i],e[i-1]];V.more={};touch(k)}break;
@@ -1800,6 +1807,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   case 'sclose':sclose();re=false;break;
   case 'logset':logSet(i);re=false;break;
   case 'psel':selSet(i,j);re=false;break;
+  case 'svar':{const e=own(k).ex[i];if(!e){re=false;break}const s=e.sets[actSet(i,e)];if(s){s.v=b.dataset.v;touch(k);const pl=$id('pl_'+i);if(pl)pl.innerHTML=pillsHTML(i,e);updVar(i,e);try{Bridge&&Bridge.tick&&Bridge.tick()}catch(_){}}re=false;break}
   case 'unlog':{const e=d().ex[i],jj=actSet(i,e);e.sets[jj].d=0;e.sets[jj].r='';touch(k);rerenderEx(i);re=false;break}
   case 'mval':{const kk=b.dataset.k,dd=day(k);if(kk==='steps')openVal({title:'Steps',unit:'steps',vals:rng(0,40000,100),rw:8,major:v=>v%1000===0,fmt:big,lab:v=>(v/1000)+'k',cur:num(dd.steps),clear:1,save:v=>{own(k).steps=v;own(k).stepsSrc='Set by hand'}});
     if(kk==='sleep')openVal({title:'Sleep',unit:'hours',vals:rng(0,14,.25),rw:12,major:v=>v%1===0,cur:dd.sleep!=null?num(dd.sleep):7.5,clear:1,save:v=>{own(k).sleep=v}});
@@ -1905,43 +1913,80 @@ const dragEnd=()=>{if(DR0){clearTimeout(DR0.t);DR0=null}if(!DR)return;const {ri,
 document.addEventListener('touchend',dragEnd,{passive:true});document.addEventListener('touchcancel',dragEnd,{passive:true});
 const bindDrag=()=>document.querySelectorAll('.rrow').forEach(r=>{if(!r._dg){r._dg=1;r.addEventListener('touchmove',dragMove,{passive:false})}});
 /* ---------- body map: 3D muscles coloured by recovery, volume, strength; stomach for food ---------- */
-const MUS={chest:'Chest',fdelt:'Front delts',sdelt:'Side delts',rdelt:'Rear delts',traps:'Traps',lats:'Lats',upper:'Upper back',lower:'Lower back',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',obliques:'Obliques',glutes:'Glutes',quads:'Quads',hams:'Hamstrings',adductors:'Adductors',calves:'Calves'};
-const GMAP={Chest:'chest',Back:'lats','Lower back':'lower',Shoulders:'fdelt','Rear delts':'rdelt',Biceps:'biceps',Triceps:'triceps',Quads:'quads',Hamstrings:'hams',Calves:'calves',Abs:'abs'};
-function musclesOf(n,g){const s=(n||'').toLowerCase(),m={},a=(k,v)=>{m[k]=Math.max(m[k]||0,v)};
-  if(/reverse pec|rear delt|face pull/.test(s)){a('rdelt',1);a('upper',.5);a('traps',.3)}
-  else if(/fly|pec deck|crossover/.test(s)){a('chest',1);a('fdelt',.3)}
-  else if(/bench|chest press|push-?up|\bdips?\b/.test(s)||(/press/.test(s)&&g==='Chest')){a('chest',1);a('fdelt',/incline/.test(s)?.6:.4);a('triceps',.5)}
-  else if(/lateral raise|upright/.test(s)){a('sdelt',1);a('traps',/upright/.test(s)?.6:.2)}
-  else if(/front raise/.test(s))a('fdelt',1);
-  else if(/shoulder press|overhead press|military|\bohp\b/.test(s)){a('fdelt',1);a('sdelt',.5);a('triceps',.5);a('traps',.2)}
-  else if(/pull-?up|chin-?up|pulldown|lat pull/.test(s)){a('lats',1);a('biceps',/chin/.test(s)?.7:.5);a('rdelt',.3);a('upper',.4);a('forearms',.2)}
-  else if(/row/.test(s)){a('upper',1);a('lats',.7);a('rdelt',.5);a('biceps',.4);a('traps',.4);a('forearms',.2)}
-  else if(/shrug/.test(s)){a('traps',1);a('forearms',.3)}
-  else if(/romanian|rdl|stiff/.test(s)){a('hams',1);a('glutes',.7);a('lower',.6)}
-  else if(/deadlift/.test(s)){a('lower',1);a('glutes',.8);a('hams',.7);a('quads',.5);a('traps',.5);a('forearms',.5);a('upper',.3)}
-  else if(/hyperext|back ext/.test(s)){a('lower',1);a('glutes',.6);a('hams',.5)}
-  else if(/hip thrust|glute/.test(s)){a('glutes',1);a('hams',.4)}
-  else if(/leg curl|ham curl/.test(s)){a('hams',1);a('calves',.2)}
-  else if(/leg ext/.test(s))a('quads',1);
-  else if(/lunge|split squat|step-?up/.test(s)){a('quads',1);a('glutes',.8);a('adductors',.4);a('hams',.3)}
-  else if(/squat|leg press/.test(s)){a('quads',1);a('glutes',.7);a('adductors',.5);a('hams',.2)}
-  else if(/calf/.test(s))a('calves',1);
-  else if(/hammer/.test(s)){a('forearms',1);a('biceps',.6)}
-  else if(/curl/.test(s)){a('biceps',1);a('forearms',.3)}
-  else if(/tricep|pushdown|skull|katana|kickback|extension/.test(s))a('triceps',1);
-  else if(/twist|woodchop|oblique|side bend/.test(s)){a('obliques',1);a('abs',.4)}
-  else if(/crunch|leg raise|plank|\babs?\b|sit-?up/.test(s)){a('abs',1);a('obliques',.4)}
-  else if(GMAP[g])a(GMAP[g],1);
-  return m}
-const CARDIO_MUS={calves:.8,quads:.8,hams:.5,glutes:.5};
+/* every trained muscle on the figure: key, name, relative size (weights the readiness average) */
+const MUSL=[['pecU','Upper chest',1.2],['pecM','Mid chest',2],['pecL','Lower chest',1],['fdelt','Front delts',1],['sdelt','Side delts',1],['rdelt','Rear delts',.8],
+ ['trapU','Upper traps',1],['trapM','Middle traps',1],['trapL','Lower traps',.6],['neck','Neck',.4],['lats','Lats',2.5],['teres','Teres major',.4],['rotc','Rotator cuff',.5],['lower','Lower back',1.5],
+ ['biceps','Biceps',1],['brach','Brachialis',.5],['triL','Triceps long head',1],['triS','Triceps lateral head',1],['brad','Brachioradialis',.4],['flex','Forearm flexors',.6],['ext','Forearm extensors',.6],
+ ['abs','Abs',1],['obliques','Obliques',1],['gmax','Glute max',3],['gmed','Glute med',1.2],['rf','Rectus femoris',1.2],['vl','Outer quad',2],['vm','Inner quad',1.5],['sart','Sartorius',.3],['add','Adductors',2],
+ ['bf','Outer hamstring',1.2],['semi','Inner hamstrings',1.5],['gasM','Inner calf',.8],['gasL','Outer calf',.6],['sol','Soleus',.8],['tib','Shins',.5]];
+const MUS=Object.fromEntries(MUSL.map(m=>[m[0],m[1]])),MUSW=Object.fromEntries(MUSL.map(m=>[m[0],m[2]]));
+const MINOR=new Set(['neck','teres','rotc','brach','brad','flex','ext','sart','tib','trapL','gmed','sol']);
+/* how hard each exercise works each muscle (1 = prime mover). Variations only where the position really moves the load. */
+const PF=s=>Object.fromEntries(s.trim().split(/\s+/).map(x=>{const [k,v]=x.split(':');return [k,+v]}));
+const EXP=[
+ [/reverse pec|rear delt/,'rdelt:1 trapM:.6 rotc:.5 trapL:.3'],
+ [/face pull/,'rdelt:1 rotc:.8 trapM:.7 trapL:.5 trapU:.3 teres:.2'],
+ [/crossover/,null,[['mid','Mid','pecM:1 pecU:.5 pecL:.5 fdelt:.3'],['hl','High to low','pecL:1 pecM:.7 pecU:.2 fdelt:.2'],['lh','Low to high','pecU:1 pecM:.6 fdelt:.5']]],
+ [/fly|pec deck/,'pecM:1 pecU:.5 pecL:.5 fdelt:.3'],
+ [/\bdips?\b/,null,[['lean','Lean','pecL:1 pecM:.7 fdelt:.5 triS:.7 triL:.5'],['up','Upright','triS:1 triL:.7 pecL:.5 pecM:.3 fdelt:.4']]],
+ [/push-?up/,'pecM:1 pecL:.5 pecU:.4 fdelt:.5 triS:.5 triL:.3 abs:.3'],
+ [/incline/,'pecU:1 pecM:.6 pecL:.2 fdelt:.7 triS:.45 triL:.25'],
+ [/decline bench|decline press/,'pecL:1 pecM:.8 pecU:.2 fdelt:.3 triS:.5 triL:.3'],
+ [/bench|chest press|flat/,'pecM:1 pecL:.6 pecU:.5 fdelt:.5 triS:.5 triL:.3'],
+ [/lateral raise/,'sdelt:1 trapU:.4 fdelt:.2 rdelt:.2'],
+ [/upright/,'sdelt:1 trapU:.8 fdelt:.4 biceps:.3 brach:.3 brad:.3'],
+ [/front raise/,'fdelt:1 pecU:.4 sdelt:.3'],
+ [/shoulder press|overhead press|military|\bohp\b/,'fdelt:1 sdelt:.6 triS:.6 triL:.3 pecU:.4 trapU:.4 trapL:.2 abs:.2'],
+ [/chin-?up/,'lats:1 biceps:.8 brach:.5 teres:.5 trapL:.3 abs:.3 flex:.3'],
+ [/pull-?up/,'lats:1 teres:.7 biceps:.5 brach:.5 brad:.3 trapL:.4 trapM:.3 rdelt:.3 rotc:.3 abs:.3 flex:.3'],
+ [/single-arm lat|one-arm lat|independent lat/,'lats:1 teres:.6 biceps:.4 brach:.4 trapL:.3 rotc:.3 obliques:.2 flex:.2'],
+ [/pulldown|lat pull/,null,[['wide','Wide','lats:1 teres:.7 trapL:.4 trapM:.3 rdelt:.3 rotc:.3 biceps:.4 brach:.4 brad:.3 flex:.2'],['close','Close','lats:1 teres:.5 biceps:.5 brach:.6 brad:.4 trapL:.3 flex:.2'],['under','Underhand','lats:.9 biceps:.8 brach:.5 teres:.4 trapL:.3 flex:.2']]],
+ [/barbell row|bent.?over row|pendlay/,null,[['over','Overhand','trapM:1 lats:.8 rdelt:.7 rotc:.5 teres:.6 trapL:.5 lower:.5 biceps:.4 brach:.5 brad:.4 gmax:.2 flex:.4'],['under','Underhand','lats:1 biceps:.7 trapM:.7 teres:.6 rdelt:.5 lower:.5 brach:.5 flex:.3']]],
+ [/one-arm db row|db row|dumbbell row/,'lats:1 teres:.6 trapM:.6 rdelt:.5 biceps:.5 brach:.4 obliques:.2 flex:.3'],
+ [/t-?bar/,null,[['close','Close grip','lats:1 trapM:.7 rdelt:.5 teres:.5 rotc:.4 trapL:.4 biceps:.5 brach:.5 brad:.3 lower:.4 flex:.3'],['wide','Wide grip','trapM:1 rdelt:.9 rotc:.6 trapL:.5 lats:.6 teres:.5 biceps:.4 brach:.5 brad:.3 lower:.4 flex:.3']]],
+ [/v-bar/,'lats:1 trapM:.7 rdelt:.5 teres:.5 rotc:.4 trapL:.4 biceps:.5 brach:.5 brad:.3 lower:.3 flex:.2'],
+ [/row/,null,[['tuck','Elbows tucked','lats:1 trapM:.7 rdelt:.5 teres:.5 rotc:.4 trapL:.4 biceps:.5 brach:.5 brad:.3 lower:.3 flex:.2'],['wide','Elbows wide','trapM:1 rdelt:.9 rotc:.6 trapL:.5 lats:.5 teres:.5 biceps:.4 brach:.5 brad:.3 trapU:.3 flex:.2']]],
+ [/shrug/,'trapU:1 trapM:.4 flex:.5 brad:.2 neck:.2'],
+ [/romanian|rdl|stiff/,'semi:1 bf:1 gmax:.9 lower:.6 add:.5 flex:.5 trapU:.2'],
+ [/deadlift/,null,[['conv','Conventional','gmax:1 lower:1 semi:.8 bf:.8 vl:.5 vm:.5 rf:.2 add:.6 trapU:.6 trapM:.5 lats:.4 flex:.7 brad:.3 ext:.3 abs:.3 obliques:.3'],['sumo','Sumo','gmax:1 add:1 vl:.7 vm:.7 lower:.7 semi:.6 bf:.6 gmed:.4 trapU:.5 trapM:.4 flex:.7 abs:.3']]],
+ [/hyperext|back ext/,null,[['back','Back focus','lower:1 gmax:.6 semi:.5 bf:.5'],['glute','Glute focus','gmax:1 semi:.6 bf:.6 lower:.4']]],
+ [/hip thrust|glute bridge/,'gmax:1 gmed:.4 semi:.3 bf:.3 add:.4 vm:.2 vl:.2'],
+ [/leg curl|ham curl/,null,[['n','Neutral','semi:1 bf:1 gasM:.3 gasL:.3'],['in','Toes in','semi:1 bf:.6 gasM:.3 gasL:.2'],['out','Toes out','bf:1 semi:.6 gasM:.2 gasL:.3']]],
+ [/leg ext/,'vl:1 vm:1 rf:1'],
+ [/lunge|split squat|step-?up/,null,[['quad','Quad focus','vl:1 vm:1 rf:.5 gmax:.7 gmed:.5 add:.5 semi:.2 bf:.2 sart:.2'],['glute','Glute focus','gmax:1 gmed:.6 semi:.4 bf:.4 add:.6 vl:.6 vm:.6 sart:.2']]],
+ [/leg press/,null,[['mid','Mid','vl:1 vm:1 rf:.4 gmax:.7 add:.6 semi:.2 bf:.2'],['high','High','gmax:1 semi:.5 bf:.5 add:.7 vl:.6 vm:.6 rf:.2'],['low','Low','vm:1 vl:1 rf:.6 gmax:.3 add:.4'],['wide','Wide','add:1 gmax:.9 vm:.9 vl:.6 rf:.3 gmed:.2'],['narrow','Narrow','vl:1 vm:.7 rf:.6 gmax:.4 add:.3']]],
+ [/squat/,null,[['norm','Normal','vl:1 vm:1 rf:.6 gmax:.8 add:.7 semi:.2 bf:.2 lower:.3 abs:.3'],['narrow','Narrow','vl:1 vm:.8 rf:.7 gmax:.5 add:.4 lower:.3 abs:.3'],['wide','Wide','add:1 gmax:1 vm:.9 vl:.7 rf:.5 gmed:.3 lower:.3 abs:.3']]],
+ [/seated calf/,'sol:1 gasM:.3 gasL:.3'],
+ [/calf/,null,[['str','Straight','gasM:1 gasL:1 sol:.6'],['out','Toes out','gasM:1 gasL:.6 sol:.6'],['in','Toes in','gasL:1 gasM:.6 sol:.6']]],
+ [/hammer/,'brach:1 brad:1 biceps:.6 flex:.3 ext:.3'],
+ [/reverse curl/,'brad:1 brach:.8 ext:.7 biceps:.4'],
+ [/wrist curl/,'flex:1'],
+ [/preacher/,'biceps:1 brach:.7 brad:.3 flex:.3'],
+ [/curl/,'biceps:1 brach:.5 brad:.4 flex:.4'],
+ [/overhead tri|katana|french/,'triL:1 triS:.6'],
+ [/skull/,'triL:.9 triS:.8'],
+ [/tricep|pushdown|kickback/,'triS:1 triL:.5 ext:.1'],
+ [/twist|woodchop|oblique|side bend/,'obliques:1 abs:.4'],
+ [/leg raise|knee raise/,'abs:1 obliques:.5 rf:.5 sart:.3 flex:.3 lats:.2'],
+ [/plank/,'abs:1 obliques:.6 fdelt:.2 gmax:.2 rf:.2'],
+ [/crunch|\babs?\b|sit-?up/,'abs:1 obliques:.4']];
+const GMAP={Chest:'pecM:1 pecU:.5 fdelt:.4 triS:.4',Back:'lats:1 trapM:.6 rdelt:.3 biceps:.4',  'Lower back':'lower:1 gmax:.5',Shoulders:'fdelt:1 sdelt:.6','Rear delts':'rdelt:1 trapM:.5',Biceps:'biceps:1 brach:.5',Triceps:'triS:1 triL:.6',Quads:'vl:1 vm:1 rf:.6 gmax:.5',Hamstrings:'semi:1 bf:1 gmax:.5',Calves:'gasM:1 gasL:1 sol:.6',Abs:'abs:1 obliques:.4'};
+const EXC={};
+const exEntry=n=>{const s=(n||'').toLowerCase();if(s in EXC)return EXC[s];const r=EXP.find(x=>x[0].test(s))||null;
+  return EXC[s]=r?{p:r[1]&&PF(r[1]),v:r[2]&&r[2].map(([id,l,p])=>({id,l,p:PF(p)}))}:null};
+const varsOf=n=>{const e=exEntry(n);return e&&e.v||null};
+const varOf=(n,id)=>{const v=varsOf(n);return v?(v.find(x=>x.id===id)||v[0]):null};
+function musclesOf(n,g,vid){const e=exEntry(n);if(e)return e.v?varOf(n,vid).p:e.p;return PF(GMAP[g]||'pecM:0')}
+const CARDIO_MUS={vl:.6,vm:.6,rf:.5,gmax:.5,semi:.3,bf:.3,gasM:.7,gasL:.7,sol:.8,tib:.5};
 /* strength: est. 1RM against bodyweight, thresholds for Novice, Intermediate, Advanced, Elite (below = Beginner) */
 const LIFTS={bench:{l:'Bench press',std:[.75,1,1.5,2]},ohp:{l:'Shoulder press',std:[.55,.75,1,1.3]},squat:{l:'Squat',std:[1.25,1.5,2.25,2.75]},
  legpress:{l:'Leg press',std:[2,3,4,5]},dead:{l:'Deadlift',std:[1.5,2,2.5,3]},pulldown:{l:'Lat pulldown',std:[.75,1,1.3,1.6]},pullup:{l:'Pull-ups',reps:1,std:[5,10,18,25]},
  row:{l:'Row',std:[.75,1,1.5,1.75]},curl:{l:'Curl',std:[.4,.6,.85,1.15]},tri:{l:'Triceps pushdown',std:[.5,.75,1,1.35]},calf:{l:'Calf raise',std:[1,1.5,2.25,3]},
  latr:{l:'Lateral raise',std:[.1,.15,.25,.35]},rear:{l:'Rear delt fly',std:[.35,.5,.7,.9]},legcurl:{l:'Leg curl',std:[.5,.75,1,1.25]},fly:{l:'Chest fly',std:[.5,.75,1,1.25]}};
 const LV=['Beginner','Novice','Intermediate','Advanced','Elite'];
-const MLIFT={chest:['bench','fly'],fdelt:['ohp','bench'],sdelt:['latr','ohp'],rdelt:['rear','row'],biceps:['curl','pullup'],triceps:['tri','bench'],forearms:['curl','dead','row'],
- lats:['pulldown','pullup','row'],upper:['row','dead'],traps:['dead','row'],lower:['dead'],glutes:['squat','legpress','dead'],quads:['squat','legpress'],hams:['dead','legcurl'],adductors:['squat','legpress'],calves:['calf'],abs:[],obliques:[]};
+const MLIFT={pecU:['bench','fly'],pecM:['bench','fly'],pecL:['bench'],fdelt:['ohp','bench'],sdelt:['latr','ohp'],rdelt:['rear','row'],trapU:['dead','row'],trapM:['row'],trapL:['row','pulldown'],
+ lats:['pulldown','pullup','row'],teres:['pulldown','pullup'],rotc:['rear'],lower:['dead'],biceps:['curl','pullup'],brach:['curl'],brad:['curl'],triL:['tri','bench'],triS:['tri','bench'],flex:['dead','curl'],
+ gmax:['squat','legpress','dead'],gmed:['squat'],rf:['squat','legpress'],vl:['squat','legpress'],vm:['squat','legpress'],add:['squat','legpress'],bf:['legcurl','dead'],semi:['legcurl','dead'],gasM:['calf'],gasL:['calf'],sol:['calf']};
 function liftOf(n,t){const s=(n||'').toLowerCase(),uni=/single|one-arm|independent|unilateral/.test(s),db=t==='db'||/\bdb\b|dumbbell/.test(s);let k=null,f=1;
   if(/reverse pec|rear delt|face pull/.test(s))k='rear';
   else if(/fly|pec deck|crossover/.test(s))k='fly';
@@ -1970,13 +2015,13 @@ function prAuto(k,e,s){const L=liftOf(e.n,e.t);if(!L)return;const P=prs(),b=setB
 function liftLevel(k,bw){const p=prs()[k],L=LIFTS[k];if(!p||!L)return null;const x=L.reps?p.e:p.e/bw,st=L.std;let i=0;while(i<4&&x>=st[i])i++;
   const lo=i===0?0:st[i-1],hi=i<4?st[i]:null,frac=hi?Math.max(0,Math.min(1,(x-lo)/(hi-lo))):1;return {lv:i,score:i+frac,x,frac,k,p,next:hi}}
 /* per-muscle numbers */
-function muscleStats(){const t=today(),now=Date.now(),bw=bwOn(t),out={};for(const m in MUS)out[m]={fat:0,vol:0,last:null,sets:0};
+function muscleStats(){const t=today(),now=Date.now(),bw=bwOn(t),out={};let tot=0;for(const m in MUS)out[m]={fat:0,vol:0,last:null,sets:0};
   for(let i=0;i<14;i++){const k=addDays(t,-i),d=S.days[k];if(!d)continue;const at=d.end||d.start||new Date(k+'T12:00').getTime(),h=Math.max(0,(now-at)/36e5),dec=Math.exp(-h/36);
-    for(const e of d.ex||[]){const n=e.sets.filter(s=>num(s.r)>0).length;if(!n)continue;const M=musclesOf(e.n,e.g);for(const m in M){out[m].fat+=n*M[m]*dec;if(i<7){out[m].vol+=n*M[m];out[m].sets+=M[m]>=.5?n:0}if(!out[m].last||k>out[m].last)out[m].last=k}}
+    for(const e of d.ex||[])for(const st of e.sets){if(!(num(st.r)>0))continue;if(i<7)tot++;const M=musclesOf(e.n,e.g,st.v);for(const m in M){if(!out[m])continue;out[m].fat+=M[m]*dec;if(i<7){out[m].vol+=M[m];out[m].sets+=M[m]>=.5?1:0}if(!out[m].last||k>out[m].last)out[m].last=k}}
     const cm=cmin(d)+(num(d.steps)>0?num(d.steps)/100:0);if(cm>0)for(const m in CARDIO_MUS){out[m].fat+=cm/30*.5*CARDIO_MUS[m]*dec}}
   for(const m in out){const o=out[m];o.rec=Math.max(0,Math.min(100,Math.round(100-o.fat*9)));let best=null;
     for(const k of MLIFT[m]||[]){const l=liftLevel(k,bw);if(l){best=l;break}}o.str=best}
-  return out}
+  Object.defineProperty(out,'_sets',{value:tot,enumerable:false});return out}
 const BMODES={rec:{l:'Recovery',lv:[['Fresh','#e6e7ec'],['Light','#3fe6c8'],['Worked','#ffd166'],['Hard','#ff9f5a'],['Smashed','#ff5d73']]},
  vol:{l:'Volume',lv:[['None','#e6e7ec'],['Low','#7a86a8'],['Maintain','#8fb3ff'],['Grow','#c08cff'],['High','#ff7eb6']]},
  str:{l:'Strength',lv:[['No data','#e6e7ec'],['Beginner','#b9805a'],['Novice','#d7dce8'],['Intermediate','#ffd166'],['Advanced','#7fe0ff'],['Elite','#c08cff']]},
@@ -1984,42 +2029,14 @@ const BMODES={rec:{l:'Recovery',lv:[['Fresh','#e6e7ec'],['Light','#3fe6c8'],['Wo
 function mLevel(mode,o){if(mode==='rec'){const r=o.rec;return r>=92?0:r>=75?1:r>=50?2:r>=25?3:4}
   if(mode==='vol'){const v=o.vol;return v<.5?0:v<4?1:v<10?2:v<=20?3:4}
   if(mode==='str')return o.str?o.str.lv+1:0;return 0}
-/* muscle map: front and back, muscles only. Left half drawn, right half mirrored. */
-const MFRONT=[["traps", "M91,48 C90,56 88,64 85,71 L91,73 C94,65 96,57 96,48 Z"], ["traps", "M89,60 C80,64 70,69 61,73 C69,76 79,76 86,74 C88,70 89,65 89,60 Z"], ["sdelt", "M60,74 C50,76 43,86 42,99 C42,108 45,115 49,119 C51,107 54,96 58,88 C59,83 60,79 60,74 Z"], ["fdelt", "M62,74 C69,75 76,77 80,81 C74,91 67,103 60,115 L50,119 C52,107 55,95 59,87 C60,82 61,78 62,74 Z"], ["chest", "M99,78 C91,75 84,76 80,81 C74,91 68,102 63,112 C70,121 82,126 93,125 C97,124 99,122 99,118 Z"], ["obliques", "M69,121 C67,127 68,132 71,136 L75,134 C73,130 72,125 73,121 Z"], ["obliques", "M71,139 C70,144 71,149 74,152 L78,150 C76,146 75,142 75,138 Z"], ["obliques", "M74,155 C73,159 74,163 76,166 L80,164 C78,161 77,158 77,154 Z"], ["obliques", "M81,129 C79,147 79,165 82,183 C85,193 88,199 92,202 L92,189 C89,173 88,153 88,132 C86,129 83,128 81,129 Z"], ["abs", "M89,129 C88,135 88,141 89,146 L98,147 C99,141 99,135 98,128 C95,127 92,128 89,129 Z"], ["abs", "M89,150 C88,155 88,161 89,166 L98,166 L98,150 C95,149 92,149 89,150 Z"], ["abs", "M89,170 C88,175 89,181 90,186 L98,186 L98,170 C95,169 92,169 89,170 Z"], ["abs", "M90,190 C90,200 93,210 98,218 L98,190 Z"], ["biceps", "M51,121 C46,132 46,146 49,158 C53,163 60,163 64,158 C67,146 66,131 61,117 Z"], ["forearms", "M49,162 C43,174 41,190 42,206 C44,213 48,217 51,217 C52,202 55,184 59,167 C56,163 52,162 49,162 Z"], ["forearms", "M60,167 C56,185 53,203 52,217 C56,219 60,217 61,213 C63,197 64,181 63,165 Z"], ["quads", "M72,218 C61,236 57,262 59,288 C61,306 67,320 77,328 C77,304 76,276 76,248 C76,234 75,225 72,218 Z"], ["quads", "M78,217 C76,243 77,273 80,301 C82,313 86,320 90,320 C91,299 91,271 90,245 C89,231 85,222 78,217 Z"], ["adductors", "M91,216 C95,216 98,218 99,222 C99,244 98,264 95,284 C93,272 92,252 91,236 Z"], ["quads", "M89,288 C95,280 99,284 99,296 C100,310 97,321 89,330 C87,322 87,304 89,288 Z"], ["calves", "M72,342 C64,356 64,374 71,394 C75,382 77,364 78,346 Z"], ["calves", "M79,341 C77,361 78,385 80,410 L85,410 C86,386 86,362 84,339 Z"], ["calves", "M86,343 C95,353 99,371 93,394 C90,381 87,363 86,345 Z"]];
-const MBACK=[["traps", "M100,50 C95,58 88,66 78,73 C70,76 62,78 58,80 C68,85 82,92 90,106 C95,120 98,136 100,154 Z"], ["rdelt", "M57,81 C49,85 43,94 42,107 C43,113 46,118 49,120 C52,109 57,98 66,90 C63,85 60,82 57,81 Z"], ["upper", "M68,92 C60,100 56,111 58,121 C65,128 78,130 88,125 C89,114 87,103 83,96 C78,92 73,90 68,92 Z"], ["lats", "M57,124 C56,144 62,166 72,184 C78,193 84,199 89,203 C89,186 88,170 88,156 C89,145 90,135 89,127 C80,131 66,130 57,124 Z"], ["lower", "M90,160 C92,176 93,192 94,208 C96,214 98,218 100,220 L100,156 C96,156 92,157 90,160 Z"], ["triceps", "M50,121 C44,132 43,147 46,158 C51,163 58,163 62,158 C65,145 64,131 59,118 Z"], ["forearms", "M48,162 C42,176 40,192 41,207 C43,214 47,218 51,217 C53,201 56,183 59,167 C56,164 52,162 48,162 Z"], ["forearms", "M60,167 C56,185 53,201 51,217 C55,219 59,216 60,211 C62,195 64,181 63,166 Z"], ["glutes", "M99,210 C89,207 78,210 72,219 C68,230 68,244 75,254 C84,262 94,262 99,258 Z"], ["hams", "M70,262 C64,282 64,306 70,326 C73,334 78,338 84,340 C84,316 84,290 84,264 Z"], ["hams", "M86,264 C86,290 86,316 87,342 C92,342 97,336 99,326 C100,304 100,282 98,264 Z"], ["calves", "M72,348 C66,362 66,380 71,396 C75,401 81,401 84,396 C84,380 83,362 82,348 Z"], ["calves", "M86,348 C87,362 87,380 87,398 C92,403 98,398 99,388 C100,372 97,358 92,348 Z"], ["calves", "M78,402 C80,410 82,416 84,422 L89,422 C89,414 89,408 89,402 Z"]];
-const MOUT={head:'M100,14 C110,14 116,22 116,32 C116,43 110,51 100,51 C90,51 84,43 84,32 C84,22 90,14 100,14 Z',
- hand:'M43,219 C40,227 40,235 43,241 C46,243 50,242 52,237 C53,231 53,225 52,219 Z',foot:'M78,424 C75,430 76,436 82,438 L92,438 C94,434 92,428 89,424 Z'};
-function mapSvg(){const P=(arr,off)=>arr.map(([m,d],i)=>{const one=(tf)=>`<path class="mu" data-a="bsel" data-v="${m}" d="${d}"${tf}/><path class="sh" d="${d}"${tf}/>`;
-    return one(` transform="translate(${off},0)"`)+one(` transform="translate(${off+200},0) scale(-1,1)"`)}).join('');
-  const O=off=>`<g class="mo" transform="translate(${off},0)"><path d="${MOUT.head}"/>${['','scale(-1,1) translate(-200,0)'].map(t=>`<path d="${MOUT.hand}" transform="${t}"/><path d="${MOUT.foot}" transform="${t}"/>`).join('')}</g>`;
-  const ST=`<g id="stom" class="stom" transform="translate(-64,-80) scale(1.6)"><clipPath id="stc"><path id="stp" d="M103,128 C112,122 122,126 123,138 C124,152 116,164 104,166 C96,167 92,162 94,156 C97,150 104,150 106,144 C107,139 101,134 103,128 Z"/></clipPath><g clip-path="url(#stc)" id="stl"></g><use href="#stp" class="stg"/></g>`;
-  return `<svg class="mmap" viewBox="40 6 320 446" role="img" aria-label="Muscle map">
-  <defs><radialGradient id="sh" cx=".32" cy=".26" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
-  <filter id="mglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-  ${O(0)}${O(160)}<g class="mfront">${P(MFRONT,0)}</g><g class="mback">${P(MBACK,160)}</g>${ST}
-  <text x="100" y="446" class="mlab">Front</text><text x="260" y="446" class="mlab">Back</text></svg>`}
-
 /* ---------- 3D muscle figure: the front/back muscle drawings wrapped onto a body and given depth ---------- */
 const BM={mode:'rec',sel:null,rot:0,base:0,ph:0,vel:0,auto:true,vis:false};
-const SEG_ARM=new Set(['biceps','triceps','forearms']),SEG_LEG=new Set(['quads','adductors','hams','calves']);
-const segOf=m=>SEG_ARM.has(m)?'arm':SEG_LEG.has(m)?'leg':'torso';
 function bodyCard(){return `<div class="card bmc"><div class="segc bseg">${Object.entries(BMODES).map(([k,v])=>`<button class="${BM.mode===k?'on':''}" data-a="bmode" data-v="${k}">${v.l}</button>`).join('')}</div>
   <div class="bmwrap"><div class="bmhost" id="bmhost"><div class="bmload">Loading</div></div><div class="bhud" id="bhud"></div><button class="bflip" data-a="bflip" aria-label="Turn around"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button></div><div class="bleg" id="bleg"></div><div class="binfo" id="binfo"></div></div>`}
 async function loadThree(){if(BM.T)return BM.T;const cdn='https://cdn.jsdelivr.net/npm/three@0.170.0/',txt=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r.text()},
   blob=t=>URL.createObjectURL(new Blob([t],{type:'text/javascript'}));
   const three=blob(await txt(Bridge?'three.module.min.js':cdn+'build/three.module.min.js'));
   BM.T=await import(three);return BM.T}
-const MGROUP=n=>{const s=n.replace(/_/g,' ').toLowerCase();
-  if(/pectoralis major/.test(s))return 'chest';if(/serratus anterior|external oblique/.test(s))return 'obliques';if(/rectus abdominis|linea alba/.test(s))return 'abs';
-  if(/clavicular part of .*deltoid/.test(s))return 'fdelt';if(/acromial part of .*deltoid/.test(s))return 'sdelt';if(/spinal part of .*deltoid/.test(s))return 'rdelt';
-  if(/trapezius|sternocleidomastoid|splenius|levator scapulae|hyoid|sternothyroid|omohyoid/.test(s))return 'traps';
-  if(/latissimus|teres major/.test(s))return 'lats';if(/infraspinatus|teres minor|rhomboid/.test(s))return 'upper';if(/thoracolumbar/.test(s))return 'lower';
-  if(/biceps brachii|brachialis|coracobrachialis/.test(s))return 'biceps';if(/triceps|anconeus/.test(s))return 'triceps';
-  if(/brachioradialis|carpi|palmaris|pronator teres|digitorum superficialis|extensor digiti minimi|abductor pollicis longus|extensor pollicis|flexor retinaculum|(left|right) extensor digitorum( \(\d\))?$/.test(s))return 'forearms';
-  if(/gluteus|tensor fasciae|iliotibial/.test(s))return 'glutes';if(/rectus femoris|vastus|sartorius/.test(s))return 'quads';if(/adductor (longus|magnus|brevis)|gracilis|pectineus/.test(s))return 'adductors';
-  if(/biceps femoris|semitendinosus|semimembranosus/.test(s))return 'hams';if(/gastrocnemius|soleus|calcaneal|plantaris|tibialis anterior|extensor digitorum longus|fibularis|extensor hallucis longus/.test(s))return 'calves';return 'other'};
-/* a fuller, more athletic build than the reference model: bigger delts, chest, arms, lats and legs */
-const HERO={fdelt:[1.15,1.06,1.15],sdelt:[1.2,1.06,1.2],rdelt:[1.15,1.05,1.15],chest:[1.1,1.08,1.2],lats:[1.12,1.04,1.16],traps:[1.08,1.08,1.1],glutes:[1.04,1,1.06],abs:[1,1,1.15]};
 /* the figure is pre-built (smoothed muscles over a shrink-wrapped skin, sculpted head) and shipped as fig.bin; see tools/figure-source.js */
 async function buildFigure(T){const buf=await (await fetch('fig.bin')).arrayBuffer(),dv=new DataView(buf),S=2/32767,top=1.8;let o=4;const n=dv.getUint32(o,true);o+=4;
   const g=new T.Group(),mats={},meshes=[],gm=new T.MeshStandardMaterial({color:0xe4e6ec,roughness:.42,metalness:.04}),sph=new T.SphereGeometry(1,40,30);
@@ -2092,8 +2109,8 @@ function paintBody(){if(!BM.r)return;const T=BM.T,B=BM.B,mode=BM.mode,ms=muscleS
   BM.camT=fuel?{p:[0,1.18,2.7],l:[0,1.1,0]}:{p:[0,1.02,5.6],l:[0,.96,0]};
   hudBody();legendBody();infoBody();wakeBody()}
 function hudBody(){const el=$id('bhud');if(!el)return;const ms=BM.ms,ks=Object.keys(MUS),mode=BM.mode;let k='',v='',c='#fff';
-  if(mode==='rec'){const r=Math.round(ks.reduce((a,x)=>a+ms[x].rec,0)/ks.length);k='Ready';v=r+'%';c=r>=80?'#3fe6c8':r>=55?'#ffd166':'#ff9f5a'}
-  else if(mode==='vol'){k='Sets this week';v=Math.round(ks.reduce((a,x)=>a+ms[x].sets,0)/2);c='#c08cff'}
+  if(mode==='rec'){const r=Math.round(ks.reduce((a,x)=>a+ms[x].rec*MUSW[x],0)/ks.reduce((a,x)=>a+MUSW[x],0));k='Ready';v=r+'%';c=r>=80?'#3fe6c8':r>=55?'#ffd166':'#ff9f5a'}
+  else if(mode==='vol'){k='Sets this week';v=ms._sets;c='#c08cff'}
   else if(mode==='str'){const L=Object.keys(LIFTS).map(x=>liftLevel(x,bwOn(today()))).filter(Boolean);if(L.length){const sc=L.reduce((a,l)=>a+l.score,0)/L.length,i=Math.min(4,Math.floor(sc));k='Physique level';v=LV[i];c=BMODES.str.lv[i+1][1]}else{k='Physique level';v='Log a lift';c='#9a9aa3'}}
   else{const P=protNeed(today()),pv=protOf(day(today()));k='Protein';v=`${big(pv)} / ${big(P.tot)} g`;c='#ff9ecf'}
   el.innerHTML=`<span>${k}</span><b style="color:${c}">${v}</b>`}
@@ -2109,7 +2126,7 @@ function infoBody(){const el=$id('binfo');if(!el)return;const ms=BM.ms,mode=BM.m
     if(mode==='rec'){const w=arr.filter(x=>x.rec<75).sort((a,b)=>a.rec-b.rec).slice(0,4),f=arr.filter(x=>x.rec>=92&&x.last).sort((a,b)=>(a.last||'').localeCompare(b.last||'')).slice(0,3);
       h=`<div class="bsum"><span class="lbl">Recovering</span><div>${w.length?w.map(x=>`<button class="bchip" data-a="bsel" data-v="${x.k}">${MUS[x.k]} <b>${x.rec}%</b></button>`).join(''):'<span class="mut small">Nothing</span>'}</div></div>
        ${f.length?`<div class="bsum"><span class="lbl">Ready</span><div>${f.map(x=>`<button class="bchip" data-a="bsel" data-v="${x.k}">${MUS[x.k]}</button>`).join('')}</div></div>`:''}`}
-    if(mode==='vol'){const lo=arr.filter(x=>x.vol<10&&!['forearms','adductors','obliques'].includes(x.k)).sort((a,b)=>a.vol-b.vol).slice(0,5),hi=arr.filter(x=>x.vol>20).sort((a,b)=>b.vol-a.vol);
+    if(mode==='vol'){const lo=arr.filter(x=>x.vol<10&&!MINOR.has(x.k)).sort((a,b)=>a.vol-b.vol).slice(0,5),hi=arr.filter(x=>x.vol>20).sort((a,b)=>b.vol-a.vol);
       h=`<div class="bsum"><span class="lbl">Under 10 sets this week</span><div>${lo.map(x=>`<button class="bchip" data-a="bsel" data-v="${x.k}">${MUS[x.k]} <b>${r1(x.vol)}</b></button>`).join('')||'<span class="mut small">None</span>'}</div></div>${hi.length?`<div class="bsum"><span class="lbl">Over 20</span><div>${hi.map(x=>`<button class="bchip" data-a="bsel" data-v="${x.k}">${MUS[x.k]} <b>${r1(x.vol)}</b></button>`).join('')}</div></div>`:''}`}
     if(mode==='str'){const lifts=Object.keys(LIFTS).map(k=>liftLevel(k,bw)).filter(Boolean).sort((a,b)=>b.score-a.score);
       h=lifts.length?`<div class="blifts">${lifts.map(l=>`<div><span>${LIFTS[l.k].l}</span><b>${LIFTS[l.k].reps?l.p.e+' reps':kg(l.p.e)+' kg'}</b><em style="color:${BMODES.str.lv[l.lv+1][1]}">${LV[l.lv]}</em></div>`).join('')}</div>`:'';
