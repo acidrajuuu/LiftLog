@@ -1917,10 +1917,10 @@ const bindDrag=()=>document.querySelectorAll('.rrow').forEach(r=>{if(!r._dg){r._
 const MUSL=[['pecU','Upper chest',1.2],['pecM','Mid chest',2],['pecL','Lower chest',1],['fdelt','Front delts',1],['sdelt','Side delts',1],['rdelt','Rear delts',.8],
  ['trapU','Upper traps',1],['trapM','Middle traps',1],['trapL','Lower traps',.6],['neck','Neck',.4],['lats','Lats',2.5],['teres','Teres major',.4],['rotc','Rotator cuff',.5],['lower','Lower back',1.5],
  ['biceps','Biceps',1],['brach','Brachialis',.5],['triL','Triceps long head',1],['triS','Triceps lateral head',1],['brad','Brachioradialis',.4],['flex','Forearm flexors',.6],['ext','Forearm extensors',.6],
- ['abs','Abs',1],['obliques','Obliques',1],['gmax','Glute max',3],['gmed','Glute med',1.2],['rf','Rectus femoris',1.2],['vl','Outer quad',2],['vm','Inner quad',1.5],['sart','Sartorius',.3],['add','Adductors',2],
+ ['abs','Abs',1],['obliques','Obliques',1],['serr','Serratus',.4],['gmax','Glute max',3],['gmed','Glute med',1.2],['rf','Rectus femoris',1.2],['vl','Outer quad',2],['vm','Inner quad',1.5],['sart','Sartorius',.3],['add','Adductors',2],
  ['bf','Outer hamstring',1.2],['semi','Inner hamstrings',1.5],['gasM','Inner calf',.8],['gasL','Outer calf',.6],['sol','Soleus',.8],['tib','Shins',.5]];
 const MUS=Object.fromEntries(MUSL.map(m=>[m[0],m[1]])),MUSW=Object.fromEntries(MUSL.map(m=>[m[0],m[2]]));
-const MINOR=new Set(['neck','teres','rotc','brach','brad','flex','ext','sart','tib','trapL','gmed','sol']);
+const MINOR=new Set(['serr','neck','teres','rotc','brach','brad','flex','ext','sart','tib','trapL','gmed','sol']);
 /* how hard each exercise works each muscle (1 = prime mover). Variations only where the position really moves the load. */
 const PF=s=>Object.fromEntries(s.trim().split(/\s+/).map(x=>{const [k,v]=x.split(':');return [k,+v]}));
 const EXP=[
@@ -1929,18 +1929,18 @@ const EXP=[
  [/crossover/,null,[['mid','Mid','pecM:1 pecU:.5 pecL:.5 fdelt:.3'],['hl','High to low','pecL:1 pecM:.7 pecU:.2 fdelt:.2'],['lh','Low to high','pecU:1 pecM:.6 fdelt:.5']]],
  [/fly|pec deck/,'pecM:1 pecU:.5 pecL:.5 fdelt:.3'],
  [/\bdips?\b/,null,[['lean','Lean','pecL:1 pecM:.7 fdelt:.5 triS:.7 triL:.5'],['up','Upright','triS:1 triL:.7 pecL:.5 pecM:.3 fdelt:.4']]],
- [/push-?up/,'pecM:1 pecL:.5 pecU:.4 fdelt:.5 triS:.5 triL:.3 abs:.3'],
- [/incline/,'pecU:1 pecM:.6 pecL:.2 fdelt:.7 triS:.45 triL:.25'],
+ [/push-?up/,'pecM:1 pecL:.5 pecU:.4 fdelt:.5 triS:.5 triL:.3 abs:.3 serr:.3'],
+ [/incline/,'pecU:1 pecM:.6 pecL:.2 fdelt:.7 triS:.45 triL:.25 serr:.2'],
  [/decline bench|decline press/,'pecL:1 pecM:.8 pecU:.2 fdelt:.3 triS:.5 triL:.3'],
- [/bench|chest press|flat/,'pecM:1 pecL:.6 pecU:.5 fdelt:.5 triS:.5 triL:.3'],
+ [/bench|chest press|flat/,'pecM:1 pecL:.6 pecU:.5 fdelt:.5 triS:.5 triL:.3 serr:.15'],
  [/lateral raise/,'sdelt:1 trapU:.4 fdelt:.2 rdelt:.2'],
  [/upright/,'sdelt:1 trapU:.8 fdelt:.4 biceps:.3 brach:.3 brad:.3'],
  [/front raise/,'fdelt:1 pecU:.4 sdelt:.3'],
- [/shoulder press|overhead press|military|\bohp\b/,'fdelt:1 sdelt:.6 triS:.6 triL:.3 pecU:.4 trapU:.4 trapL:.2 abs:.2'],
+ [/shoulder press|overhead press|military|\bohp\b/,'fdelt:1 sdelt:.6 triS:.6 triL:.3 pecU:.4 trapU:.4 trapL:.2 abs:.2 serr:.3'],
  [/chin-?up/,'lats:1 biceps:.8 brach:.5 teres:.5 trapL:.3 abs:.3 flex:.3'],
- [/pull-?up/,'lats:1 teres:.7 biceps:.5 brach:.5 brad:.3 trapL:.4 trapM:.3 rdelt:.3 rotc:.3 abs:.3 flex:.3'],
+ [/pull-?up/,'lats:1 teres:.7 biceps:.5 brach:.5 brad:.3 trapL:.4 trapM:.3 rdelt:.3 rotc:.3 abs:.3 flex:.3 serr:.3'],
  [/single-arm lat|one-arm lat|independent lat/,'lats:1 teres:.6 biceps:.4 brach:.4 trapL:.3 rotc:.3 obliques:.2 flex:.2'],
- [/pulldown|lat pull/,null,[['wide','Wide','lats:1 teres:.7 trapL:.4 trapM:.3 rdelt:.3 rotc:.3 biceps:.4 brach:.4 brad:.3 flex:.2'],['close','Close','lats:1 teres:.5 biceps:.5 brach:.6 brad:.4 trapL:.3 flex:.2'],['under','Underhand','lats:.9 biceps:.8 brach:.5 teres:.4 trapL:.3 flex:.2']]],
+ [/pulldown|lat pull/,null,[['wide','Wide','lats:1 teres:.7 trapL:.4 trapM:.3 rdelt:.3 rotc:.3 biceps:.4 brach:.4 brad:.3 flex:.2 serr:.3'],['close','Close','lats:1 teres:.5 biceps:.5 brach:.6 brad:.4 trapL:.3 flex:.2'],['under','Underhand','lats:.9 biceps:.8 brach:.5 teres:.4 trapL:.3 flex:.2']]],
  [/barbell row|bent.?over row|pendlay/,null,[['over','Overhand','trapM:1 lats:.8 rdelt:.7 rotc:.5 teres:.6 trapL:.5 lower:.5 biceps:.4 brach:.5 brad:.4 gmax:.2 flex:.4'],['under','Underhand','lats:1 biceps:.7 trapM:.7 teres:.6 rdelt:.5 lower:.5 brach:.5 flex:.3']]],
  [/one-arm db row|db row|dumbbell row/,'lats:1 teres:.6 trapM:.6 rdelt:.5 biceps:.5 brach:.4 obliques:.2 flex:.3'],
  [/t-?bar/,null,[['close','Close grip','lats:1 trapM:.7 rdelt:.5 teres:.5 rotc:.4 trapL:.4 biceps:.5 brach:.5 brad:.3 lower:.4 flex:.3'],['wide','Wide grip','trapM:1 rdelt:.9 rotc:.6 trapL:.5 lats:.6 teres:.5 biceps:.4 brach:.5 brad:.3 lower:.4 flex:.3']]],
