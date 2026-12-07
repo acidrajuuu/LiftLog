@@ -1,5 +1,5 @@
 /* Lift Log offline cache: the app opens with no network; updates arrive on the next launch. */
-const V = 'liftlog-20261207012020';
+const V = 'liftlog-20261207101136';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'three.module.min.js', 'fig.bin'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
