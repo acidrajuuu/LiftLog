@@ -787,6 +787,10 @@ header{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000}
   <button data-a="tab" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
 </div></nav>
 <script>
+/* edition: 'me' (Rohit) or 'friends' (fresh, local-only copy). Android sets it per APK, the web sets window.LL_EDITION */
+const ED=(()=>{try{if(window.AndroidBridge&&AndroidBridge.edition)return AndroidBridge.edition()}catch(e){}return window.LL_EDITION||'me'})(),FR=ED==='friends';
+if(FR&&!window.AndroidBridge){const P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=k=>typeof k==='string'&&k.startsWith('liftlog')?'fr.'+k:k;
+  P.getItem=function(k){return g.call(this,m(k))};P.setItem=function(k,v){return st.call(this,m(k),v)};P.removeItem=function(k){return rm.call(this,m(k))}}
 {
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -823,6 +827,7 @@ const DEF_ROUTINES=[
   X('Single-arm cable triceps','Triceps','mc',4,6,8,2.5),X('Cable katana extension','Triceps','mc',4,6,8,2.5),
   X('Reverse pec deck','Rear delts','mc',4,6,8,5),X('Lateral raise','Shoulders','mc',4,6,8,2.5),
   X('Shoulder press','Shoulders','sm',4,6,8,5)]}];
+if(FR)DEF_ROUTINES.forEach(r=>r.ex.forEach(e=>e.start=[]));
 const L_=(n,g,load,pose,min=6,max=8)=>({n,g,t:{bar:'bb',smith:'sm',db:'db',bw:'bw'}[load]||'mc',sets:4,min,max,step:load==='db'?2.5:['bar','smith','plate2'].includes(load)?5:2.5,start:[],pose,load});
 const LIBRARY=[
  L_('Flat bench','Chest','bar','bench',5,6),L_('Incline bench','Chest','bar','incline'),L_('Decline bench','Chest','bar','bench'),L_('Flat DB press','Chest','db','bench'),L_('Incline DB press','Chest','db','incline'),
@@ -836,7 +841,7 @@ const LIBRARY=[
  L_('Romanian deadlift','Hamstrings','bar','hinge'),L_('Leg curl','Hamstrings','stack','legcurl'),L_('Hip thrust','Hamstrings','bar','hipthrust'),
  L_('Calf raise','Calves','stack','calf',8,12),L_('Seated calf raise','Calves','plate2','calf',10,15),
  L_('Decline crunch','Abs','bw','crunch',10,15),L_('Cable crunch','Abs','stack','cablecrunch',10,15),L_('Hanging leg raise','Abs','bw','pullup',8,12),L_('Plank','Abs','bw','plank',30,60)];
-const DEF_SET={bw:77,height:175,age:20,sex:'m',profileSet:false,kcal:0,bar:20,plates:'25,20,10,5,2.5',dbs:'2.5,5,7.5,10,12.5,15,17.5,20,22.5,25,30,35,40',benchMax:90,met:5,phase:'build',smithBar:0,pcol:{},barFin:'chrome',dbCol:'#3c4560',stackCol:'#8fb3ff',stackInc:5};
+const DEF_SET={bw:FR?70:77,height:FR?172:175,age:FR?22:20,sex:'m',profileSet:false,kcal:0,bar:20,plates:FR?'25,20,15,10,5,2.5,1.25':'25,20,10,5,2.5',dbs:'2.5,5,7.5,10,12.5,15,17.5,20,22.5,25,30,35,40',benchMax:FR?60:90,met:5,phase:'build',smithBar:0,pcol:{},barFin:'chrome',dbCol:'#3c4560',stackCol:'#8fb3ff',stackInc:5};
 const CARDIO={'Treadmill walk':3.8,'Incline walk':6,'Run':9,'Cycling':7,'Elliptical':5,'Stair climber':9,'Skipping rope':11,'Swimming':7,'HIIT':8,'Sport / other':6};
 const FOCUS=['Strength','PR attempt','Volume','Technique','Deload','Recovery'];
 const RT=new Proxy({rest:'Rest day',cardio:'Cardio day'},{get:(o,k)=>typeof k!=='string'||!k?undefined:o[k]||('Routine '+k)});
@@ -886,7 +891,7 @@ async function flush(){if(!db||flushing)return;flushing=true;const col=db.collec
 function setSync(on){$('#sync').className='sync'+(on?' on':'')}
 async function initCloud(){
   if(Bridge){setSync(!gsOn()||!GS.err);return}
-  if(!window.claude||!claude.use)return;
+  if(FR||!window.claude||!claude.use)return;
   try{const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;
     const id=await u.id();if(!id)return;db=d;uid=id;
     const col=db.collection('data/users/'+uid);
@@ -1629,7 +1634,7 @@ function renderSet(){const s=cfg(),pl=nums(s.plates),dbs=nums(s.dbs);
   const one=(k,opts,cur)=>`<div class="tg">${opts.map(v=>`<button class="${num(cur)===v?'on':''}" data-a="one" data-k="${k}" data-v="${v}">${kg(v)}</button>`).join('')}</div>`;
   const P=V.setp;
   if(P&&SETP[P]){const H={sync:()=>syncPage(),profile:()=>`
-  <div class="glass sgrp"><h2>You</h2>${row('bw','Bodyweight',kg(s.bw)+' kg')}${row('height','Height',s.height+' cm')}${row('age','Age',s.age)}
+  <div class="glass sgrp"><h2>You</h2><button class="srow2" data-a="nmedit"><span>Name</span><b>${esc(S.cfg.name||'—')}</b></button>${row('bw','Bodyweight',kg(s.bw)+' kg')}${row('height','Height',s.height+' cm')}${row('age','Age',s.age)}
    <div class="srow2" style="cursor:default"><span>Sex (for resting burn)</span><div class="segc"><button class="${s.sex==='m'?'on':''}" data-a="sex" data-v="m">Male</button><button class="${s.sex==='f'?'on':''}" data-a="sex" data-v="f">Female</button></div></div></div>
   <div class="glass sgrp"><h2>Targets</h2><div class="srow2 ph" style="cursor:default"><span>Your goal<small>Protein base ${r1(phase().g)} g/kg</small></span></div><div class="segc ph4">${Object.entries(PHASE).map(([id,p])=>`<button class="${(s.phase||'build')===id?'on':''}" data-a="phase" data-v="${id}">${p.l.replace(' muscle','')}</button>`).join('')}</div>${row('kcal','Expected calories a day',s.kcal?big(s.kcal)+' kcal':'Auto')}${row('wake','Wake up',hm(s.wake??420))}${row('bed','Bedtime',hm(s.bed??1380))}${row('benchMax','Bench press best',kg(s.benchMax)+' kg')}
    <button class="go small mut" style="display:block;margin:4px 0 10px" data-a="go" data-v="goals">Lift, cardio, steps, sleep and bodyweight targets live in <span style="color:var(--ac)">Goals ›</span></button></div>`,bests:()=>`
@@ -1660,11 +1665,11 @@ function renderSet(){const s=cfg(),pl=nums(s.plates),dbs=nums(s.dbs);
     $('#main').innerHTML=`<div class="sph"><button class="sphb" data-a="setp" data-v="" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Settings</button><h1>${P==='widgets'&&!Bridge?'Music':SETP[P][0]}</h1></div><div class="spg">${H[P]()}</div>`;headLabel(V.date);drawPrev(false);return}
   const pr=prs(),nPR=Object.keys(pr).filter(k=>pr[k]&&pr[k].e).length,ph=phase();
   const R2=(k,ic,col,l,sub)=>`<button class="sidx" data-a="setp" data-v="${k}"><i style="--ic:${col}">${ic}</i><span><b>${l}</b><small>${sub}</small></span><em>›</em></button>`;
-  $('#main').innerHTML=`<div class="glass shero" data-a="setp" data-v="profile" role="button"><div class="shav">${esc((S.cfg.name||'R')[0].toUpperCase())}</div><div><b>${kg(s.bw)} kg · ${s.height} cm</b><small>${esc(ph.l)} · ${r1(ph.g)} g/kg protein</small></div><em>›</em></div>
+  $('#main').innerHTML=`<div class="glass shero" data-a="setp" data-v="profile" role="button"><div class="shav">${esc((S.cfg.name||(FR?'+':'R'))[0].toUpperCase())}</div><div><b>${kg(s.bw)} kg · ${s.height} cm</b><small>${esc(ph.l)} · ${r1(ph.g)} g/kg protein</small></div><em>›</em></div>
    <div class="sgl">Training</div><div class="glass sgr">${R2('routines',SI.rt,'#8fb3ff','Routines',S.cfg.routines.map(r=>esc(r.name)).join(' · '))}${R2('bests',SI.pr,'#ffd166','Strength',nPR?nPR+' personal bests':'Add your bests')}${R2('gym',SI.gym,'#9aa3b5','Gym & equipment',`${kg(s.bar)} kg bar · ${nums(s.plates).length} plates`)}</div>
    <div class="sgl">Body</div><div class="glass sgr">${R2('profile',SI.me,'#3fe6c8','Profile & goals',`${esc(ph.l)} · ${s.age} yrs`)}</div>
    <div class="sgl">Connected</div><div class="glass sgr">${R2('widgets',SI.wd,'#5ac8fa',Bridge?'Widgets & music':'Music',spOn()?'Spotify connected':'Spotify not connected')}</div>
-   <div class="sgl">Data</div><div class="glass sgr">${R2('sync',SI.sy,'#34d399','Sync',gsOn()?(GS.err?esc(GS.err):'Synced '+(GS.at?tago(GS.at):'')):'Phone and iPad')}${R2('data',SI.db,'#b0b6c3','Data & backup',`${Object.keys(S.days).length} days${S.cfg.lastBackup?' · saved '+esc(fmt(S.cfg.lastBackup,{day:'numeric',month:'short'})):''}`)}</div>`;headLabel(V.date)}
+   <div class="sgl">Data</div><div class="glass sgr">${FR?'':R2('sync',SI.sy,'#34d399','Sync',gsOn()?(GS.err?esc(GS.err):'Synced '+(GS.at?tago(GS.at):'')):'Phone and iPad')}${R2('data',SI.db,'#b0b6c3','Data & backup',`${Object.keys(S.days).length} days${S.cfg.lastBackup?' · saved '+esc(fmt(S.cfg.lastBackup,{day:'numeric',month:'short'})):''}`)}</div>`;headLabel(V.date)}
 const SETP={sync:['Sync'],profile:['Profile & goals'],bests:['Strength'],routines:['Routines'],gym:['Gym & equipment'],widgets:['Widgets & music'],data:['Data & backup']};
 const SI={rt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>',
  pr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
@@ -1826,6 +1831,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
   case 'rname':{const r=S.cfg.routines[+b.dataset.r];V.rn=+b.dataset.r;sheet(`<h3>Rename Routine ${r.id}</h3><input class="t" id="rnin" value="${esc(r.name)}"><button class="btn" style="margin-top:14px" data-a="rnsave">Save</button>`);re=false;break}
   case 'rnew':{const used=new Set(S.cfg.routines.map(r=>r.id));let id='';for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')if(!used.has(c)){id=c;break}if(!id){toast('That’s a lot of routines');re=false;break}
     S.cfg.routines.push({id,name:'New routine',ex:[]});touchCfg();pushWidget();render();V.rn=S.cfg.routines.length-1;sheet(`<h3>Name Routine ${id}</h3><input class="t" id="rnin" value="" placeholder="Push, Pull, Legs…"><button class="btn" style="margin-top:14px" data-a="rnsave">Save</button>`);setTimeout(()=>{const i=$('#rnin');i&&i.focus()},250);re=false;break}
+  case 'nmedit':sheet(`<h3>Your name</h3><input class="t" id="nmin" value="${esc(S.cfg.name||'')}" maxlength="24"><button class="btn" style="margin-top:14px" data-a="nmsave">Save</button>`);setTimeout(()=>{const i=$('#nmin');i&&i.focus()},250);re=false;break;
+  case 'nmsave':{const v=($('#nmin')||{}).value||'';S.cfg.name=v.trim().slice(0,24);touchCfg();sclose();break}
   case 'rmenu':{const ri=+b.dataset.r,r=S.cfg.routines[ri],n=S.cfg.routines.length;V.rm=ri;
     sheet(`<h3>Routine ${esc(r.id)} · ${esc(r.name)}</h3><div class="wopt" style="border:0"><span>Colour</span><div class="wsw">${RPAL.map(c=>`<button class="${rcol(r.id)===c?'on':''}" data-a="rcol" data-v="${c}" style="--c:${c}" aria-label="Colour"></button>`).join('')}</div></div>
       ${n>1?`<div class="strip" style="margin-top:12px"><button class="sm" data-a="rmove" data-v="-1" ${ri?'':'disabled'}>Move up</button><button class="sm" data-a="rmove" data-v="1" ${ri<n-1?'':'disabled'}>Move down</button></div>`:''}
@@ -2553,7 +2560,7 @@ const GSF='liftlog-sync.json',GSD='Lift Log sync';
 const GS=Object.assign({tok:'',id:'',at:0,err:'',busy:false,again:false,etag:'',rem:null},(()=>{try{return JSON.parse(localStorage.getItem('liftlog.gs')||'{}')}catch(e){return {}}})());
 GS.busy=false;GS.again=false;GS.etag='';GS.rem=null;
 const gsSave=()=>{try{localStorage.setItem('liftlog.gs',JSON.stringify({tok:GS.tok,id:GS.id,at:GS.at,err:GS.err}))}catch(e){}};
-const gsOn=()=>!!(GS.tok&&GS.id);
+const gsOn=()=>!FR&&!!(GS.tok&&GS.id);
 async function gh(m,p,body,extra){const r=await fetch('https://api.github.com'+p,{method:m,cache:'no-store',headers:Object.assign({Authorization:'token '+GS.tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body?{'Content-Type':'application/json'}:{},extra||{}),body:body?JSON.stringify(body):undefined});
   if(r.status===304)return {status:304};const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){const e=new Error(r.status===401?'Sync key rejected':r.status===403||r.status===429?'GitHub rate limit, retrying later':(j&&j.message)||'GitHub error '+r.status);e.status=r.status;throw e}
@@ -2614,6 +2621,7 @@ addEventListener('touchend',e=>{if(!e.touches.length){finger=false;wake(650)}},{
 addEventListener('scroll',()=>{if(!smilT)pauseFigs();wake(500)},{passive:true});
 new MutationObserver(()=>{if(finger||smilT)return;clearTimeout(playCentered.t);playCentered.t=setTimeout(()=>{if(!finger&&!smilT)playCentered()},250)}).observe(document.getElementById('main'),{childList:true,subtree:true});
 applyFinish();buildWheel(V.date);render();setWheel(V.date,false);initCloud();setTimeout(()=>gsSync(true),1200);
+if(FR&&!S.cfg.welcomed){S.cfg.welcomed=1;try{touchCfg()}catch(e){}setTimeout(()=>{const t=document.querySelector('[data-a=tab][data-v=set]');t&&t.click();setTimeout(()=>{const p=document.querySelector('[data-a=setp][data-v=profile]');p&&p.click()},60)},350)}
 if(!Bridge){const q=new URLSearchParams(location.search);if(q.get('code')||q.get('error')){const c=q.get('code')||'',st=q.get('state')||'',er=q.get('error')||'';history.replaceState(null,'',location.pathname);onSpCode(c,st,er).then?.(()=>webMU())}setTimeout(webMU,800);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}autoHC();setTimeout(()=>backfillHC(false),1500);
 let lastToday=today();const rollDay=()=>{const t=today();if(t===lastToday)return;const was=lastToday;lastToday=t;buildWheel(V.date===was?t:V.date);if(V.date===was)goDate(t,false);else setWheel(V.date,false)};
