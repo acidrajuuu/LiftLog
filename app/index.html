@@ -3447,6 +3447,383 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('body.xfree .ex
 applyTier();setInterval(applyTier,60000);
 if(!CU().onb)setTimeout(()=>obOpen(0),50);
 
+/* ===== Help & Learn: Ask (search), word cards, how-to with "Show me", tips, Learn lessons, Lift IQ ===== */
+const LR=()=>{const c=CU();c.learn=c.learn||{on:true,daily:true,opens:0,seen:{},terms:{},lessons:{},quiz:{},recent:[],pts:0};return c.learn};
+LR().opens=(LR().opens||0)+1;saveCu();
+
+/* ---------- words ---------- */
+const TCAT={train:['Training','#8fb3ff'],num:['Your numbers','#c9b8ff'],body:['Muscles','#3fe6c8'],food:['Food','#ff8fc8'],kit:['Equipment','#ffd166'],rec:['Recovery','#9b8cff']};
+const TERMS=[
+['set','train','Set',['sets'],'One round of an exercise, done without stopping.','Do 10 reps, rest, and do 10 more: that is 2 sets. Most exercises in Lift Log have 3 or 4.',null,'l-sets'],
+['rep','train','Rep',['reps','repetition'],'One full movement of an exercise, down and back up.','One push-up is one rep. Ten push-ups in a row is a set of 10 reps.',null,'l-sets'],
+['work','train','Working set',['hard set','hard sets','working sets','effective set'],'A set that ends close to your limit, with only 1 to 3 more reps left in you.','These are the sets that build muscle, so these are the ones Lift Log counts each week. Light warm-up sets do not count.',null,'l-weekly'],
+['warm','train','Warm-up set',['warmup','warm up'],'A light set before your real sets, to get your joints and muscles ready.','Use about half your working weight for 8 to 10 easy reps. One or two warm-up sets are enough for most exercises.',null,'l-weight'],
+['restt','train','Rest time',['rest','rest timer','rest between sets'],'The break between two sets.','Big lifts like squats and bench press need 2 to 3 minutes. Small ones like curls are fine with 1 to 2. Lift Log starts the timer for you after each set.',null,'l-sets'],
+['vol','num','Total lifted',['volume','tonnage','session volume','workload'],'All the weight you moved in a session: weight × reps, added up for every set.','60 kg for 10 reps, 3 times, is 60 × 10 × 3 = 1,800 kg. When this number slowly climbs over weeks, your training is moving forward.',()=>{const v=lastVol();return v?`Your last workout: ${big(v[1])} kg lifted, on ${fmtD(v[0])}.`:''},'l-numbers'],
+['max','num','Estimated max',['1rm','one rep max','one-rep max','e1rm','est. 1rm','max'],'The heaviest weight you could lift once, worked out from a normal set.','You never have to test it. Lift Log takes your best set and works it out with a standard formula (Epley). 60 kg for 8 reps works out to about 76 kg.',()=>{const b=bestMax();return b?`Your highest right now: ${esc(b.n)}, about ${kg(Math.round(b.v))} kg.`:''},'l-numbers'],
+['strength','num','Strength',['strong','stronger'],'How heavy you can lift. Lift Log tracks it with your estimated max.','Strength and size grow together, but not at the same speed. Early on, strength jumps fast because your body is learning the movement.',null,'l-numbers'],
+['pr','num','Personal best',['pr','personal record','pb','record'],'The best you have ever done on an exercise.','Lift Log marks it when your estimated max beats your old best, so a heavier weight or more reps can both count.',null,'l-numbers'],
+['overload','train','Progressive overload',['overload','progression','progress'],'Doing a little more over time, so your body has a reason to change.','One more rep, or 1 to 2.5 kg more, every week or two. It is the single most important rule in the gym.',null,'l-grow'],
+['rir','train','Reps left in the tank',['rir','reps in reserve','close to failure'],'How many more reps you could have done when you stopped a set.','Stopping with 1 to 3 reps left is the sweet spot: hard enough to grow, safe enough to keep good form.',null,'l-weight'],
+['failure','train','Failure',['to failure','muscle failure'],'The point where you cannot do one more rep with good form.','You do not need to hit failure every set. Getting close is enough for growth and much easier to recover from.',null,'l-weight'],
+['compound','train','Compound exercise',['compound','big lift','multi joint'],'An exercise that works several muscles at once, like squats, bench press or rows.','Build each workout around one or two of these. They give you the most result for your time.',null,'l-grow'],
+['iso','train','Isolation exercise',['isolation','single joint'],'An exercise that mainly works one muscle, like curls or leg extensions.','Good for bringing up a muscle that lags behind, or finishing a workout.',null,'l-grow'],
+['super','train','Superset',['supersets'],'Two exercises done back to back with no rest between them.','A quick way to save time, best with muscles that do not overlap, like biceps and triceps.',null,null],
+['drop','train','Drop set',['dropset','drop sets'],'Finishing a set, lowering the weight straight away, and doing more reps.','Hard and tiring. Use it now and then on the last set of a small exercise, not on every set.',null,null],
+['form','train','Form',['technique','good form'],'How you do the movement: the path, the control and the full range.','Good form puts the work on the right muscle and keeps your joints safe. If form breaks down, the weight is too heavy for now.',null,'l-weight'],
+['rom','train','Full range',['range of motion','rom','full range of motion'],'Moving all the way down and all the way up in each rep.','Half reps let you use more weight, but full reps build more muscle for most exercises.',null,'l-weight'],
+['easy','rec','Easy week',['deload','deload week','rest week'],'A planned week where you train lighter, with fewer sets.','Every 6 to 10 weeks, or whenever you feel run down. You come back stronger, not weaker.',null,'l-sore'],
+['routine','train','Routine',['split','program','plan','workout plan'],'The set of workouts you rotate through, like Routine A and Routine B.','Lift Log picks the next one for you, and you can switch any day.',null,null],
+['streak','num','Streak',['flame','days in a row'],'How many days in a row you have kept your training going.','Rest days that are part of your plan do not break it.',()=>{try{const s=streak();return s?`Your streak right now: ${s} day${s>1?'s':''}.`:''}catch(e){return ''}},null],
+['rested','rec','Rested %',['recovery','recovered','readiness','rested','how rested'],'How recovered a muscle is since you last trained it hard.','100% means fully rested and ready for a hard workout. Big muscles like the legs usually need 2 to 3 days; small ones recover faster.',null,'l-map'],
+['bodymap','rec','Body map',['3d body','map','muscle map'],'The 3D body that colours each muscle by how rested it is, how much it worked, and more.','Tap any muscle on it to see its numbers.',null,'l-map'],
+['sore','rec','Soreness',['doms','sore','muscle soreness'],'The ache in a muscle a day or two after training it.','It is normal after something new, and it fades as your body gets used to it. Being sore is not proof of a good workout.',null,'l-sore'],
+['wsets','num','Weekly sets',['sets per week','weekly volume'],'The number of working sets each muscle got in the last 7 days.','Around 10 to 20 a week per muscle suits most people. Lift Log shows which muscles are below that.',null,'l-weekly'],
+['protein','food','Protein',['proteins','prot'],'The part of food your body uses to repair and build muscle.','Eggs, paneer, chicken, fish, dal, soya, curd and whey are all good sources.',null,'l-protein'],
+['ptarget','food','Protein target',['protein goal','protein need','grams of protein'],'How much protein to eat in a day, set from your weight and your goal.','Most people who train do well with 1.6 to 2.2 g for every kg they weigh.',()=>{try{return `Your target today: ${big(protNeed(V.date).tot)} g.`}catch(e){return ''}},'l-protein'],
+['kin','food','Calories in',['kcal in','calories eaten','intake'],'The energy in the food you ate today.','Eat less than you burn to lose fat; eat a little more to gain muscle faster.',null,'l-cal'],
+['active','num','Active calories',['active','active kcal','kcal out','calories burned','burned'],'Calories you burned by moving: lifting, walking and cardio.','Lift Log works it out from your sets, your steps and your weight. It does not count the calories your body burns just staying alive.',()=>{try{const c=cals(V.date);return c.active?`Today so far: ${big(c.active)} kcal.`:''}catch(e){return ''}},'l-cal'],
+['bmr','num','Resting burn',['bmr','basal metabolic rate','resting calories'],'The calories your body burns at rest, just to keep you alive.','It is usually the biggest part of what you burn in a day. It depends on your weight, height, age and sex.',null,'l-cal'],
+['deficit','food','Calorie deficit',['deficit','cut calories'],'Eating fewer calories than you burn.','This is how fat loss happens. A small deficit, about 300 to 500 kcal a day, keeps your muscle and your energy.',null,'l-cal'],
+['surplus','food','Calorie surplus',['surplus','bulk calories'],'Eating more calories than you burn.','A small one, about 200 to 300 kcal a day, helps you build muscle without gaining much fat.',null,'l-cal'],
+['maint','food','Maintenance',['maintenance calories','tdee'],'The calories that keep your weight the same.','Your resting burn plus what you burn by moving.',null,'l-cal'],
+['cut','food','Cut',['cutting','fat loss'],'A period of eating in a deficit to lose fat while keeping muscle.','Keep lifting heavy and keep protein high during a cut.',null,'l-cal'],
+['bulk','food','Bulk',['bulking','gain'],'A period of eating in a surplus to build muscle.','A slow bulk, around 0.25 to 0.5 kg a month, keeps fat gain low.',null,'l-cal'],
+['recomp','food','Lose fat + build muscle',['recomp','recomposition','body recomposition'],'Losing fat and building muscle at the same time.','Works best for beginners and people coming back after a break. Eat about at maintenance with plenty of protein.',null,'l-cal'],
+['whey','food','Whey protein',['whey','protein powder','protein shake'],'Protein taken from milk and dried into a powder.','It is just food in a convenient form. Useful when meals alone do not reach your protein target.',null,'l-supps'],
+['crea','food','Creatine',['creatine monohydrate','creatine'],'A supplement that helps you do a few more reps on hard sets.','3 to 5 g a day, every day, any time. Plain creatine monohydrate is all you need.',null,'l-supps'],
+['steps','num','Steps',['step count','walking'],'How many steps you took today.','Walking adds to your active calories without eating into your recovery.',null,null],
+['bw','num','Bodyweight',['weight','body weight','scale'],'Your weight on the scale.','It moves up and down from day to day with water and food. Look at the 7-day trend, not a single day.',null,null],
+['chest','body','Chest',['pecs','pectorals','upper chest','mid chest','lower chest','pec'],'The muscle at the front of your upper body.','Worked by bench press, push-ups, chest flies and dips.',null,null],
+['shoulders','body','Shoulders',['delts','deltoids','front delts','side delts','rear delts'],'The round muscle on top of each arm. It has a front, side and rear part.','Worked by overhead press, lateral raises and rear-delt flies. The side part gives you wider-looking shoulders.',null,null],
+['back','body','Back',['lats','latissimus','wide back'],'The large muscles down the sides of your back, called the lats.','Worked by pull-ups, lat pulldowns and rows. They give your back its V shape.',null,null],
+['upback','body','Upper back',['middle traps','lower traps','rhomboids','teres','rotator cuff'],'The muscles between and around your shoulder blades.','Worked by rows and face pulls. A strong upper back helps your posture and your bench press.',null,null],
+['traps','body','Traps',['trapezius','upper traps','neck'],'The muscle between your neck and shoulders.','Worked by shrugs, and by heavy deadlifts and rows.',null,null],
+['lowback','body','Lower back',['erectors','spinal erectors','lower'],'The muscles that run along your spine, low on your back.','Worked by deadlifts, back extensions and squats. Keeps your spine steady when you lift.',null,null],
+['biceps','body','Biceps',['bicep','brachialis','front of arm'],'The muscle at the front of your upper arm.','Worked by curls and by rows and pull-ups.',null,null],
+['triceps','body','Triceps',['tricep','back of arm','triceps long head','triceps lateral head'],'The muscle at the back of your upper arm. It makes up most of your arm size.','Worked by push-downs, dips, close-grip bench and overhead extensions.',null,null],
+['forearms','body','Forearms',['grip','brachioradialis','forearm flexors','forearm extensors'],'The muscles between your elbow and wrist. They control your grip.','Worked by any heavy pulling, and by hammer curls and wrist curls.',null,null],
+['core','body','Abs and core',['abs','abdominals','obliques','six pack','serratus','core'],'The muscles around your stomach and sides that keep your middle steady.','Worked by crunches, leg raises and planks, and by heavy squats and deadlifts. Visible abs come mostly from lower body fat.',null,null],
+['glutes','body','Glutes',['butt','glute','glute max','glute med','hips'],'The muscles of your buttocks, the biggest and strongest in your body.','Worked by squats, hip thrusts, lunges and deadlifts.',null,null],
+['quads','body','Front thighs',['quads','quadriceps','outer quad','inner quad','rectus femoris','thighs'],'The muscles at the front of your thighs, called the quads.','Worked by squats, leg press, lunges and leg extensions.',null,null],
+['hams','body','Back thighs',['hamstrings','hamstring','outer hamstring','inner hamstrings'],'The muscles at the back of your thighs, called the hamstrings.','Worked by Romanian deadlifts and leg curls.',null,null],
+['adductors','body','Inner thighs',['adductors','adductor','groin'],'The muscles on the inside of your thighs. Their gym name is the adductors.','Worked by wide-stance squats, lunges and the adductor machine. They help keep your knees steady.',null,null],
+['calves','body','Calves',['calf','soleus','gastrocnemius','inner calf','outer calf'],'The muscles at the back of your lower legs.','Worked by standing and seated calf raises. They respond best to slow, full reps.',null,null],
+['barbell','kit','Barbell',['bar','olympic bar'],'The long bar you load with plates. A standard one weighs 20 kg.','Lift Log counts the bar in your total, so enter the whole weight you lift.',null,null],
+['db','kit','Dumbbells',['dumbbell','db'],'Short handheld weights, used one in each hand.','Lift Log counts the weight of one dumbbell, as you see it on the rack.',null,null],
+['smith','kit','Smith machine',['smith'],'A barbell that slides up and down on fixed rails.','Easier to balance than a free barbell, so it is good for learning a movement or training safely alone.',null,null],
+['cable','kit','Cable machine',['cable','stack','pulley','cable / stack'],'A machine where you pull a handle attached to a stack of weights.','The weight pulls on the muscle through the whole rep, which makes it great for flies, push-downs and rows.',null,null],
+['plate','kit','Plate machine',['plate-loaded','plate loaded','hammer strength'],'A machine you load with plates, like the leg press.','Enter the plates you added. Some gyms count the sled weight too; just be consistent.',null,null],
+['bwex','kit','Bodyweight',['bodyweight exercise','calisthenics'],'Exercises using your own body as the weight, like push-ups and pull-ups.','Add reps or slow them down to make them harder.',null,null]
+].map(([id,cat,t,aka,s,l,mine,les])=>({id,cat,t,aka,s,l,mine,les}));
+const TBY=Object.fromEntries(TERMS.map(x=>[x.id,x]));
+
+/* ---------- how-to ---------- */
+const HOW=[
+['log','How do I log a set?',['Open Train and tap Start.','Set the weight and reps on the two rulers.','Tap Log. The rest timer starts on its own.'],()=>{goSec('work');return day(V.date).start?'#xflog,.logb':'[data-a=xstart]'},'Start here, then tap Log after each set'],
+['wt','How do I change the weight or reps?',['Start your workout.','Slide the rulers left or right.','Tap a number to type it in instead.'],()=>{goSec('work');return day(V.date).start?'.ruler':'[data-a=xstart]'},'Slide these to set weight and reps'],
+['add','How do I add an exercise?',['Open Train.','Tap the exercise list button.','Tap Add exercise and pick one.'],()=>{goSec('work');return '[data-a=xexmenu],[data-a=addpick]'},'Your exercise list and Add are in here'],
+['rt','How do I change today\'s workout?',['Open Train.','Tap Change next to Start.','Pick another routine.'],()=>{goSec('work');return '[data-a=rtchg]'},'Pick a different routine here'],
+['food','How do I log food?',['Open Fuel.','Tap something you ate before, or + Add food.','Pick the amount and save.'],()=>{goSec('food');return '[data-a=fsheet]'},'Add anything you ate from here'],
+['bwlog','How do I log my weight?',['Open Body.','Tap the Bodyweight tile.','Enter today\'s weight.'],()=>{goSec('body');return '[data-a=mval][data-k=bw]'},'Tap here to enter your weight'],
+['sleep','How do I log sleep or steps?',['Open Body.','Tap the Sleep or Steps tile.','Enter the number. Steps can also come from Health Connect.'],()=>{goSec('body');return '[data-a=mval][data-k=sleep]'},'Tap a tile to log it'],
+['hist','Where are my old workouts?',['Open Progress.','Tap the Showing menu at the top.','Pick History, then any day.'],()=>{goProg();return '[data-a=xpmenu]'},'Pick History from this menu'],
+['prog','How do I see my progress?',['Open Progress.','Tap the Showing menu.','Pick Lifts, Bodyweight or Weekly sets.'],()=>{goProg();return '[data-a=xpmenu]'},'Switch between your charts here'],
+['timer','How does the rest timer work?',['It starts by itself when you log a set.','Use −30 and +30 to change it.','Tap Stop to end it early.'],null,''],
+['names','Can I see simpler muscle names?',['Open Settings.','Find Display, then Muscle names.','Pick Simple or Detailed.'],()=>{goSet();return '[data-a=mdset]'},'Choose Simple or Detailed'],
+['gymh','How do I add my gym?',['Open Settings.','Tap Your gym.','Enter the code from your gym\'s front desk.'],()=>{goSet();return '[data-a=gymsheet]'},'Enter your gym code here'],
+['backup','How do I back up my data?',['Open Settings.','Go to Backup.','Tap Copy backup or Save backup file.'],()=>{goSet();return '[data-a=exp],[data-a=bsave]'},'Back up from here'],
+['prem','What do I get with Premium?',['Next-session targets for every exercise.','The full 3D body map.','Your protein plan and weekly sets.'],()=>{setTimeout(()=>paywall(),60);return null},'']
+].map(([id,q,steps,show,cap])=>({id,q,steps,show,cap}));
+
+/* ---------- lessons ---------- */
+const TRACKS=[['start','Start here','#8fb3ff','bar'],['nums','Read your numbers','#c9b8ff','chart'],['eat','Eat for it','#ff8fc8','drop'],['rec','Recover','#9b8cff','body']];
+const LESSONS=[
+{id:'l-grow',tr:'start',t:'How muscles grow',m:2,cards:[
+ ['It starts with a reason','A muscle grows when you ask it to do something it is not used to. A hard set is that signal.'],
+ ['Then you rest','The growing happens after the gym, while you eat and sleep. Training breaks the muscle down a little; recovery builds it back bigger.'],
+ ['Then you ask again','Next time, do a little more: one more rep, or a little more weight. This is called progressive overload, and it is the whole game.'],
+ ['Big lifts first','Squats, presses and rows work many muscles at once. Build each workout around one or two of them, then add smaller exercises.']],
+ q:['What makes a muscle keep growing?',['Doing a little more over time','Changing exercises every day','Getting very sore'],0,'Muscles adapt to what you ask of them. Asking for a bit more over weeks keeps the signal going.'],src:'Schoenfeld, J Strength Cond Res, 2010'},
+{id:'l-sets',tr:'start',t:'Sets, reps and rest',m:2,cards:[
+ ['Reps and sets','A rep is one movement. A set is a group of reps done in a row. "3 × 10" means 3 sets of 10 reps.'],
+ ['Any rep range works','Sets of 6 to 30 reps all build muscle, as long as you finish close to your limit. Pick what feels right for the exercise: lower reps for big lifts, higher for small ones.'],
+ ['Rest long enough','2 to 3 minutes between sets of big lifts lets you do more reps on the next set, and more good reps means more growth. Small exercises need 1 to 2 minutes.']],
+ q:['How long should you rest between sets of squats?',['About 30 seconds','2 to 3 minutes','10 minutes'],1,'Longer rest on big lifts lets you keep the weight and reps up, which adds up to more work over the session.'],src:'Schoenfeld et al., J Strength Cond Res, 2017; Schoenfeld et al., J Strength Cond Res, 2016'},
+{id:'l-weight',tr:'start',t:'Picking the right weight',m:2,cards:[
+ ['Aim for "hard but clean"','Choose a weight you can lift for your target reps with good form, finishing with 1 to 3 reps still in the tank.'],
+ ['Too light, too heavy','If you could easily do 5 more reps, it is too light. If your form breaks or you cannot reach the reps, it is too heavy.'],
+ ['Warm up first','Do one or two light sets at about half the weight before your real sets. Lift Log does not count them as working sets.'],
+ ['When to go up','When you hit the top of your rep range on every set, add the smallest step you can: 1 to 2.5 kg.']],
+ q:['You finish a set and could have done 6 more reps. What next?',['Keep the same weight forever','Add a little weight next set','Stop the workout'],1,'That set was too easy to drive growth. A small jump puts you back in the useful zone.'],src:'Helms et al., Strength Cond J, 2016'},
+{id:'l-weekly',tr:'start',t:'How much training each week',m:2,cards:[
+ ['Count working sets','What matters most is how many hard sets each muscle gets in a week.'],
+ ['The useful range','Around 10 to 20 working sets per muscle each week suits most people. Beginners grow well at the lower end.'],
+ ['Spread it out','Training each muscle twice a week works better than doing everything in one long session.'],
+ ['Lift Log counts it for you','Progress → Weekly sets shows every muscle and which ones need more.']],
+ q:['About how many working sets a week does a muscle need to grow well?',['2 to 4','10 to 20','50 or more'],1,'Studies find more sets bring more growth up to roughly this range, as long as you recover.'],src:'Schoenfeld, Ogborn & Krieger, J Sports Sci, 2017'},
+{id:'l-numbers',tr:'nums',t:'Total lifted vs strength',m:2,cards:[
+ ['Total lifted','Weight × reps, added up for every set. It tells you how much work you did. 60 kg × 10 × 3 = 1,800 kg.'],
+ ['Estimated max','The heaviest weight you could lift once, worked out from your normal sets. It tracks how strong you are, without you ever testing a max.'],
+ ['Why two numbers','Total lifted is about effort and growth. Estimated max is about strength. Both creeping up over weeks means you are on track.']],
+ q:['You do 50 kg for 10 reps, 3 sets. What is your total lifted?',['150 kg','500 kg','1,500 kg'],2,'50 × 10 = 500 kg per set, and three sets make 1,500 kg.'],src:'Epley formula, 1985'},
+{id:'l-map',tr:'nums',t:'Reading the body map',m:1,cards:[
+ ['Colours mean rest','On the body map, each muscle is coloured by how rested it is. Full colour means ready for a hard workout.'],
+ ['Use it to plan','If your legs are still recovering, train upper body today, or go lighter.'],
+ ['Tap a muscle','Tap any muscle to see when you last trained it and how many sets it got this week.']],
+ q:['Your chest shows 40% rested. What makes sense today?',['Train chest as hard as possible','Train other muscles or go lighter','Skip food'],1,'A muscle that is still recovering gets more out of rest than another hard session.'],src:null},
+{id:'l-cal',tr:'nums',t:'Calories in and out',m:2,cards:[
+ ['The simple rule','Eat less than you burn and you lose weight. Eat more and you gain. Eat the same and you stay.'],
+ ['What you burn','Your body burns calories just to stay alive (resting burn), and more when you move (active calories).'],
+ ['Go slow','To lose fat, aim for about 300 to 500 kcal under what you burn. To gain muscle, about 200 to 300 over.'],
+ ['Watch the trend','Bodyweight jumps around daily. Check the 7-day trend in Body before changing anything.']],
+ q:['To lose fat while keeping muscle, you should…',['Eat a bit less than you burn and keep lifting','Stop eating carbs completely','Do only cardio'],0,'A small deficit with heavy training and enough protein is the most reliable way.'],src:null},
+{id:'l-protein',tr:'eat',t:'How much protein you need',m:2,cards:[
+ ['The number','People who lift do well with about 1.6 to 2.2 g of protein for every kg they weigh. At 70 kg, that is roughly 110 to 155 g a day.'],
+ ['Spread it out','Three or four meals with a good amount of protein each works better than one huge meal.'],
+ ['More helps when cutting','When you eat less to lose fat, stay at the higher end. It helps you keep your muscle.'],
+ ['Lift Log sets it for you','Your target on Fuel comes from your weight, your goal and your training that day.']],
+ q:['About how much protein does a 70 kg person who lifts need daily?',['30 g','110 to 155 g','400 g'],1,'1.6 to 2.2 g per kg covers most people. More than that does not add muscle.'],src:'Morton et al., Br J Sports Med, 2018; Schoenfeld & Aragon, J Int Soc Sports Nutr, 2018'},
+{id:'l-indian',tr:'eat',t:'Protein from everyday Indian food',m:2,cards:[
+ ['Easy wins','Eggs: about 6 g each. Paneer: about 18 g per 100 g. Chicken breast, cooked: about 30 g per 100 g.'],
+ ['Vegetarian heavy-hitters','Soya chunks (dry): about 50 g per 100 g. Greek-style curd: about 10 g per 100 g. Whey: about 24 g a scoop.'],
+ ['Dal and rice help too','A bowl of cooked dal has around 7 to 9 g. Not enough alone, but it adds up across the day.'],
+ ['Log it once','Lift Log remembers your foods, so the next time it is one tap.']],
+ q:['Which gives the most protein per 100 g?',['Cooked dal','Dry soya chunks','Plain rice'],1,'Soya chunks are one of the richest vegetarian protein sources.'],src:'Indian Food Composition Tables (NIN), 2017'},
+{id:'l-supps',tr:'eat',t:'Supplements worth paying for',m:2,cards:[
+ ['Food first','No supplement beats steady training, enough protein and good sleep. Get those right first.'],
+ ['Whey','Just milk protein in powder form. Useful when meals do not reach your target. Not magic, not necessary.'],
+ ['Creatine','The most studied supplement for strength. 3 to 5 g of creatine monohydrate every day, any time.'],
+ ['Skip the hype','Fat burners and "test boosters" do little. Buy from verified sellers, since fake products are common.']],
+ q:['How much creatine a day is enough?',['3 to 5 g','25 g','A full scoop of whey'],0,'A small daily dose keeps your muscles topped up. Loading phases are optional.'],src:'Kreider et al., ISSN position stand, J Int Soc Sports Nutr, 2017'},
+{id:'l-sleep',tr:'rec',t:'Sleep is training too',m:1,cards:[
+ ['Aim for 7 to 9 hours','Adults do best with at least 7 hours. Less sleep makes training feel harder and slows recovery.'],
+ ['Same time, every day','A regular bedtime helps more than catching up on weekends.'],
+ ['Track it','Log sleep in Body. Over a few weeks you will see how it lines up with your best workouts.']],
+ q:['How much sleep do most adults need?',['4 to 5 hours','7 to 9 hours','12 hours'],1,'Most adults need at least 7 hours for recovery and health.'],src:'Watson et al., AASM & SRS consensus, Sleep, 2015'},
+{id:'l-sore',tr:'rec',t:'Soreness, rest days and easy weeks',m:2,cards:[
+ ['Sore is not a score','Soreness comes mostly from doing something new. A great workout can leave you not sore at all.'],
+ ['Rest days do the work','Muscles grow while you recover. Training the same muscle hard every day slows you down.'],
+ ['Easy weeks','Every 6 to 10 weeks, or when you feel worn out, train lighter with fewer sets for a week. You come back fresher.']],
+ q:['Not sore after a workout means…',['The workout did nothing','Nothing in particular; soreness is not a measure of growth','You should double your sets'],1,'Soreness fades as your body gets used to training. Progress shows in your numbers, not in how sore you are.'],src:'Schoenfeld & Contreras, Strength Cond J, 2013'}
+];
+const LBY=Object.fromEntries(LESSONS.map(x=>[x.id,x]));
+
+/* ---------- Lift IQ ---------- */
+const LEVELS=[[0,'Rookie'],[30,'Learner'],[80,'Regular'],[150,'Informed'],[230,'Gym-smart'],[300,'Coach-level']];
+const iq=()=>LR().pts||0;
+const lvl=()=>{const p=iq();let i=0;for(let j=0;j<LEVELS.length;j++)if(p>=LEVELS[j][0])i=j;const nx=LEVELS[i+1];return {i,name:LEVELS[i][1],next:nx?nx[1]:null,need:nx?nx[0]:p,from:LEVELS[i][0],frac:nx?(p-LEVELS[i][0])/(nx[0]-LEVELS[i][0]):1}};
+function addPts(n,why){const before=lvl().i;LR().pts=iq()+n;saveCu();const L=lvl();if(L.i>before)setTimeout(()=>toast(`Lift IQ level up: ${L.name}`),400);else if(why)toast(`+${n} Lift IQ · ${why}`)}
+const lessonsDone=()=>LESSONS.filter(l=>LR().lessons[l.id]).length;
+
+/* ---------- helpers ---------- */
+function fmtD(k){try{return new Date(k+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}catch(e){return k}}
+function lastVol(){const ks=Object.keys(S.days).sort().reverse();for(const k of ks){const d=S.days[k];let v=0;(d.ex||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(s.done&&num(s.w)>0&&num(s.r)>0)v+=num(s.w)*num(s.r)}));if(v>0)return [k,Math.round(v)]}return null}
+function bestMax(){let b=null;for(const k in S.days)(S.days[k].ex||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(!s.done)return;const v=e1rm(num(s.w),num(s.r));if(v>0&&(!b||v>b.v))b={n:e.n,v}}));return b}
+function goSec(v){sclose();closeLearn();const b=document.querySelector(`nav [data-a=xnav][data-v=${v}]`);if(b&&!(V.tab==='day'&&V.sec===v))b.click()}
+function goProg(){sclose();closeLearn();const b=document.querySelector('nav [data-a=xnav][data-v=prog]');if(b&&!['prog','cal','goals'].includes(V.tab))b.click()}
+function goSet(){sclose();closeLearn();if(V.tab!=='set'){V.tab='set';render()}}
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+
+/* ---------- styles ---------- */
+const LS2=document.createElement('style');LS2.textContent=`
+body:has(#xonb) #sheet,body:has(#xlearn) #sheet{z-index:72}
+#xhelp{width:34px;height:34px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;color:#cfd6ff;background:var(--gl),#08080a;box-shadow:var(--gsh);margin-right:6px;flex:none}#xhelp svg{width:17px;height:17px}
+.xsrch{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-radius:16px;background:var(--gl),#08080a;box-shadow:var(--gsh);margin:4px 0 6px}.xsrch svg{width:19px;height:19px;flex:none;color:#8e8e93}
+.xsrch input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;outline:none}
+.xchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.xchips button{height:36px;padding:0 13px;border-radius:999px;border:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.07)}
+.xres{max-height:calc(var(--mh,70vh) - 150px);overflow-y:auto;scrollbar-width:none}.xres::-webkit-scrollbar{display:none}
+.xdot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 6px 0 4px}
+.xterm h3{font-size:30px;letter-spacing:-.02em;margin:6px 0 2px}.xterm .cat{font-size:12px;font-weight:700}
+.xterm .s{font-size:18px;line-height:1.4;color:#f2f2f5;margin:12px 0 10px;font-weight:600}.xterm .l{font-size:15px;line-height:1.5;color:#b5b5bb;margin:0}
+.xmine{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(155deg,rgba(143,179,255,.14),rgba(143,179,255,.04));box-shadow:inset 0 0 0 1px rgba(143,179,255,.22);font-size:14.5px;color:#dfe6ff}
+.xq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;border-radius:50%;font-style:normal;font-size:10px;font-weight:800;line-height:1;color:#c3ccff;background:rgba(143,179,255,.16);vertical-align:1px;cursor:pointer;flex:none}
+#xspot{position:fixed;z-index:80;border-radius:18px;box-shadow:0 0 0 200vmax rgba(0,0,0,.66),0 0 0 2px #8fb3ff,0 0 26px 4px rgba(143,179,255,.55);pointer-events:none;transition:all .35s var(--ease);animation:xsp 1.6s ease-in-out infinite}
+@keyframes xsp{50%{box-shadow:0 0 0 200vmax rgba(0,0,0,.66),0 0 0 3px #b79cff,0 0 34px 8px rgba(183,156,255,.5)}}
+#xspc{position:fixed;z-index:81;left:20px;right:20px;padding:14px 16px;border-radius:18px;background:rgba(28,28,34,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 18px 40px -10px #000,inset 0 1px 0 rgba(255,255,255,.1);font-size:15px;line-height:1.4;animation:xin .3s var(--ease)}
+#xspc b{display:block;font-size:12px;color:#8fb3ff;margin-bottom:3px}#xspc small{display:block;color:#8e8e93;font-size:12px;margin-top:6px}
+#xspx{position:fixed;inset:0;z-index:79}
+.xtip{position:fixed;z-index:70;left:16px;right:16px;padding:14px 14px 12px 16px;border-radius:20px;background:rgba(30,30,38,.94);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 20px 44px -12px #000,inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(143,179,255,.18);animation:xtipin .38s var(--ease)}
+@keyframes xtipin{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.xtip .ar{position:absolute;width:14px;height:14px;background:rgba(30,30,38,.94);transform:rotate(45deg);box-shadow:inset 1px 1px 0 rgba(143,179,255,.18)}
+.xtip .ar.dn{bottom:-7px;box-shadow:inset -1px -1px 0 rgba(143,179,255,.18)}.xtip .ar.up{top:-7px}
+.xtip .h{display:flex;gap:10px;align-items:flex-start}.xtip i.ic{width:30px;height:30px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(143,179,255,.16);color:#8fb3ff}.xtip i.ic svg{width:16px;height:16px}
+.xtip b{display:block;font-size:15px}.xtip span{display:block;font-size:13.5px;color:#b5b5bb;line-height:1.4;margin-top:2px}
+.xtip .r{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}.xtip .r button{height:34px;padding:0 14px;border-radius:11px;border:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08)}.xtip .r button.p{background:#f4f4f4;color:#000}
+#xnudge{position:fixed;z-index:57;left:50%;transform:translateX(-50%);bottom:calc(var(--dockh,84px) + 14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;border-radius:999px;background:rgba(30,30,38,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 14px 30px -10px #000,inset 0 0 0 1px rgba(143,179,255,.25);white-space:nowrap;font-size:13.5px;font-weight:600;animation:xtipin .4s var(--ease)}
+#xnudge svg{width:16px;height:16px;color:#8fb3ff}#xnudge button{height:32px;border:0;border-radius:999px;padding:0 12px;font:inherit;font-weight:700;font-size:13px}#xnudge .go{background:#f4f4f4;color:#000}#xnudge .x{background:none;color:#8e8e93;padding:0 8px}
+#xlearn{position:fixed;inset:0;z-index:58;background:radial-gradient(90% 45% at 50% -8%,rgba(183,156,255,.16),transparent 70%),#000;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));animation:xin .3s var(--ease)}
+#xlearn .top{display:flex;align-items:center;gap:10px;height:46px}#xlearn .top button{width:38px;height:38px;border-radius:50%;border:0;color:var(--ink);background:var(--gl),#08080a;box-shadow:var(--gsh);font-size:18px}
+#xlearn .top b{flex:1;font-size:17px}
+#xlearn .sc{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:8px}#xlearn .sc::-webkit-scrollbar{display:none}
+.xiq{border-radius:24px;padding:18px;margin:6px 0 14px;background:radial-gradient(120% 120% at 100% 0%,rgba(183,156,255,.26),transparent 60%),var(--gl),#08080a;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(183,156,255,.22),0 0 34px -10px rgba(183,156,255,.4)}
+.xiq small{font-size:12px;font-weight:700;color:#c9b8ff}.xiq .n{display:flex;align-items:baseline;gap:10px;margin:4px 0 2px}.xiq .n b{font-family:var(--num);font-size:46px;line-height:1}.xiq .n span{font-size:19px;font-weight:800}
+.xiq p{margin:0;font-size:13px;color:#a3a3a8}.xiq .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin:12px 0 6px;overflow:hidden}.xiq .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#8fb3ff,#c9b8ff)}
+.xtrk{display:flex;align-items:center;gap:12px;width:100%;padding:12px;margin-bottom:8px;border-radius:18px;border:0;color:var(--ink);text-align:left;background:var(--gl),#08080a;box-shadow:var(--gsh)}
+.xtrk .ic{width:44px;height:44px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center}.xtrk .ic svg{width:22px;height:22px}
+.xtrk div{flex:1;display:flex;flex-direction:column}.xtrk b{font-size:16px}.xtrk span{font-size:12.5px;color:#a3a3a8;margin-top:2px}
+.xtrk em{font-style:normal;font-family:var(--num);font-size:18px;color:#a3a3a8}
+.xls{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border:0;border-bottom:1px solid var(--hair);background:none;color:var(--ink);text-align:left}
+.xls .ck{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);font-size:13px}.xls .ck.on{background:#3fe6c8;color:#00110d;box-shadow:none}
+.xls div{flex:1;display:flex;flex-direction:column}.xls b{font-size:15px}.xls span{font-size:12px;color:#8e8e93;margin-top:2px}
+.xlp .bars{display:flex;gap:4px;margin:4px 0 18px}.xlp .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.1)}.xlp .bars i.on{background:linear-gradient(90deg,#8fb3ff,#c9b8ff)}
+.xcard{border-radius:26px;padding:24px 20px;min-height:46vh;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(100% 70% at 0% 0%,color-mix(in srgb,var(--tc) 20%,transparent),transparent 65%),var(--gl),#08080a;box-shadow:var(--gsh);animation:xcin .35s var(--ease)}
+@keyframes xcin{from{opacity:0;transform:translateX(18px)}}
+.xcard small{font-size:12px;font-weight:700;color:var(--tc)}.xcard h2{font-size:27px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 12px}.xcard p{font-size:17px;line-height:1.55;color:#d3d3d8;margin:0}
+.xqz button.o{display:block;width:100%;text-align:left;min-height:54px;padding:12px 16px;margin-top:8px;border-radius:16px;border:0;font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.06)}
+.xqz button.o.ok{background:rgba(63,230,200,.18);box-shadow:inset 0 0 0 1.5px #3fe6c8}.xqz button.o.no{background:rgba(255,120,120,.14);box-shadow:inset 0 0 0 1.5px #ff7a7a}
+.xqz .why{margin-top:12px;font-size:14px;line-height:1.5;color:#b5b5bb}
+.xsrc{font-size:11.5px;color:#6e6e74;margin-top:14px;line-height:1.4}
+.xlnav{display:flex;gap:8px;padding-top:12px}.xlnav button{flex:1;height:56px;border-radius:18px;border:0;font:inherit;font-size:16.5px;font-weight:800}.xlnav .b{flex:0 0 56px;background:var(--gl),#08080a;box-shadow:var(--gsh);color:var(--ink)}.xlnav .n{color:#0b0b12;background:linear-gradient(100deg,#8fb3ff,#c9b8ff)}.xlnav .n:disabled{opacity:.35}.xlnav.col{flex-direction:column}.xlnav.col button{flex:none;width:100%;height:54px}.xlnav.col .b{font-size:15px}
+.xdone{text-align:center;padding-top:10vh}.xdone .ck{width:86px;height:86px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(63,230,200,.3),rgba(63,230,200,.08));box-shadow:0 0 40px -6px rgba(63,230,200,.6);animation:xpop .5s var(--ease)}
+.xdone .ck svg{width:40px;height:40px;color:#3fe6c8}@keyframes xpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}}
+.xdone h2{font-size:28px;margin:0 0 6px}.xdone p{color:#a3a3a8;margin:0}.xdone .pts{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:999px;background:rgba(183,156,255,.16);color:#d9ccff;font-weight:800;font-size:14px}
+.xdl{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin:0 0 12px;border-radius:20px;border:0;text-align:left;color:var(--ink);background:radial-gradient(120% 140% at 100% 0%,rgba(183,156,255,.2),transparent 60%),var(--gl),#08080a;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(183,156,255,.2),0 10px 26px -8px rgba(0,0,0,.7)}
+.xdl .ic{width:42px;height:42px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(183,156,255,.18);color:#c9b8ff}.xdl .ic svg{width:21px;height:21px}
+.xdl div{flex:1;display:flex;flex-direction:column}.xdl small{font-size:11.5px;font-weight:700;color:#c9b8ff}.xdl b{font-size:15.5px;margin-top:2px}.xdl em{font-style:normal;font-size:12px;color:#8e8e93}
+.xtog{width:50px;height:30px;border-radius:999px;border:0;position:relative;background:#39393d;flex:none;transition:background .2s}.xtog::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}.xtog.on{background:#3fe6c8}.xtog.on::after{transform:translateX(20px)}
+`;document.head.appendChild(LS2);
+Object.assign(ICO,{q:'<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',spark:'<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/>',hand:'<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 10V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7c-3 0-4.5-1.6-6-4l-1.8-3a1.5 1.5 0 0 1 2.5-1.6L9 14"/>'});
+
+/* ---------- Ask (search) ---------- */
+const POP=['vol','max','work','ptarget','rested','restt','overload','active'];
+function searchAll(q){const n=norm(q);if(!n)return null;const words=n.split(' ');
+ const sc=(hay)=>{const h=norm(hay);if(h===n)return 100;if(h.startsWith(n))return 80;if(h.includes(n))return 60;return words.every(w=>h.includes(w))?40:0};
+ const T=TERMS.map(t=>[t,Math.max(sc(t.t),...t.aka.map(a=>sc(a)-5),sc(t.s)/3)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+ const H=HOW.map(h=>[h,sc(h.q)+(h.steps.some(s=>norm(s).includes(n))?20:0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+ const L=LESSONS.map(l=>[l,sc(l.t)+(l.cards.some(c=>norm(c[0]+' '+c[1]).includes(n))?25:0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+ return {T,H,L}}
+const rowT=t=>`<button class="xmr" data-a="lterm" data-v="${t.id}"><span class="xdot" style="background:${TCAT[t.cat][1]}"></span><div><b>${esc(t.t)}</b><span>${esc(t.s)}</span></div><em>›</em></button>`;
+const rowH=h=>`<button class="xmr" data-a="lhow" data-v="${h.id}"><span class="ic s" style="background:rgba(63,230,200,.12)">${I('hand','#3fe6c8')}</span><div><b>${esc(h.q)}</b><span>${esc(h.steps[0])}</span></div><em>›</em></button>`;
+const rowL=l=>{const tr=TRACKS.find(x=>x[0]===l.tr);return `<button class="xmr" data-a="lles" data-v="${l.id}"><span class="ic s" style="background:color-mix(in srgb,${tr[2]} 16%,transparent)">${I('book',tr[2])}</span><div><b>${esc(l.t)}</b><span>${l.m}-minute lesson${LR().lessons[l.id]?' · done':''}</span></div><em>›</em></button>`};
+function askRes(q){const r=searchAll(q),el=$('#xres');if(!el)return;
+ if(!r){const rec=(LR().recent||[]).map(id=>TBY[id]).filter(Boolean).slice(0,4);
+  el.innerHTML=`${rec.length?`<div class="xmh">You looked up</div><div class="xml">${rec.map(rowT).join('')}</div>`:''}<div class="xmh">People often ask</div><div class="xml">${['log','food','hist','add'].map(id=>rowH(HOW.find(h=>h.id===id))).join('')}</div><div class="xmh">Words new lifters ask about</div><div class="xchips">${POP.map(id=>`<button data-a="lterm" data-v="${id}">${esc(TBY[id].t)}</button>`).join('')}</div>`;return}
+ const {T,H,L}=r;if(!T.length&&!H.length&&!L.length){el.innerHTML=`<div style="text-align:center;padding:30px 10px;color:#8e8e93"><b style="display:block;color:var(--ink);font-size:16px;margin-bottom:4px">Nothing for "${esc(q)}" yet</b>Try a simpler word, like "protein", "sets" or "weight".</div><div class="xml" style="margin-top:6px"><button class="xmr" data-a="lglos"><span class="ic s" style="background:rgba(201,184,255,.14)">${I('book','#c9b8ff')}</span><div><b>See all words, A to Z</b><span>${TERMS.length} gym words in plain language</span></div><em>›</em></button></div>`;return}
+ el.innerHTML=`${T.length?`<div class="xmh">Words</div><div class="xml">${T.map(rowT).join('')}</div>`:''}${H.length?`<div class="xmh">How to</div><div class="xml">${H.map(rowH).join('')}</div>`:''}${L.length?`<div class="xmh">Lessons</div><div class="xml">${L.map(rowL).join('')}</div>`:''}`}
+function askSheet(q){sheet(`<h3 style="margin-bottom:2px">Ask Lift Log</h3><p class="small mut" style="margin:0 0 8px">Any word, number or button you are unsure about.</p>
+ <label class="xsrch">${I('search')}<input id="xask" type="search" placeholder="e.g. volume, protein, rest timer" autocomplete="off" value="${esc(q||'')}"></label>
+ <div class="xres" id="xres"></div>
+ <div class="xml" style="margin-top:12px"><button class="xmr" data-a="learn"><span class="ic s" style="background:rgba(201,184,255,.14)">${I('book','#c9b8ff')}</span><div><b>Learn</b><span>Short lessons · Lift IQ ${iq()}</span></div><em>›</em></button></div>`);
+ askRes(q);const i=$('#xask');if(i){i.addEventListener('input',()=>askRes(i.value));setTimeout(()=>{try{i.focus()}catch(e){}},250)}}
+
+/* ---------- word card ---------- */
+function termSheet(id){const t=TBY[id];if(!t)return;const L=LR();if(!L.terms[id]){L.terms[id]=1;L.pts=iq()+2}L.recent=[id,...(L.recent||[]).filter(x=>x!==id)].slice(0,6);saveCu();
+ const mine=t.mine?t.mine():'',rel=TERMS.filter(x=>x.cat===t.cat&&x.id!==id).slice(0,4),les=t.les&&LBY[t.les];
+ sheet(`<div class="xterm"><span class="cat" style="color:${TCAT[t.cat][1]}">${TCAT[t.cat][0]}</span><h3>${esc(t.t)}</h3>${t.aka.length?`<div class="small mut">Also called ${esc(t.aka.filter(a=>norm(a)!==norm(t.t)).slice(0,2).join(', '))}</div>`:''}
+ <p class="s">${esc(t.s)}</p><p class="l">${esc(t.l)}</p>${mine?`<div class="xmine">${mine}</div>`:''}</div>
+ ${les?`<div class="xml" style="margin-top:14px">${rowL(les)}</div>`:''}
+ <div class="xmh">Related</div><div class="xchips">${rel.map(x=>`<button data-a="lterm" data-v="${x.id}">${esc(x.t)}</button>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="btn ghost" data-a="lask">Ask something else</button><button class="btn" data-a="sclose">Got it</button></div>`)}
+
+/* ---------- how-to + Show me ---------- */
+function howSheet(id){const h=HOW.find(x=>x.id===id);if(!h)return;
+ sheet(`<h3>${esc(h.q)}</h3><div class="xml" style="margin:12px 0">${h.steps.map((s,i)=>`<div class="xmr"><span class="ic s" style="background:rgba(63,230,200,.12);color:#3fe6c8;font-family:var(--num);font-size:18px;display:flex;align-items:center;justify-content:center">${i+1}</span><div><b style="font-weight:600">${esc(s)}</b></div></div>`).join('')}</div>
+ ${h.show?`<button class="btn" data-a="lshow" data-v="${h.id}">Show me</button>`:''}<button class="btn ghost" style="margin-top:8px" data-a="lask">Ask something else</button>`)}
+function unspot(){['#xspot','#xspc','#xspx'].forEach(s=>{const e=$(s);e&&e.remove()})}
+function spot(sel,cap){unspot();if(!sel)return;const el=[...document.querySelectorAll(sel)].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!el){toast('Open a workout first to see this');return}
+ try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
+ setTimeout(()=>{const r=el.getBoundingClientRect(),p=8;document.body.insertAdjacentHTML('beforeend',`<div id="xspx"></div><div id="xspot" style="left:${r.left-p}px;top:${r.top-p}px;width:${r.width+p*2}px;height:${r.height+p*2}px"></div><div id="xspc"><b>Here</b>${esc(cap)}<small>Tap anywhere to close</small></div>`);
+  const c=$('#xspc'),below=r.bottom+p+c.offsetHeight+24<innerHeight;c.style.top=(below?r.bottom+p+14:Math.max(14,r.top-p-14-c.offsetHeight))+'px';
+  $('#xspx').addEventListener('click',unspot,{once:true});setTimeout(unspot,7000)},420)}
+
+/* ---------- tips (one per screen, once) ---------- */
+const TIPS=[
+ {id:'t-help',on:()=>true,sel:'#xhelp',t:'Stuck on a word?',s:'Tap here any time to look up a word, a number or how to do something.'},
+ {id:'t-start',on:()=>V.tab==='day'&&V.sec==='work'&&!day(V.date).start,sel:'[data-a=xstart]',t:'Ready when you are',s:'Tap Start and Lift Log walks you through one exercise at a time.'},
+ {id:'t-log',on:()=>V.tab==='day'&&V.sec==='work'&&!!day(V.date).start,sel:'#xflog,.logb',t:'One tap per set',s:'Set weight and reps on the rulers, then tap Log. Rest starts on its own.',more:['how','log']},
+ {id:'t-food',on:()=>V.tab==='day'&&V.sec==='food',sel:'[data-a=fsheet]',t:'Log food fast',s:'Foods you log once show up here for one-tap logging next time.',more:['term','ptarget']},
+ {id:'t-body',on:()=>V.tab==='day'&&V.sec==='body',sel:'[data-a=mval][data-k=bw]',t:'Weigh in, then forget it',s:'Daily weight jumps around. Lift Log shows the weekly trend so you are not misled.',more:['term','bw']},
+ {id:'t-prog',on:()=>['prog','cal','goals'].includes(V.tab),sel:'[data-a=xpmenu]',t:'All your progress, one menu',s:'Switch between the body map, lifts, weekly sets and history here.',more:['term','vol']}];
+let tipT=0;
+function hideTip(){const t=$('.xtip');t&&t.remove()}
+function maybeTip(){clearTimeout(tipT);if(!LR().on)return;tipT=setTimeout(()=>{if($('.xtip')||$('#xonb')||$('#xlearn')||$('#xspot')||($('#sheet')&&$('#sheet').classList.contains('on')))return;
+ const seen=LR().seen;const tp=TIPS.find(t=>!seen[t.id]&&t.on()&&[...document.querySelectorAll(t.sel)].some(e=>e.getBoundingClientRect().width>0));if(!tp)return;
+ const el=[...document.querySelectorAll(tp.sel)].find(e=>e.getBoundingClientRect().width>0),r=el.getBoundingClientRect();
+ document.body.insertAdjacentHTML('beforeend',`<div class="xtip" data-id="${tp.id}"><i class="ar"></i><div class="h"><i class="ic">${I('spark')}</i><div><b>${esc(tp.t)}</b><span>${esc(tp.s)}</span></div></div><div class="r">${tp.more?`<button data-a="ltipmore" data-v="${tp.more.join(':')}">Tell me more</button>`:''}<button class="p" data-a="ltipok">Got it</button></div></div>`);
+ const t=$('.xtip'),h=t.offsetHeight,above=r.top-h-16>60,ar=t.querySelector('.ar');t.style.top=(above?r.top-h-14:r.bottom+14)+'px';ar.classList.add(above?'dn':'up');ar.style.left=Math.max(18,Math.min(innerWidth-50,r.left+r.width/2-7-16))+'px'},900)}
+function tipDone(){const t=$('.xtip');if(t){LR().seen[t.dataset.id]=1;saveCu()}hideTip()}
+
+/* ---------- nudge for the first few opens ---------- */
+function nudge(){const L=LR(),lim=(CU().goal&&CU().goal.exp==='new')?7:4;if(!L.on||L.opens>lim||L.nudged===L.opens)return;
+ setTimeout(()=>{if($('#xonb')||$('.xtip')||$('#xnudge')||$('#xlearn'))return setTimeout(nudge,8000);L.nudged=L.opens;saveCu();
+  document.body.insertAdjacentHTML('beforeend',`<div id="xnudge">${I('q')}<span>Something not clear? Ask</span><button class="go" data-a="lask">Ask</button><button class="x" data-a="lnudgex">✕</button></div>`);setTimeout(()=>{const n=$('#xnudge');n&&n.remove()},10000)},5000)}
+
+/* ---------- ⓘ next to words on screen ---------- */
+const LAB={};const NOQ=new Set(['steps','bw','protein','routine','set','rep','barbell','db','bwex']);TERMS.forEach(t=>{if(t.cat!=='body'&&!NOQ.has(t.id))LAB[norm(t.t)]=t.id});Object.assign(LAB,{'best estimated max':'max','working sets last 7 days':'work','kcal out':'active','kcal in':'kin','active kcal':'active','avg active kcal':'active','weekly sets':'wsets','recovery':'rested','total lifted':'vol','best set':'pr','resting burn':'bmr','protein plan':'ptarget','workload':'vol','strength':'strength','rested':'rested'});
+let qT=0;function markQ(){cancelAnimationFrame(qT);qT=requestAnimationFrame(()=>{if(!LR().on)return document.querySelectorAll('.xq').forEach(x=>x.remove());
+ ['#main','#pane'].forEach(r=>{const R=$(r);if(!R)return;R.querySelectorAll('.lbl,.xmh,th,h3,b,span,small').forEach(el=>{if(el.dataset.xq||el.childElementCount||el.closest('nav,.xq,#xdock,.xchips,.xterm,.xtip'))return;const k=LAB[norm(el.textContent)];if(!k)return;const w=el.parentElement&&el.parentElement.getBoundingClientRect().width;if(w&&w<84)return;el.dataset.xq=1;el.insertAdjacentHTML('beforeend',`<i class="xq" data-a="lterm" data-v="${k}">?</i>`)})})})}
+
+/* ---------- Learn ---------- */
+let LP=null;
+function closeLearn(){const e=$('#xlearn');e&&e.remove();LP=null}
+function learnShell(title,body,foot,back){let e=$('#xlearn');if(!e){document.body.insertAdjacentHTML('beforeend','<div id="xlearn"></div>');e=$('#xlearn')}
+ e.innerHTML=`<div class="top"><button data-a="${back||'lclose'}">${back?'‹':'✕'}</button><b>${title}</b></div><div class="sc">${body}</div>${foot||''}`}
+function learnHome(){LP=null;const L=lvl(),done=lessonsDone(),nx=LESSONS.find(l=>!LR().lessons[l.id]);
+ learnShell('Learn',`<div class="xiq"><small>Lift IQ</small><div class="n"><b>${iq()}</b><span>${L.name}</span></div><div class="bar"><i style="width:${Math.round(L.frac*100)}%"></i></div><p>${L.next?`${L.need-iq()} points to ${L.next}`:'Top level. You know more about training than most people in your gym.'} · ${done} of ${LESSONS.length} lessons · ${(n=>n+(n===1?' word':' words'))(Object.keys(LR().terms).length)} learned</p></div>
+ ${nx?`<button class="xdl" data-a="lles" data-v="${nx.id}"><span class="ic">${I('book')}</span><div><small>${done?'Up next':'Start here'}</small><b>${esc(nx.t)}</b><em>${nx.m}-minute lesson · +10 Lift IQ</em></div><em style="font-size:20px">›</em></button>`:''}
+ <div class="xmh">Lessons</div>${TRACKS.map(([id,t,c,ic])=>{const ls=LESSONS.filter(l=>l.tr===id),d=ls.filter(l=>LR().lessons[l.id]).length;return `<button class="xtrk" data-a="ltrack" data-v="${id}"><span class="ic" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}">${I(ic)}</span><div><b>${t}</b><span>${ls.map(l=>l.t).slice(0,2).join(' · ')}…</span></div><em>${d}/${ls.length}</em></button>`}).join('')}
+ <div class="xmh">Look things up</div><div class="xml">${`<button class="xmr" data-a="lglos"><span class="ic s" style="background:rgba(201,184,255,.14)">${I('book','#c9b8ff')}</span><div><b>Gym words, A to Z</b><span>${TERMS.length} words in plain language</span></div><em>›</em></button><button class="xmr" data-a="lask"><span class="ic s" style="background:rgba(143,179,255,.14)">${I('search','#8fb3ff')}</span><div><b>Ask Lift Log</b><span>Search any word or how to do something</span></div><em>›</em></button>`}</div>
+ <p class="xsrc" style="text-align:center">Lessons are written from published sports-science research. They are general guidance, not medical advice.</p>`)}
+function learnTrack(id){const tr=TRACKS.find(x=>x[0]===id),ls=LESSONS.filter(l=>l.tr===id);
+ learnShell(tr[1],`<div class="xml" style="margin-top:6px">${ls.map(l=>`<button class="xls" data-a="lles" data-v="${l.id}"><span class="ck ${LR().lessons[l.id]?'on':''}">${LR().lessons[l.id]?'✓':''}</span><div><b>${esc(l.t)}</b><span>${l.m} min · ${l.cards.length} cards and a question</span></div><em style="color:#8e8e93">›</em></button>`).join('')}</div>`,'','lhome')}
+function learnGlos(){const by={};TERMS.forEach(t=>{(by[t.cat]=by[t.cat]||[]).push(t)});
+ learnShell('Gym words',`<label class="xsrch">${I('search')}<input id="xglq" type="search" placeholder="Filter words" autocomplete="off"></label><div id="xgl">${Object.keys(TCAT).map(c=>`<div class="xmh" data-c="${c}">${TCAT[c][0]}</div><div class="xml" data-c="${c}">${by[c].slice().sort((a,b)=>a.t.localeCompare(b.t)).map(rowT).join('')}</div>`).join('')}</div>`,'','lhome');
+ const q=$('#xglq');q.addEventListener('input',()=>{const n=norm(q.value);document.querySelectorAll('#xgl .xml').forEach(g=>{let any=0;g.querySelectorAll('.xmr').forEach(r=>{const t=TBY[r.dataset.v],ok=!n||norm(t.t+' '+t.aka.join(' ')+' '+t.s).includes(n);r.style.display=ok?'':'none';if(ok)any=1});g.style.display=any?'':'none';const h=document.querySelector(`#xgl .xmh[data-c=${g.dataset.c}]`);if(h)h.style.display=any?'':'none'})})}
+function lesson(id,step){const l=LBY[id];if(!l)return;LP={id,step:step||0,ans:null};drawLesson()}
+function drawLesson(){const l=LBY[LP.id],tr=TRACKS.find(x=>x[0]===l.tr),N=l.cards.length,s=LP.step;
+ const bars=`<div class="bars">${[...l.cards,0].map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;let body='',foot='';
+ if(s<N){const [h,p]=l.cards[s];body=`<div class="xlp">${bars}<div class="xcard" style="--tc:${tr[2]}" key="${s}"><small>${esc(l.t)} · ${s+1} of ${N}</small><h2>${esc(h)}</h2><p>${esc(p)}</p></div></div>`;
+  foot=`<div class="xlnav">${s?'<button class="b" data-a="lprev">‹</button>':''}<button class="n" data-a="lnext">${s===N-1?'Quick question':'Next'}</button></div>`}
+ else if(s===N){const [q,o,a,why]=l.q,ans=LP.ans;body=`<div class="xlp">${bars}<div class="xcard xqz" style="--tc:${tr[2]};justify-content:flex-start"><small>Check yourself</small><h2>${esc(q)}</h2>${o.map((t,i)=>`<button class="o ${ans!=null?(i===a?'ok':i===ans?'no':''):''}" data-a="lans" data-v="${i}" ${ans!=null?'disabled':''}>${esc(t)}</button>`).join('')}${ans!=null?`<div class="why"><b style="color:${ans===a?'#3fe6c8':'#ff9a9a'}">${ans===a?'Right.':'Not quite.'}</b> ${esc(why)}</div>`:''}${l.src?`<div class="xsrc">Based on ${esc(l.src)}</div>`:''}</div></div>`;
+  foot=`<div class="xlnav"><button class="b" data-a="lprev">‹</button><button class="n" data-a="lnext" ${ans==null?'disabled':''}>Finish</button></div>`}
+ else{const first=!LR().lessons[l.id];body=`<div class="xdone"><div class="ck">${I('check')}</div><h2>Lesson done</h2><p>${esc(l.t)}</p>${first?`<span class="pts">+${10+(LP.right?5:0)} Lift IQ</span>`:''}<p style="margin-top:22px;font-size:13px">${lessonsDone()+(first?1:0)} of ${LESSONS.length} lessons · ${lvl().name}</p></div>`;
+  if(first){LR().lessons[l.id]=Date.now();if(LP.right)LR().quiz[l.id]=1;addPts(10+(LP.right?5:0))}
+  const nx=LESSONS.find(x=>!LR().lessons[x.id]);foot=`<div class="xlnav col">${nx?`<button class="n" data-a="lles" data-v="${nx.id}">Next: ${esc(nx.t)}</button>`:''}<button class="b" data-a="lhome">Back to Learn</button></div>`}
+ learnShell('',body,foot,'lhome')}
+function learnOpen(){closeLearn();learnHome()}
+
+/* ---------- placements ---------- */
+{const hd=document.querySelector('header .hd');if(hd&&!$('#xhelp')){const at=$('#xpl')||$('#xfl')||hd.lastElementChild;at.insertAdjacentHTML('beforebegin',`<button id="xhelp" data-a="lask" aria-label="Ask Lift Log">${I('q')}</button>`)}}
+function helpBtn(){const b=$('#xhelp');if(b)b.style.display=LR().on?'':'none'}
+const _render4=render;render=function(){_render4();try{helpBtn();hideTip();
+ if(V.tab==='day'&&V.sec==='body'&&LR().daily){const sc=document.querySelector('#main .xsc'),nx=LESSONS.find(l=>!LR().lessons[l.id]);if(sc&&nx&&!sc.querySelector('.xdl'))sc.insertAdjacentHTML('afterbegin',`<button class="xdl" data-a="lles" data-v="${nx.id}"><span class="ic">${I('book')}</span><div><small>1-minute lesson · Lift IQ ${iq()}</small><b>${esc(nx.t)}</b><em>${lessonsDone()} of ${LESSONS.length} done</em></div><em style="font-size:20px">›</em></button>`)}
+ if(V.tab==='set'){const disp=[...document.querySelectorAll('#main .sgl')].find(x=>x.textContent.trim()==='Display');if(disp&&!$('#xlset')){const L=LR();
+  disp.insertAdjacentHTML('beforebegin',`<div class="sgl" id="xlset">Help and learning</div><div class="glass sgr">
+  <button class="sidx" data-a="lask"><i style="--ic:#8fb3ff">${I('search','#0b0b12')}</i><span><b>Ask Lift Log</b><small>Look up any word or how to do something</small></span><em>›</em></button>
+  <button class="sidx" data-a="learn"><i style="--ic:#c9b8ff">${I('book','#0b0b12')}</i><span><b>Learn</b><small>Lift IQ ${iq()} · ${lvl().name} · ${lessonsDone()}/${LESSONS.length} lessons</small></span><em>›</em></button>
+  <div class="sidx" style="cursor:default"><i style="--ic:#3fe6c8">${I('spark','#0b0b12')}</i><span><b>Tips and ? marks</b><small>Hints on new screens, and a ? next to gym words</small></span><button class="xtog ${L.on?'on':''}" data-a="ltog" data-v="on"></button></div>
+  <div class="sidx" style="cursor:default"><i style="--ic:#ffd166">${I('book','#0b0b12')}</i><span><b>Lesson card on Body</b><small>A 1-minute lesson until you finish them all</small></span><button class="xtog ${L.daily?'on':''}" data-a="ltog" data-v="daily"></button></div>
+  <button class="sidx" data-a="ltipreset"><i style="--ic:#9aa3b5">${I('reset','#0b0b12')}</i><span><b>Show tips again</b><small>See every hint from the start</small></span><em>›</em></button></div>`)}}
+ }catch(e){}markQ();maybeTip()};
+new MutationObserver(()=>markQ()).observe($('#pane'),{childList:true,subtree:true});
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(!a.startsWith('l')||!['lask','lterm','lhow','lshow','lles','learn','lclose','lhome','ltrack','lglos','lnext','lprev','lans','ltipok','ltipmore','lnudgex','ltog','ltipreset'].includes(a))return;
+ ev.stopImmediatePropagation();ev.preventDefault();try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}const v=b.dataset.v;{const n=$('#xnudge');n&&n.remove()}
+ if(a==='lask'){const n=$('#xnudge');n&&n.remove();hideTip();closeLearn();askSheet();return}
+ if(a==='lterm'){hideTip();termSheet(v);return}
+ if(a==='lhow'){howSheet(v);return}
+ if(a==='lshow'){const h=HOW.find(x=>x.id===v);sclose();setTimeout(()=>{const sel=h.show();if(sel)setTimeout(()=>spot(sel,h.cap),350)},120);return}
+ if(a==='lles'){sclose();hideTip();lesson(v);return}
+ if(a==='learn'){sclose();learnOpen();return}
+ if(a==='lclose'){closeLearn();render();return}
+ if(a==='lhome'){learnHome();return}
+ if(a==='ltrack'){learnTrack(v);return}
+ if(a==='lglos'){sclose();learnGlos();return}
+ if(a==='lnext'){if(LP){LP.step++;if(LP.step===LBY[LP.id].cards.length)LP.ans=null;drawLesson()}return}
+ if(a==='lprev'){if(LP&&LP.step>0){LP.step--;drawLesson()}return}
+ if(a==='lans'){if(LP&&LP.ans==null){LP.ans=+v;LP.right=LP.ans===LBY[LP.id].q[2];try{navigator.vibrate&&navigator.vibrate(LP.right?[10,40,10]:30)}catch(e){}drawLesson()}return}
+ if(a==='ltipok'){tipDone();maybeTip();return}
+ if(a==='ltipmore'){const [k,id]=v.split(':');tipDone();if(k==='how')howSheet(id);else termSheet(id);return}
+ if(a==='lnudgex'){const n=$('#xnudge');n&&n.remove();return}
+ if(a==='ltog'){const L=LR();L[v]=!L[v];saveCu();b.classList.toggle('on',L[v]);if(v==='on'){if(!L.on){hideTip();document.querySelectorAll('.xq').forEach(x=>{x.remove()});document.querySelectorAll('[data-xq]').forEach(x=>delete x.dataset.xq)}helpBtn();markQ()}toast(v==='on'?(L.on?'Tips are on':'Tips are off. Ask is still in Settings.'):(L.daily?'Lesson card is on':'Lesson card is off'));return}
+ if(a==='ltipreset'){LR().seen={};LR().nudged=0;saveCu();toast('Tips will show again');return}
+},true);
+
+document.addEventListener('pointerdown',ev=>{const t=$('.xtip');if(t&&!t.contains(ev.target))tipDone()},true);
+helpBtn();markQ();if(CU().onb){maybeTip();nudge()}
+const _obClose=obClose;obClose=function(){_obClose();setTimeout(()=>{maybeTip();nudge()},600)};
+
 }
 }
 </script>
