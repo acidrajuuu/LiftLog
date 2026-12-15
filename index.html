@@ -5053,11 +5053,16 @@ window.addEventListener('click',e=>{const b=e.target.closest('nav [data-a=xnav]'
   top();return}
  if(v==='prog'&&V.tab!=='prog'){V.tab='prog';V.xlast=null;render();top();return}
  top()},true);
-{const _sw=secWork;secWork=function(k,d){let dd=day(k);
+{const BK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+ const _sw=secWork;secWork=function(k,d){let dd=day(k);
+ /* a session left running for hours, or one with nothing logged, is closed so the screen never gets stuck */
+ if(dd.start&&!dd.end&&Date.now()-dd.start>5*3600e3){const o=own(k),n=setsDone(dd);if(!n&&!(dd.cardio||[]).length){o.start=null}else o.end=o.start+Math.max(20,n*3+10)*60000;touch(k);dd=day(k)}
  if(xEmpty(dd)){const o=own(k);o.start=null;o.end=null;touch(k);dd=day(k)}
- if(V.xhome===k&&V.xgo!==k&&dd.start&&!(dd.start&&!dd.end)&&!V.rtOpen&&isLift(dd.rt)&&(dd.ex||[]).length){
-  return xBrief(k,dd).replace(/(data-a="xstart"[^>]*>[\s\S]*?)Start workout/,'$1Review session')}
- return _sw(k,d)}}
+ if(V.xhome===k&&V.xgo!==k&&dd.start&&!V.rtOpen&&isLift(dd.rt)&&(dd.ex||[]).length){
+  return xBrief(k,dd).replace(/(data-a="xstart"[^>]*>[\s\S]*?)Start workout/,'$1'+(dd.end?'Review session':'Resume workout'))}
+ return _sw(k,d).replace('<div class="xbar2" id="xsess">','<div class="xbar2" id="xsess"><button class="xhb" data-a="xhomeb" aria-label="Back to overview">'+BK+'</button>')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a=xhomeb]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();V.xgo=null;V.xf=null;V.xhome=V.date;renderDay();window.scrollTo(0,0)},true);
+document.head.insertAdjacentHTML('beforeend','<style>.xhb{flex:none;width:42px;height:42px;border-radius:14px;border:0;display:grid;place-items:center;color:var(--ink);background:var(--gl),#0d0d10;box-shadow:var(--gsh);margin-right:2px;-webkit-tap-highlight-color:transparent}.xhb:active{transform:scale(.92)}</style>');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='xstart'||a==='xstartat'||a==='xjump')V.xhome=null;
  if(a==='send'){const k=V.date,d=day(k);if(!setsDone(d)&&!(d.cardio||[]).length){e.stopImmediatePropagation();e.preventDefault();const o=own(k);o.start=null;o.end=null;touch(k);V.xgo=null;V.xf=null;V.xhome=k;render();toast('No sets logged · session cancelled')}}},true);
