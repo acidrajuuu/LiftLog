@@ -3769,7 +3769,7 @@ function nudge(){const L=LR(),lim=(CU().goal&&CU().goal.exp==='new')?7:4;if(!L.o
 /* ---------- ⓘ next to words on screen ---------- */
 const LAB={};const NOQ=new Set(['steps','bw','protein','routine','set','rep','barbell','db','bwex']);TERMS.forEach(t=>{if(t.cat!=='body'&&!NOQ.has(t.id))LAB[norm(t.t)]=t.id});Object.assign(LAB,{'best estimated max':'max','working sets last 7 days':'work','kcal out':'active','kcal in':'kin','active kcal':'active','avg active kcal':'active','weekly sets':'wsets','recovery':'rested','total lifted':'vol','best set':'pr','resting burn':'bmr','protein plan':'ptarget','workload':'vol','strength':'strength','rested':'rested'});
 let qT=0;function markQ(){cancelAnimationFrame(qT);qT=requestAnimationFrame(()=>{if(!LR().on)return document.querySelectorAll('.xq').forEach(x=>x.remove());
- ['#main','#pane'].forEach(r=>{const R=$(r);if(!R)return;R.querySelectorAll('.lbl,.xmh,th,h3,b,span,small').forEach(el=>{if(el.dataset.xq||el.childElementCount||el.closest('nav,header,.xq,#xdock,.xchips,.xterm,.xtip,.sidx,.sgr,.xmr,.xo,.xml,.shero,.xmem,.xnl,.xcmp,.xplan,.fl-c,#xonb'))return;const k=LAB[norm(el.textContent)];if(!k)return;const w=el.parentElement&&el.parentElement.getBoundingClientRect().width;if(w&&w<84)return;el.dataset.xq=1;el.insertAdjacentHTML('beforeend',`<i class="xq" data-a="lterm" data-v="${k}">?</i>`)})})})}
+ ['#main','#pane'].forEach(r=>{const R=$(r);if(!R)return;R.querySelectorAll('.lbl,.xmh,th,h3,b,span,small').forEach(el=>{if(el.dataset.xq||el.childElementCount||el.closest('nav,header,.xq,#xdock,.xchips,.xterm,.xtip,.sidx,.sgr,.xmr,.xo,.xml,.shero,.xmem,.xnl,.xcmpt,.xplan,.fl-c,#xonb'))return;const k=LAB[norm(el.textContent)];if(!k)return;const w=el.parentElement&&el.parentElement.getBoundingClientRect().width;if(w&&w<84)return;el.dataset.xq=1;el.insertAdjacentHTML('beforeend',`<i class="xq" data-a="lterm" data-v="${k}">?</i>`)})})})}
 
 /* ---------- Learn ---------- */
 let LP=null;
@@ -4580,20 +4580,20 @@ const CMP=[
   ['Health Connect, backups and music controls',1,1],['Family plan: up to 4 people on one plan','—',1],['Partner-gym member price','—',1]]]];
 function compareSheet(){const cell=v=>v===1?`<i class="xck">${I('check')}</i>`:v==='—'?'<i class="xno">—</i>':`<em>${esc(v)}</em>`;
  sheet(`<div style="text-align:center"><span class="xpl" style="height:28px">${I('bolt')} Lift Log Pro</span><h3 style="font-size:24px;margin:12px 0 4px">Everything in Pro</h3><p class="small mut" style="margin:0">Your logbook stays free forever. Pro adds the coaching.</p></div>
- <div class="xcmp"><div class="hd"><span></span><b>Free</b><b class="p">Pro</b></div>${CMP.map(([g,rows])=>`<div class="g">${g}</div>${rows.map(([t,f,p])=>`<div class="r ${f==='—'||typeof f==='string'?'up':''}"><span>${t}</span><span>${cell(f)}</span><span class="p">${cell(p)}</span></div>`).join('')}`).join('')}</div>
+ <div class="xcmpt"><div class="hd"><span></span><b>Free</b><b class="p">Pro</b></div>${CMP.map(([g,rows])=>`<div class="g">${g}</div>${rows.map(([t,f,p])=>`<div class="r ${f==='—'||typeof f==='string'?'up':''}"><span>${t}</span><span>${cell(f)}</span><span class="p">${cell(p)}</span></div>`).join('')}`).join('')}</div>
  <div class="xtl"><b>How your trial works</b>${[['Today','Everything in Pro is on'],['Day 2','We remind you before it ends'],['Day 3','Trial ends. Nothing is charged; you choose']].map(([d,t],i)=>`<div><i class="${i===0?'on':''}"></i><span><b>${d}</b>${t}</span></div>`).join('')}</div>
  <button class="xbuy" data-a="paywall">See prices</button><button class="btn ghost" style="margin-top:8px" data-a="sclose">Close</button>`)}
 const CPS=document.createElement('style');CPS.textContent=`
-.xcmp{margin:16px 0 6px;border-radius:18px;overflow:hidden;background:var(--gl),#08080a;box-shadow:var(--gsh)}
-.xcmp .hd,.xcmp .r{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;align-items:center;gap:6px;padding:10px 12px}
-.xcmp .hd{position:sticky;top:0;background:#141418;z-index:1;font-size:13px}.xcmp .hd b{text-align:center}.xcmp .hd b.p{color:#c9b8ff}
-.xcmp .g{padding:12px 12px 4px;font-size:12px;font-weight:800;color:#8e8e93}
-.xcmp .r{border-top:1px solid var(--hair);font-size:13.5px;line-height:1.35}.xcmp .r>span:nth-child(n+2){display:flex;justify-content:center;text-align:center}
-.xcmp .r .p{background:rgba(183,156,255,.07);align-self:stretch;align-items:center;border-radius:8px}
-.xcmp .r.up>span:first-child{color:#f2f2f5;font-weight:600}
+.xcmpt{margin:16px 0 6px;border-radius:18px;overflow:hidden;background:var(--gl),#08080a;box-shadow:var(--gsh)}
+.xcmpt .hd,.xcmpt .r{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;align-items:center;gap:6px;padding:10px 12px}
+.xcmpt .hd{position:sticky;top:0;background:#141418;z-index:1;font-size:13px}.xcmpt .hd b{text-align:center}.xcmpt .hd b.p{color:#c9b8ff}
+.xcmpt .g{padding:12px 12px 4px;font-size:12px;font-weight:800;color:#8e8e93}
+.xcmpt .r{border-top:1px solid var(--hair);font-size:13.5px;line-height:1.35}.xcmpt .r>span:nth-child(n+2){display:flex;justify-content:center;text-align:center}
+.xcmpt .r .p{background:rgba(183,156,255,.07);align-self:stretch;align-items:center;border-radius:8px}
+.xcmpt .r.up>span:first-child{color:#f2f2f5;font-weight:600}
 .xck{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(63,230,200,.15);color:#3fe6c8;font-style:normal}.xck svg{width:13px;height:13px}
-.xcmp .p .xck{background:rgba(183,156,255,.22);color:#d9ccff}
-.xno{color:#5e5e66;font-style:normal}.xcmp em{font-style:normal;font-size:11.5px;font-weight:700;color:#a3a3a8}.xcmp .p em{color:#d9ccff}
+.xcmpt .p .xck{background:rgba(183,156,255,.22);color:#d9ccff}
+.xno{color:#5e5e66;font-style:normal}.xcmpt em{font-style:normal;font-size:11.5px;font-weight:700;color:#a3a3a8}.xcmpt .p em{color:#d9ccff}
 .xtl{margin:14px 0 4px;padding:14px;border-radius:18px;background:var(--gl),#08080a;box-shadow:var(--gsh)}.xtl>b{display:block;font-size:14px;margin-bottom:8px}
 .xtl div{display:flex;gap:12px;align-items:flex-start;padding:6px 0;position:relative}.xtl div i{width:12px;height:12px;border-radius:50%;margin-top:4px;flex:none;box-shadow:inset 0 0 0 2px #c9b8ff}.xtl div i.on{background:#c9b8ff}
 .xtl span{font-size:13.5px;color:#cfcfd6}.xtl span b{display:inline;margin-right:6px;color:#fff}
@@ -5070,6 +5070,78 @@ document.head.insertAdjacentHTML('beforeend','<style>.xpg>*:last-child{margin-bo
 window.addEventListener('click',e=>{const b=e.target.closest('[data-a=xstart]');if(!b)return;const k=V.date,d=day(k);if(!(d.start&&d.end))return;
  e.stopImmediatePropagation();e.preventDefault();V.xhome=null;V.xgo=k;V.xf=d.ex.length;V.xfk=k;renderDay();window.scrollTo(0,0);setTimeout(()=>xGo(d.ex.length,false),30)},true);
 document.head.insertAdjacentHTML('beforeend','<style>.xdt{min-width:0}.xdt b{white-space:nowrap}header:has(#xmus:not([style*="none"])) .xdt small{display:none}</style>');
+
+/* ===== Music: any app (Spotify, YouTube Music, JioSaavn, Wynk…), honest status, clear setup ===== */
+const MAPPS=[['com.spotify.music','Spotify'],['com.google.android.apps.youtube.music','YouTube Music'],['com.jio.media.jiobeats','JioSaavn'],['com.bsbportal.music','Wynk Music'],['com.gaana','Gaana'],['com.apple.android.music','Apple Music'],['com.amazon.mp3','Amazon Music'],['com.google.android.youtube','YouTube']];
+const hubOn=()=>{try{return !!(Bridge&&Bridge.hubAccess&&Bridge.hubAccess())}catch(e){return false}};
+function musicConnect(){if(!Bridge)return;const on=hubOn(),inst=MAPPS.filter(([p])=>{try{return Bridge.hasApp&&Bridge.hasApp(p)}catch(e){return false}});
+ const step=(n,t,s)=>`<div class="xmcs"><i>${n}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span></div>`;
+ sheet(`<div id="xmcx"><h2 style="margin:4px 0 4px">Connect your music</h2><p class="xmcp">See what's playing and pause or skip without leaving your workout.</p>
+ ${on?`<div class="xmcok"><b>Connected</b><span>Works with any music app on this phone.${MU.has&&MU.app?' Playing now in '+esc(MU.app)+'.':''}</span></div>`:
+ `<div class="xmcc"><div class="xmch"><b>Any music app</b><em>Recommended</em></div><small class="xmca">Spotify, YouTube Music, JioSaavn, Wynk, Gaana, Apple Music and more</small>
+  ${step(1,'Tap Allow below','Android opens its “Notification access” screen')}${step(2,'Turn on Lift Log','Then come back here')}${step(3,'See “Restricted setting”?','Tap App info → ⋮ at the top right → Allow restricted settings, then tap Allow again')}
+  <div class="xmcb"><button class="cta" data-a="xhubgo">Allow</button><button class="xalt" data-a="xappinfo">App info</button></div>
+  <p class="xmcf">Lift Log uses this only to show and control music. It does not read or keep your messages.</p></div>
+ <div class="xmcc"><div class="xmch"><b>Spotify only</b><em>No permission needed</em></div>
+  ${step(1,'Open Spotify','Tap your profile picture, then Settings and privacy')}${step(2,'Playback','Turn on Device broadcast status')}${step(3,'Play a song','Lift Log picks it up straight away')}
+  <div class="xmcb"><button class="xalt" style="flex:1" data-a="mapp2" data-v="com.spotify.music">Open Spotify</button></div></div>`}
+ ${inst.length?`<div class="sgl" style="margin-top:14px">Your music apps</div><div class="glass sgr">${inst.map(([p,n])=>`<button class="sidx" data-a="mapp2" data-v="${p}"><span><b>${n}</b><small>${MU.pkg===p&&MU.has?(MU.playing?'Playing now':'Paused'):'Open'}</small></span><em>›</em></button>`).join('')}</div>`:''}
+ <button class="btn ghost" style="margin-top:14px" data-a="sclose">Done</button></div>`);try{trUI($('#pane'))}catch(e){}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.xmcp{color:#a3a3a8;font-size:14px;margin:0 0 14px;line-height:1.45}
+.xmcc{border-radius:18px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.xmch{display:flex;align-items:center;justify-content:space-between;gap:8px}.xmch b{font-size:16px}.xmch em{font-style:normal;font-size:11.5px;font-weight:700;color:#8fb3ff;background:rgba(143,179,255,.12);padding:4px 9px;border-radius:99px}
+.xmca{display:block;color:#9a9aa2;font-size:12.5px;margin:3px 0 8px}
+.xmcs{display:flex;gap:12px;padding:9px 0;align-items:flex-start}.xmcs i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.08);color:#dcdce2}
+.xmcs b{display:block;font-size:14.5px}.xmcs small{display:block;color:#9a9aa2;font-size:12.5px;line-height:1.4;margin-top:2px}
+.xmcb{display:flex;gap:8px;margin-top:10px}.xmcb .cta{flex:2;height:46px;border-radius:14px}.xmcb .xalt{flex:1;height:46px;border-radius:14px}
+.xmcf{font-size:11.5px;color:#7d7d85;margin:10px 2px 0;line-height:1.4}
+.xmcok{border-radius:16px;padding:14px;background:rgba(30,215,96,.09);box-shadow:inset 0 0 0 1px rgba(30,215,96,.3);display:flex;flex-direction:column;gap:3px}.xmcok b{color:#1ed760}.xmcok span{font-size:13.5px;color:#c8c8d0}
+input,textarea,[contenteditable]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+</style>`);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='macc'&&Bridge&&Bridge.hubAccess){e.stopImmediatePropagation();e.preventDefault();musicConnect();return}
+ if(a==='xmconn'){e.stopImmediatePropagation();musicConnect();return}
+ if(a==='xhubgo'){e.stopImmediatePropagation();try{Bridge.openHubAccess()}catch(x){}return}
+ if(a==='xappinfo'){e.stopImmediatePropagation();try{Bridge.openAppInfo()}catch(x){}return}
+ if(a==='mapp2'){e.stopImmediatePropagation();try{Bridge.openMusicApp(b.dataset.v)}catch(x){}return}
+ if(a==='impshow')setTimeout(async()=>{const t=$('#impt');if(!t||$('#imp').classList.contains('hide')||t.value)return;let c='';try{c=Bridge&&Bridge.clipText?Bridge.clipText():await navigator.clipboard.readText()}catch(x){}
+  if(c&&/"days"/.test(c)&&/"cfg"/.test(c)){t.value=c;toast('Backup pasted from your clipboard. Tap Restore.')}else t.focus()},60)},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#xmcx')&&$('#sheet').classList.contains('on'))setTimeout(musicConnect,300)});
+{const _rmp=renderMP;renderMP=function(){_rmp();try{const ti=document.getElementById('mpti'),ar=document.getElementById('mpar');if(!ti||!ar)return;
+ if(MU.access===false){ti.textContent='Connect your music';ar.textContent='Spotify, YouTube Music, JioSaavn and more'}
+ else if(!MU.has){ar.textContent=MU.app?MU.app+' · nothing playing':'Open your music app'}}catch(e){}}}
+{const _rsM=renderSet;renderSet=function(){_rsM();const g=$('#xpset');if(!g||!Bridge||!Bridge.hubAccess||$('#xmcrow'))return;const box=g.nextElementSibling;if(!box)return;const on=hubOn();
+ box.insertAdjacentHTML('beforeend',`<button class="sidx" id="xmcrow" data-a="xmconn"><i style="--ic:#1ed760">${I('music','#0b0b12')}</i><span><b>Music apps</b><small>${on?'Connected · any music app':MU.access?'Spotify only · connect any app':'Not connected'}</small></span><em>›</em></button>`);try{if(LANG()!=='en')trUI(box)}catch(e){}}}
+Object.assign(HI,{'Music apps':'म्यूज़िक ऐप','Connect your music':'अपना म्यूज़िक जोड़ें','Connected · any music app':'जुड़ा है · कोई भी म्यूज़िक ऐप','Not connected':'नहीं जुड़ा'});
+document.head.insertAdjacentHTML('beforeend','<style>.xmcb .cta{background:linear-gradient(100deg,#8fb3ff,#b79cff)!important;color:#0b0b12!important;border:0!important;font-weight:700;font-size:15px}</style>');
+
+/* ===== Floor: endless for Pro, fed by a much larger card pool ===== */
+{const TT={train:['form','beginner'],eat:['protein','food'],rec:['recovery','sleep'],nums:['beginner'],body:['beginner']};
+ const add=cd=>{if(!BBY[cd.id]){BANK.push(cd);BBY[cd.id]=cd}};
+ try{TERMS.forEach(t=>{const [id,tr,ti,,sh,lg,,les]=t;if(!ti||!sh)return;add(C('t-'+id,'fact',(TT[tr]||['beginner']).concat('words'),`${ti}: ${sh}`,Object.assign({b:lg||''},les&&LBY[les]?{les}:{})))})}catch(e){}
+ try{Object.entries(FACT).forEach(([k,v])=>{if(!v||!v[0])return;add(C('g-'+k,'fact',[k,'health'],v[0],{b:'One more reason the time you put in pays off.',src:v[1]||undefined}))})}catch(e){}
+ try{const seen=new Set();(LIBRARY||[]).forEach(x=>{const n=x&&(x.n||x[0]);if(!n||seen.has(n))return;const s=String(n).toLowerCase(),cue=CUES.find(([re])=>re.test(s));if(!cue)return;seen.add(n);
+  let g='';try{const M=musclesOf(n,x.g||x[1]),top=Object.entries(M).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([m])=>(SIMPLE&&SIMPLE[m])||m);g=[...new Set(top)].join(' and ')}catch(e){}
+  add(C('x-'+s.replace(/[^a-z0-9]+/g,'-'),'tip',exTags(n).concat('form'),`${n}: ${cue[1]}`,{b:g?`Works mainly your ${g.toLowerCase()}. Slow, controlled reps beat heavy, rushed ones.`:'Slow, controlled reps beat heavy, rushed ones.'}))})}catch(e){}}
+function flNext(n){const fd=feed(),F=FL(),c=ctx(),inList=new Set(fd.list.map(x=>x.id)),recent=new Set(fd.list.slice(-40).map(x=>x.id));
+ let pool=BANK.filter(cd=>!inList.has(cd.id)).map(cd=>[cd,scoreCard(cd,c,F)[0]+Math.random()*2]);
+ if(pool.length<n)pool=pool.concat(BANK.filter(cd=>inList.has(cd.id)&&!recent.has(cd.id)).map(cd=>[cd,-(F.seen[cd.id]||0)/1e12+Math.random()]));
+ pool.sort((a,b)=>b[1]-a[1]);const out=[];let lt='';
+ for(const [cd] of pool){if(out.length>=n)break;if(cd.type===lt&&pool.length>n*2)continue;out.push({id:cd.id,why:inList.has(cd.id)?'Worth another look':null});lt=cd.type}
+ return out}
+function flChk(){const fe=$('#flfeed');if(!fe||!isPrem())return;if(fe.scrollTop+fe.clientHeight>fe.scrollHeight-fe.clientHeight*2.5)flAppend()}
+document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='flfeed'){clearTimeout(flChk.t);flChk.t=setTimeout(flChk,60)}},true);
+function flAppend(){const fe=$('#flfeed'),end=fe&&fe.querySelector('.fl-end');if(!fe||!end||flAppend.busy)return;flAppend.busy=1;
+ const fd=feed(),add=flNext(6);if(!add.length){flAppend.busy=0;return}const start=fd.list.length;fd.list.push(...add);fd.more=fd.list.length-12;saveCu();
+ end.insertAdjacentHTML('beforebegin',add.map((it,i)=>cardHTML(it,start+i)).join(''));
+ [...fe.querySelectorAll('.fl-c[data-id]')].slice(-add.length).forEach(c=>{try{flIO&&flIO.observe(c)}catch(e){}});try{trUI(fe)}catch(e){}
+ setTimeout(()=>{flAppend.busy=0;flChk()},250)}
+{const _df=drawFloor;drawFloor=function(){_df();const fe=$('#flfeed');if(!fe)return;const end=fe.querySelector('.fl-end');
+ if(isPrem()){if(end){end.classList.add('xinf');end.innerHTML='<div class="xinfl"><i></i><i></i><i></i></div><p>More cards coming</p>'}
+  setTimeout(flChk,300)}
+ else{const b=fe.querySelector('.fl-end [data-a=flmore]');if(b)b.textContent='Keep going with Pro';const p=fe.querySelector('.fl-end p');if(p)p.textContent='New cards tomorrow. With Pro, the Floor never runs out.'}}}
+document.head.insertAdjacentHTML('beforeend','<style>.fl-end.xinf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#8e8e93}.xinfl{display:flex;gap:6px}.xinfl i{width:8px;height:8px;border-radius:50%;background:#8fb3ff;animation:xinf 1s infinite ease-in-out}.xinfl i:nth-child(2){animation-delay:.15s}.xinfl i:nth-child(3){animation-delay:.3s}@keyframes xinf{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}</style>');
 
 }
 }
