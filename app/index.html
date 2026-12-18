@@ -806,7 +806,7 @@ const r1=n=>Math.round(n*10)/10;
 const fmtIN=n=>{if(!isFinite(n))return String(n);const neg=n<0;let [i,f]=String(Math.abs(n)).split('.');if(/e/.test(i))return n.toLocaleString('en-IN');if(i.length>3){const l3=i.slice(-3);i=i.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+l3}return (neg?'-':'')+i+(f?'.'+f:'')};
 const kg=n=>fmtIN(Math.round(n*100)/100);
 const big=n=>fmtIN(Math.round(n));
-const e1rm=(w,r)=>r>0&&w>0?(r===1?w:w*(1+r/30)):0;
+const e1rm=(w,r)=>r>0&&w>0?(r===1?w:w*(1+Math.min(r,12)/30)):0;
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>';
 
@@ -879,8 +879,8 @@ function llSanitize(p){try{
   if(d.start&&d.end&&+d.end<+d.start)d.end=null;
   if(d.start){const t=new Date(+d.start),pd=x=>String(x).padStart(2,'0'),sk=t.getFullYear()+'-'+pd(t.getMonth()+1)+'-'+pd(t.getDate());if(sk>k){d.start=null;d.end=null}}}
 }catch(e){}return p}
-/* Working sets: logged sets minus warm-ups (lighter than 60% of the top set and done before it). Back-off sets after a heavy set still count. */
-function hardSets(e){const d=((e&&e.sets)||[]).filter(s=>num(s.r)>0),top=Math.max(0,...d.map(s=>num(s.w)));if(top<=0)return d;let heavy=false;return d.filter(s=>{if(num(s.w)>=top*.6){heavy=true;return true}return heavy})}
+/* Working sets: logged sets minus warm-ups (sets under 80% of the top weight, done before the first set within 90% of it). Back-off sets after a heavy set still count. */
+function hardSets(e){const d=((e&&e.sets)||[]).filter(s=>num(s.r)>0),top=Math.max(0,...d.map(s=>num(s.w)));if(top<=0)return d;let heavy=false;return d.filter(s=>{const w=num(s.w);if(heavy)return true;if(w>=top*.9){heavy=true;return true}return w>=top*.8})}
 
 try{const raw=Bridge?Bridge.load():localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&typeof p==='object'&&(p.cfg||p.days))S=llSanitize(p)}}catch(e){}
 const fixCfg=()=>{S.cfg.settings={...DEF_SET,...S.cfg.settings};if(S.cfg.settings.dbs==='25,30,35,40')S.cfg.settings.dbs=DEF_SET.dbs;if(S.cfg.settings.plates==='25,20,15,10,5,2.5')S.cfg.settings.plates=DEF_SET.plates;S.cfg.goals=S.cfg.goals||[];S.cfg.pending=S.cfg.pending||[]};fixCfg();
@@ -1479,7 +1479,7 @@ function motto(k){const d=day(k),t=today(),out=[];
     if(gap<=0&&valOn(k,g)!=null)out.push([9,`${g.ex}: goal smashed.`,`${gname(g)} ${fv(g.m,g.t)} done. Set the next one.`]);
     else if(gap>0&&pct(g,v)>=.6&&g.pri)out.push([6,`${fv(g.m,gap)} from ${fv(g.m,g.t)} on ${g.ex}.`,`${Math.round(pct(g,v)*100)}% of the way there. Keep stacking sessions.`])}
   const wl=weekLifts(k),st=streak();
-  if(k===t&&st>=3)out.push([5,`${st} days in a row of training or tracking food.`,'Consistency is the cheat code.']);
+  if(k===t&&st>=3)out.push([5,`${st}-day training streak, rest days included.`,'Consistency is the cheat code.']);
   if(wl>=3)out.push([4,`Training day ${wl} this week.`,wl>=5?'Elite week. Sleep and protein will lock it in.':'Momentum is building.']);
   if(isLift(d.rt)){if(!setsDone(d))out.push([3,'Every set today is a vote for the lifter you\'re becoming.','Start with the first exercise. The rest follows.']);else if(setsDone(d)<setsAll(d))out.push([3,`${setsAll(d)-setsDone(d)} sets left. Finish what you started.`,`${big(volOf(d))} kg moved so far.`]);else out.push([7,'Session complete. Nothing left on the table.',`${big(volOf(d))} kg moved across ${setsDone(d)} sets.`])}
   if(d.rt==='rest')out.push([2,'Rest is where the muscle gets built.','Hit your protein and steps today.']);
@@ -4337,7 +4337,7 @@ function templates0(o){const short=o.mins<=20,mid=o.mins<=35,easy=o.care.include
    {id:'B',name:'Full body B',ex:[R_(bk?'Leg curl':'Romanian deadlift','Hamstrings',bk?'stack':'bar',3,8,10),R_('Overhead press','Shoulders','bar',3,6,10),R_('Lat pulldown (bar)','Back','stack',3,8,12),R_('Leg press','Quads','plate2',3,10,12),R_('DB curl','Biceps','db',2,10,12)]},
    {id:'C',name:'Full body C',ex:[R_('Leg press','Quads','plate2',3,10,12),R_('Incline DB press','Chest','db',3,8,12),R_('Seated row machine','Back','plate2',3,8,12),R_('Leg curl','Hamstrings','stack',3,10,12),R_('Triceps pushdown','Triceps','stack',2,10,12)]}]}
  if(o.exp==='new'||mid){const n=short?4:5;return [
-  {id:'A',name:'Full body A',ex:[R_(knee?'Leg press':'Leg press','Quads','plate2',3,8,12),R_('Chest press machine','Chest','plate2',3,8,12),R_('Lat pulldown (bar)','Back','stack',3,8,12),R_('DB shoulder press','Shoulders','db',3,8,12),R_('Plank','Abs','bw',2,20,45)].slice(0,n)},
+  {id:'A',name:'Full body A',ex:[R_(knee?'Leg press':'Goblet squat','Quads','plate2',3,8,12),R_('Chest press machine','Chest','plate2',3,8,12),R_('Lat pulldown (bar)','Back','stack',3,8,12),R_('DB shoulder press','Shoulders','db',3,8,12),R_('Plank','Abs','bw',2,20,45)].slice(0,n)},
   {id:'B',name:'Full body B',ex:[R_(knee?'Leg curl':'Goblet squat',knee?'Hamstrings':'Quads',knee?'stack':'db',3,8,12),R_('Seated row machine','Back','plate2',3,8,12),R_('Flat DB press','Chest','db',3,8,12),R_(back?'Leg curl':'DB Romanian deadlift','Hamstrings',back?'stack':'db',3,8,12),R_('DB lateral raise','Shoulders','db',3,10,15)].slice(0,n)}]}
  return null}
 
@@ -5519,6 +5519,8 @@ window.TR2={"hi": {"Mon": "सोम", "Tue": "मंगल", "Wed": "बुध"
   [/^([\d,]+) g protein to go$/, ['$1 g प्रोटीन बाकी', '$1 g ਪ੍ਰੋਟੀਨ ਬਾਕੀ', '$1 g प्रोटीन बाकी', '$1 g प्रोटीन बाकी']],
   [/^([\d,]+) sets planned$/, ['$1 सेट तय', '$1 ਸੈੱਟ ਤੈਅ', '$1 सेट ठरलेले', '$1 सेट तय']],
   [/^steps of ([\d,]+) · ([\d.]+) km$/, ['$1 में से कदम · $2 km', '$1 ਵਿੱਚੋਂ ਕਦਮ · $2 km', '$1 पैकी पावले · $2 km', '$1 म्हं तै कदम · $2 km']],
+  [/^Under (\d+) reps two sessions running: weight drops a little, build back up$/, ['लगातार दो सेशन $1 रेप्स से कम: वज़न थोड़ा घटेगा, फिर से बढ़ाएँ', 'ਲਗਾਤਾਰ ਦੋ ਸੈਸ਼ਨ $1 ਰੈਪਸ ਤੋਂ ਘੱਟ: ਭਾਰ ਥੋੜ੍ਹਾ ਘਟੇਗਾ, ਫਿਰ ਵਧਾਓ', 'सलग दोन सेशन $1 रेप्सपेक्षा कमी: वजन थोडे कमी होईल, पुन्हा वाढवा', 'लगातार दो सेशन $1 रेप तै कम: वजन थोड़ा घटैगा, फेर बधाओ']],
+  [/^(\d+)-day training streak, rest days included\.$/, ['$1 दिन की ट्रेनिंग स्ट्रीक, आराम के दिन मिलाकर।', '$1 ਦਿਨਾਂ ਦੀ ਟ੍ਰੇਨਿੰਗ ਸਟ੍ਰੀਕ, ਆਰਾਮ ਦੇ ਦਿਨ ਮਿਲਾ ਕੇ।', '$1 दिवसांची ट्रेनिंग स्ट्रीक, विश्रांतीचे दिवस धरून.', '$1 दिन की ट्रेनिंग स्ट्रीक, आराम के दिन मिला कै।']],
   [/^best ([\d.]+) kg$/, ['बेस्ट $1 kg', 'ਬੈਸਟ $1 kg', 'बेस्ट $1 kg', 'बेस्ट $1 kg']],
   [/^best ([\d.,]+) kg × (\d+)$/, ['बेस्ट $1 kg × $2', 'ਬੈਸਟ $1 kg × $2', 'बेस्ट $1 kg × $2', 'बेस्ट $1 kg × $2']],
   [/^per side (.+)$/, ['हर तरफ़ $1', 'ਹਰ ਪਾਸੇ $1', 'प्रत्येक बाजूला $1', 'हर कान्नी $1']],
@@ -5671,7 +5673,7 @@ workMin = function (d) { const n = setsDone(d); let m;
  if (d.start && d.end && d.end > d.start) m = (d.end - d.start) / 60000;
  else if (d.start && !d.end) m = Math.max(0, (Date.now() - d.start) / 60000);
  else m = n * 2.6;
- if (!n) return d.start && d.end ? Math.min(m, 180) : 0;
+ if (!n) return 0; /* no lifting sets: no lifting time (cardio is counted on its own) */
  return Math.min(Math.max(m, n * 1.5), n * 6 + 20) };
 /* 10. Moving or removing an exercise mid-workout keeps every exercise's "current set" and focus attached to the right exercise.
    They were stored by position, so after a delete the next Log could land on the wrong set of a different exercise. */
@@ -5757,12 +5759,14 @@ document.addEventListener('selectstart', e => { const el = e.target && (e.target
   return r } }
 
 
-/* 20. Streak: rest days that fit the plan keep it going (as the app promises); a gap longer than the plan's rest breaks it.
+/* 20. Streak: training days (lifting, cardio or activities, or a day marked Rest) count; logging food alone does not.
+       Rest days that fit the plan keep it going (as the app promises); a gap longer than the plan's rest breaks it.
        Counted in calendar days from the first day of the run to the latest training or tracking day. */
+const trained = d => !!d && (setsDone(d) > 0 || cmin(d) > 0 || d.rt === 'rest');
 streak = function () { try { const D = +(CU().goal && CU().goal.days) || 3, G = ({ 1: 6, 2: 3, 3: 2, 4: 2, 5: 2, 6: 1, 7: 0 })[D]; const gmax = G == null ? 2 : G;
   const ks = Object.keys(S.days); if (!ks.length) return 0; let lo = ks[0]; for (const x of ks) if (x < lo) lo = x;
   const t = today(); let k = t, gap = 0, first = null, last = null;
-  for (let i = 0; i < 4000 && k >= lo; i++) { if (active(S.days[k])) { if (!last) last = k; first = k; gap = 0 } else if (k !== t) { gap++; if (gap > gmax) break } k = addDays(k, -1) }
+  for (let i = 0; i < 4000 && k >= lo; i++) { if (trained(S.days[k])) { if (!last) last = k; first = k; gap = 0 } else if (k !== t) { gap++; if (gap > gmax) break } k = addDays(k, -1) }
   if (!last) return 0; return Math.round((parse(last) - parse(first)) / 864e5) + 1 } catch (e) { return 0 } };
 
 
@@ -5810,6 +5814,28 @@ document.head.insertAdjacentHTML('beforeend', '<style>.segc.ph4{display:flex!imp
  const _hd = window.onHealthData; window.onHealthData = function (k, o, quiet) { try { const d = S.days[k], m = d && d.man; if (m && o) { o = Object.assign({}, o); if (m.steps) delete o.steps; if (m.sleep) delete o.sleepH; if (m.bw) delete o.weightKg } } catch (e) {} return _hd.call(this, k, o, quiet) };
  let forced = false; document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-a=hcfill]')) forced = true }, true);
  const _bd = window.onHealthBackfillDone; window.onHealthBackfillDone = function (n) { const f = forced; forced = false; return _bd.call(this, f ? n : 0) } }
+
+
+/* 28. Progression decides from working sets (warm-ups no longer block a weight increase), drops the load after
+       two sessions under the rep range, and machine weights snap to what the user's plates can make */
+{const sessionsOf = (n, before, cnt) => { const out = [], ks = Object.keys(S.days).filter(k => k < before).sort().reverse();
+   for (const k of ks) { const e = (S.days[k].ex || []).find(x => x && x.n === n && (x.sets || []).some(s => num(s.r) > 0)); if (e) { out.push({k, e}); if (out.length >= cnt) break } } return out };
+ const work = e => { const h = hardSets(e); return h.length ? h : (e.sets || []).filter(s => num(s.r) > 0) };
+ const _snap = snap; snap = function (rx, w) { try { const L = (typeof lookOf === 'function' && lookOf(rx.n)) || {}, s = cfg(), small = nums(s.plates)[0] || 2.5, inc = 2 * small;
+   if (rx.t === 'sm' || L.load === 'smith') { const base = num(s.smithBar) || 0; return Math.max(base, Math.round((w - base) / inc) * inc + base) }
+   if (L.load === 'plate2') return Math.max(0, Math.round(w / inc) * inc) } catch (e) {} return _snap(rx, w) };
+ const down = (rx, w) => { let d = snap(rx, w * .9); if (d >= w) { if (rx.t === 'db') { const D = nums(cfg().dbs).filter(x => x < w - .01); d = D.length ? D[D.length - 1] : w } else d = snap(rx, w - Math.max(rx.step || 2.5, w * .1)) } return d < w ? d : w };
+ plan = function (rx, before) { const n = rx.sets, ss = sessionsOf(rx.n, before, 2), last = ss[0];
+  if (!last) { const w = rx.start || []; return {w: Array.from({length: n}, (_, i) => w[i] ?? w[w.length - 1] ?? ''), note: ''} }
+  const done = work(last.e), allTop = done.length >= n && done.every(s => num(s.r) >= rx.max), low = done.some(s => num(s.r) < rx.min);
+  const prev = ss[1] ? work(ss[1].e) : [], top = a => Math.max(0, ...a.map(s => num(s.w))), lowTwice = low && prev.length && prev.some(s => num(s.r) < rx.min) && top(done) >= top(prev) - .01;
+  let ws = Array.from({length: n}, (_, i) => num((done[i] || done[done.length - 1]).w));
+  if (allTop) ws = ws.map(w => snap(rx, w + rx.step)); else if (lowTwice) ws = ws.map(w => down(rx, w));
+  return {w: ws, last, note: allTop ? `All sets hit ${rx.max} last time: weight goes up` : lowTwice ? `Under ${rx.min} reps two sessions running: weight drops a little, build back up` : low ? `Below ${rx.min} reps last time: same weight, own every rep` : `Same weight, add a rep where you can`} } }
+
+/* 29. Onboarding answers that change the plan: shoulders (no barbell overhead or deep dips), and a knee-friendly first exercise only when knees were picked */
+{const _tp = templates; templates = function (o) { const T = _tp(o); try { if (T && o && (o.care || []).includes('shoulder')) { const SW = {'Overhead press': ['DB lateral raise', 'Shoulders', 'db', 3, 10, 15], 'Shoulder press': ['DB lateral raise', 'Shoulders', 'db', 3, 10, 15], 'Flat bench': ['Flat DB press', 'Chest', 'db', 3, 8, 12], 'Dips': ['Chest press machine', 'Chest', 'plate2', 3, 8, 12], 'Upright row': ['DB lateral raise', 'Shoulders', 'db', 3, 10, 15]};
+   T.forEach(r => { const seen = new Set(); r.ex = r.ex.map(x => SW[x.n] ? R_(...SW[x.n]) : x).filter(x => !seen.has(x.n) && seen.add(x.n)) }) } } catch (e) {} return T } }
 
 }
 }
