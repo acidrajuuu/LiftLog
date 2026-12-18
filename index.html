@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -5722,6 +5722,10 @@ window.addEventListener('click', ev => { const b = ev.target.closest('[data-a=pa
  if (a === 'xprotour') { ev.stopImmediatePropagation(); sclose(); setTimeout(() => proTour(0), 250); return }
  if (a === 'xprochange') { ev.stopImmediatePropagation(); sclose(); setTimeout(() => paywall(''), 250); return }
  const pl = CU().plan; if (isPrem() && pl && pl.tier === 'premium' && (b.closest('#xpl') || /Manage plan|प्लान|ਪਲਾਨ|प्लॅन/.test(b.textContent))) { ev.stopImmediatePropagation(); ev.preventDefault(); proSheet() } }, true);
+/* 17. Press and hold never selects text. On Android a long press used to highlight the words under your finger
+   (blue handles plus the Copy / Share bar) on top of Lift Log's own hold menu, and the held card looked different. Inputs keep normal selection and paste. */
+document.head.insertAdjacentHTML('beforeend', '<style>html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea,[contenteditable],[contenteditable] *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}</style>');
+document.addEventListener('selectstart', e => { const el = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement); if (!el || !el.closest('input,textarea,[contenteditable]')) e.preventDefault() }, true);
 
 }
 }
