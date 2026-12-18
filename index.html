@@ -5799,6 +5799,18 @@ document.head.insertAdjacentHTML('beforeend', '<style>.segc.ph4{display:flex!imp
 /* 26. Streak is read several times per screen: computed once per data change */
 {const _sk = streak; let key = '', val = 0, dref = null; streak = function () { const k = (window.llSV ? llSV() : Math.random()) + '|' + today() + '|' + ((CU().goal && CU().goal.days) || 3) + '|' + Object.keys(S.days).length; if (k !== key || dref !== S.days) { val = _sk(); key = k; dref = S.days } return val } }
 
+
+/* 27. Health Connect never overwrites a value you entered yourself (steps, sleep, bodyweight for that day),
+       and the daily background refresh of past days is silent (the "Filled 30 days" toast appeared every morning) */
+{const FIELD = { Steps: 'steps', Sleep: 'sleep', Bodyweight: 'bw' };
+ const mark = (k, f) => { try { const d = own(k); d.man = d.man || {}; d.man[f] = 1 } catch (e) {} };
+ const _ov = openVal; openVal = function (o) { try { const f = o && FIELD[o.title]; if (f && typeof o.save === 'function') { const k = V.date, sv = o.save; o.save = v => { sv(v); mark(k, f) } } } catch (e) {} return _ov.apply(this, arguments) };
+ document.addEventListener('change', e => { const f = e.target && e.target.dataset && e.target.dataset.f; if (f === 'steps' || f === 'bw' || f === 'sleep') mark(V.date, f) }, true);
+ document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=vclear]'); if (!b || !VS) return; const f = VS.key || FIELD[VS.title]; if (f) { try { const d = S.days[V.date]; if (d && d.man) delete d.man[f] } catch (x) {} } }, true);
+ const _hd = window.onHealthData; window.onHealthData = function (k, o, quiet) { try { const d = S.days[k], m = d && d.man; if (m && o) { o = Object.assign({}, o); if (m.steps) delete o.steps; if (m.sleep) delete o.sleepH; if (m.bw) delete o.weightKg } } catch (e) {} return _hd.call(this, k, o, quiet) };
+ let forced = false; document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-a=hcfill]')) forced = true }, true);
+ const _bd = window.onHealthBackfillDone; window.onHealthBackfillDone = function (n) { const f = forced; forced = false; return _bd.call(this, f ? n : 0) } }
+
 }
 }
 </script>
