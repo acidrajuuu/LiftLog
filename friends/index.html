@@ -5837,6 +5837,50 @@ document.head.insertAdjacentHTML('beforeend', '<style>.segc.ph4{display:flex!imp
 {const _tp = templates; templates = function (o) { const T = _tp(o); try { if (T && o && (o.care || []).includes('shoulder')) { const SW = {'Overhead press': ['DB lateral raise', 'Shoulders', 'db', 3, 10, 15], 'Shoulder press': ['DB lateral raise', 'Shoulders', 'db', 3, 10, 15], 'Flat bench': ['Flat DB press', 'Chest', 'db', 3, 8, 12], 'Dips': ['Chest press machine', 'Chest', 'plate2', 3, 8, 12], 'Upright row': ['DB lateral raise', 'Shoulders', 'db', 3, 10, 15]};
    T.forEach(r => { const seen = new Set(); r.ex = r.ex.map(x => SW[x.n] ? R_(...SW[x.n]) : x).filter(x => !seen.has(x.n) && seen.add(x.n)) }) } } catch (e) {} return T } }
 
+
+/* 30. Rest countdown stays on screen during a workout: its own bar pinned just above the tab bar (the in-card strip sat under the bar) */
+{document.head.insertAdjacentHTML('beforeend', '<style>body.xtr .xrb{display:none!important}#xrbar{position:fixed;left:12px;right:12px;bottom:calc(var(--navh,84px) + 10px);z-index:9;height:54px;border-radius:17px;display:none;align-items:center;gap:6px;padding:0 7px 0 14px;overflow:hidden;background:rgba(10,24,20,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(63,230,200,.3),0 14px 34px -8px #000}#xrbar.on{display:flex}#xrbar .f{position:absolute;inset:0;width:var(--p,0%);background:linear-gradient(90deg,rgba(63,230,200,.24),rgba(63,230,200,.08));transition:width .25s linear}#xrbar>*{position:relative}#xrbar span{font-size:12px;color:#8fe8d6;font-weight:600}#xrbar b{font-family:var(--num);font-size:27px;color:#e9fffa;margin-right:auto;min-width:72px}#xrbar button{height:38px;padding:0 12px;border:0!important;border-radius:12px;background:rgba(255,255,255,.08);color:#e9fffa;font-weight:700;font-size:14px}#xrbar.go{background:rgba(20,60,45,.96)}#xrbar.go b{color:#3fe6c8}</style>');
+ document.body.insertAdjacentHTML('beforeend', '<div id="xrbar" role="timer"><div class="f"></div><span>Rest</span><b>0:00</b><button data-a="t-30">−30</button><button data-a="t+30">+30</button><button data-a="tstop">Skip</button></div>');
+ const bar = $id('xrbar'), bt = bar.querySelector('b'), sp = bar.querySelector('span'), f = bar.querySelector('.f');
+ const tick = () => { const pub = document.body.classList.contains('xtr'); const l = T.end ? Math.round((T.end - Date.now()) / 1000) : -99, show = pub && T.end && l >= -2;
+  bar.classList.toggle('on', !!show); if (!show) return; const L = Math.max(0, l), dur = T.dur || 90;
+  bt.textContent = L > 0 ? Math.floor(L / 60) + ':' + pad(L % 60) : trS('Go'); bar.classList.toggle('go', L <= 0); sp.textContent = trS('Rest'); f.style.setProperty('--p', Math.max(0, Math.min(100, 100 - L / dur * 100)) + '%') };
+ setInterval(tick, 250); document.addEventListener('click', () => setTimeout(tick, 30), true) }
+
+/* 31. No tips over a workout in progress (the first-log tip excepted) */
+{const _mt = maybeTip; maybeTip = function () { try { const d = day(V.date); if (d && d.start && !d.end && V.tab === 'day') { const seen = LR().seen; if (seen['t-log'] || !d.start) return } } catch (e) {} return _mt.apply(this, arguments) } }
+
+/* 32. Editing a routine updates today's (and planned) sessions properly: removed exercises go (unless sets are logged),
+       set counts follow, and a renamed exercise is renamed (not added twice); its history can follow the new name */
+{const names = {}; const snap = () => { for (const r of S.cfg.routines || []) names[r.id] = (r.ex || []).map(x => x.n) }; snap();
+ let ren = null;
+ document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.f === 'rxname' && (open || V.rx)) { const q = open || V.rx, r = S.cfg.routines[q.ri], x = r && r.ex[q.i], nn = ev.target.value.trim(); if (x && nn && nn !== x.n) ren = {rid: r.id, from: x.n, to: nn} } }, true);
+ const _sync = syncRoutineDays;
+ syncRoutineDays = function (rid) { const r = S.cfg.routines.find(x => x.id === rid); if (!r) return 0; const t = today(), was = names[rid] || [], now = r.ex.map(x => x.n);
+  for (const k of Object.keys(S.days)) { const d = S.days[k]; if (k < t || d.rt !== rid || !d.ex) continue; let ch = false;
+   if (ren && ren.rid === rid) for (const e of d.ex) if (e.n === ren.from) { e.n = ren.to; ch = true }
+   const gone = was.filter(n => !now.includes(n) && !(ren && n === ren.from));
+   const keep = d.ex.filter(e => !(gone.includes(e.n) && !(e.sets || []).some(s => num(s.r) > 0))); if (keep.length !== d.ex.length) { d.ex = keep; ch = true }
+   for (const x of r.ex) { const e = d.ex.find(y => y.n === x.n); if (!e) continue; const want = Math.max(1, x.sets | 0);
+    if (e.sets.length < want) { const m = mk(x, k); for (let i = e.sets.length; i < want; i++) e.sets.push(m.sets[i] || {w: (e.sets[e.sets.length - 1] || {}).w || '', r: '', d: 0}); ch = true }
+    else if (e.sets.length > want) { while (e.sets.length > want && !(num(e.sets[e.sets.length - 1].r) > 0)) e.sets.pop(); ch = true } }
+   if (ch) { V.act = {}; touch(k) } }
+  const n = _sync(rid); names[rid] = r.ex.map(x => x.n); return n };
+ const hist = n => Object.keys(S.days).some(k => k < today() && (S.days[k].ex || []).some(e => e.n === n && (e.sets || []).some(s => num(s.r) > 0)));
+ let open = null; const _orx = openRx; openRx = function (ri, i) { open = {ri, i}; return _orx.apply(this, arguments) };
+ const after = () => { if (!open) return; const r = S.cfg.routines[open.ri]; open = null; if (!r) return; const R0 = ren; syncRoutineDays(r.id); ren = null; render();
+  if (R0 && hist(R0.from)) setTimeout(() => { V.__ren = R0; sheet(`<h3>${esc(trS('Renamed to'))} ${esc(R0.to)}</h3><p style="color:var(--dim);margin:6px 0 14px">${esc(trS('Is it the same exercise? Your past sets can move to the new name so your bests and next targets carry on.'))}</p><button class="btn" data-a="xrenall">${esc(trS('Same exercise, keep my history'))}</button><button class="btn ghost" style="margin-top:8px" data-a="xrennew">${esc(trS('Different exercise, start fresh'))}</button>`) }, 250) };
+ new MutationObserver(() => { const sh = $id('sheet'); if (sh && !sh.classList.contains('on') && open) after() }).observe($id('sheet'), {attributes: true, attributeFilter: ['class']});
+ document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=xrenall],[data-a=xrennew]'); if (!b) return; e.stopPropagation(); const R0 = V.__ren; V.__ren = null;
+  if (R0 && b.dataset.a === 'xrenall') { for (const k in S.days) { let ch = false; for (const ex of (S.days[k].ex || [])) if (ex.n === R0.from) { ex.n = R0.to; ch = true } if (ch) touch(k) } try { const P = prs(); for (const k in P) if (P[k] && P[k].ex === R0.from) P[k].ex = R0.to; touchCfg() } catch (x) {} try { llDataChanged() } catch (x) {} toast(trS('History moved to') + ' ' + R0.to) }
+  sclose(); render() }, true) }
+
+
+/* 33. Workout focus: while a session is running on the Train tab, the day's stats row steps aside so the exercise, the Log button and the rest bar all fit */
+{document.head.insertAdjacentHTML('beforeend', '<style>body.xinsess #main .xrs4{display:none!important}</style>');
+ const on = () => { let a = false; try { const d = day(V.date); a = V.tab === 'day' && (V.sec || 'work') === 'work' && !!(d && d.start && !d.end) } catch (e) {} if (document.body.classList.contains('xinsess') !== a) { document.body.classList.toggle('xinsess', a); try { xMH(); xFit && requestAnimationFrame(xFit) } catch (e) {} } };
+ const _r33 = render; render = function () { const r = _r33.apply(this, arguments); on(); return r }; on() }
+
 }
 }
 </script>
