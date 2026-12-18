@@ -5628,6 +5628,7 @@ function restKeep() { try { if (T.end && T.end > Date.now()) localStorage.setIte
 window.onBackKey = function () {
  try {
   if (typeof NY !== 'undefined' && NY.open) { nyClose(); return true }
+  const cm = $id('xcm'); if (cm) { cm.remove(); document.querySelectorAll('.xlp').forEach(e => e.classList.remove('xlp')); return true }
   const tip = document.querySelector('.xtip'); if (tip && tip.offsetParent) { tip.remove(); return true }
   const pt = $id('xpt'); if (pt) { pt.remove(); return true }
   if ($id('xstory')) { stClose(); return true }
