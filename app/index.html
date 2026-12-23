@@ -863,7 +863,7 @@ let S={cfg:{settings:{...DEF_SET},routines:JSON.parse(JSON.stringify(DEF_ROUTINE
 function llSanitize(p){try{
  const isO=o=>o&&typeof o==='object'&&!Array.isArray(o),arr=a=>Array.isArray(a)?a:[],fin=v=>v!==''&&v!=null&&isFinite(+v);
  if(!isO(p))return p;if(!isO(p.cfg))p.cfg={};if(!isO(p.days))p.days={};const c=p.cfg;
- if(!isO(c.settings))c.settings={};c.goals=arr(c.goals).filter(isO);c.pending=arr(c.pending);
+ if(!isO(c.settings))c.settings={};c.goals=arr(c.goals).filter(g=>isO(g)&&typeof g.ex==='string'&&g.ex);c.pending=arr(c.pending);
  c.routines=arr(c.routines).filter(isO).map((r,i)=>{r.id=r.id!=null?String(r.id):'R'+i;r.name=typeof r.name==='string'&&r.name.trim()?r.name:'Routine '+String.fromCharCode(65+i%26);
   r.ex=arr(r.ex).filter(x=>isO(x)&&typeof x.n==='string'&&x.n.trim()).map(x=>{x.g=typeof x.g==='string'&&x.g?x.g:'Chest';x.t=typeof x.t==='string'&&x.t?x.t:'mc';x.sets=Math.max(1,Math.min(12,Math.round(+x.sets)||3));x.min=fin(x.min)?+x.min:8;x.max=fin(x.max)?Math.max(+x.max,x.min):Math.max(12,x.min);x.step=fin(x.step)&&+x.step>0?+x.step:2.5;x.start=arr(x.start);return x});return r});
  const st=c.settings;for(const k of ['bw','age','height','kcal','met'])if(st[k]!=null&&st[k]!==''&&!fin(st[k]))delete st[k];
@@ -872,7 +872,7 @@ function llSanitize(p){try{
   if(!m||!isO(d)||+m[2]<1||+m[2]>12||+m[3]<1||+m[3]>31){delete p.days[k];continue}
   d.date=k;for(const a of ['rem','cardio','prot','ex'])d[a]=arr(d[a]);
   d.ex=d.ex.filter(e=>isO(e)&&typeof e.n==='string'&&e.n.trim()).map(e=>{e.g=typeof e.g==='string'&&e.g?e.g:'Chest';e.t=typeof e.t==='string'&&e.t?e.t:'mc';
-   e.sets=arr(e.sets).filter(isO).map(s=>{if(s.w!==''&&s.w!=null&&!fin(s.w))s.w='';if(s.r!==''&&s.r!=null&&!fin(s.r))s.r='';if(fin(s.w)&&+s.w<0)s.w='';if(fin(s.r)&&+s.r<0)s.r='';s.d=s.d?1:0;return s});if(!e.sets.length)e.sets=[{w:'',r:'',d:0}];return e});
+   e.sets=arr(e.sets).filter(isO).map(s=>{if(s.w!==''&&s.w!=null&&!fin(s.w))s.w='';if(s.r!==''&&s.r!=null&&!fin(s.r))s.r='';if(fin(s.w)&&(+s.w<0||+s.w>5000))s.w='';if(fin(s.r)&&(+s.r<0||+s.r>50000))s.r='';s.d=s.d?1:0;return s});if(!e.sets.length)e.sets=[{w:'',r:'',d:0}];return e});
   d.cardio=d.cardio.filter(isO).map(x=>{if(!fin(x.min))x.min=0;return x});d.prot=d.prot.filter(isO).map(x=>{if(!fin(x.g))x.g=0;if(x.c!=null&&!fin(x.c))x.c=0;return x});
   for(const f of ['steps','bw','sleep','start','end'])if(d[f]!=null&&!fin(d[f]))d[f]=null;
   if(d.start&&d.end&&+d.end<+d.start)d.end=null;
@@ -1637,7 +1637,7 @@ function protCard(days){const s=cfg(),ph=phase(),now=protNeed(today()),kt=num(s.
   const tone=v=>(v=Math.round(v))>=ph.band[0]&&v<=ph.band[1]+5?'up':'dn';
   return `<div class="card pcard"><h2><span>Protein &amp; calories</span><button class="lnk" data-a="go" data-v="foodhist">Food history ›</button></h2>
    <div class="ptarget"><div><span class="lbl">Target</span><b>${big(now.tot)} g</b><small>in ${big(kt)} kcal</small></div><div><span class="lbl">Target ratio</span><b>${tr}%</b><small>kcal from protein</small></div><div><span class="lbl">Typical range</span><b>${ph.band[0]}–${ph.band[1]}%</b><small>${esc(ph.l.toLowerCase())}</small></div></div>
-   ${logged.length?`<div class="ptarget you"><div><span class="lbl">7-day avg</span><b>${big(apv)} g</b><small>${r1(apv/now.w)} g/kg</small></div><div><span class="lbl">Your ratio</span><b class="${tone(apct)}">${Math.round(apct)}%</b><small>${big(akin)} kcal a day</small></div><div><span class="lbl">Need met</span><b class="${met>=5?'up':met>=3?'':'dn'}">${met} / 7</b><small>days</small></div></div>`:''}
+   ${logged.length?`<div class="ptarget you"><div><span class="lbl">7-day avg</span><b>${big(apv)} g</b><small>${now.w>0?r1(apv/now.w)+' g/kg':'protein a day'}</small></div><div><span class="lbl">Your ratio</span><b class="${tone(apct)}">${Math.round(apct)}%</b><small>${big(akin)} kcal a day</small></div><div><span class="lbl">Need met</span><b class="${met>=5?'up':met>=3?'':'dn'}">${met} / 7</b><small>days</small></div></div>`:''}
    <div class="pc"><div class="ph"><span></span><span>protein vs need</span><span>g</span><span>% kcal</span></div>${rows.map(r=>{const f=r.need?Math.min(1,r.pv/r.need):0,ok=r.pv>=r.need;return `<div><span>${esc(fmt(r.k,{weekday:'short',day:'numeric'}))}</span><span class="tr"><span class="fill" style="width:${f*100}%;background:${ok?'linear-gradient(90deg,#4fdc7f,#c6f36a)':'linear-gradient(90deg,'+PRO[0]+','+PRO[1]+')'}"></span></span><span class="n">${r.pv?big(r.pv):'—'}<small>/${big(r.need)}</small></span><span class="n ${r.pct==null?'':tone(r.pct)}">${r.pct==null?'—':Math.round(r.pct)+'%'}</span></div>`}).join('')}</div>
    </div>`}
 function drawCharts(){for(const c of charts){const el=document.getElementById(c.id);if(!el||c.pts.length<1)continue;
@@ -5896,7 +5896,7 @@ function wkNote(k, e, i) { if (e.pr) return ''; const p = plan(rxOf(e.n), k); if
 /* one row per set: number, last time, today's weight and reps, tick */
 {const _ph = pillsHTML; pillsHTML = function (i, e) { if (!$id('wk') && !wkHTML.on) return _ph(i, e); const j = actSet(i, e), vs = varsOf(e.n);
   return e.sets.map((s, n) => { const l = lastSet(i, e, n), sel = n === j, w = String(s.w) !== '' ? kg(num(s.w)) : '–', r = s.d ? s.r : repInit(i, e, n);
-   return `<div class="wsr${s.d ? ' dn' : ''}${sel ? ' sel' : ''}" data-a="psel" data-i="${i}" data-j="${n}" role="button"><i>${n + 1}</i><span class="pv">${l ? `<span>${kg(num(l.w))} × ${l.r}</span>` : '–'}${vs ? `<small>${esc(varOf(e.n, s.v).l)}</small>` : ''}</span><b class="w"${sel ? ` data-a="wkkey" data-k="w" data-i="${i}"` : ''}>${w}</b><b class="r${s.d ? '' : ' ph'}"${sel ? ` data-a="wkkey" data-k="r" data-i="${i}"` : ''}>${r}</b><button class="wtk" data-a="wktick" data-i="${i}" data-j="${n}" aria-label="${s.d ? 'Undo this set' : 'Log set'}">${WKCK}</button></div>` }).join('') } }
+   return `<div class="wsr${s.d ? ' dn' : ''}${sel ? ' sel' : ''}" data-a="psel" data-i="${i}" data-j="${n}" role="button"><i>${n + 1}</i><span class="pv">${l ? `<span>${kg(num(l.w))} × ${l.r}</span>` : '–'}${vs && s.v && s.v !== vs[0].id ? `<small>${esc(varOf(e.n, s.v).l)}</small>` : ''}${typeof tgtRow === 'function' ? tgtRow(V.date, e, n, s) : ''}</span><b class="w"${sel ? ` data-a="wkkey" data-k="w" data-i="${i}"` : ''}>${w}</b><b class="r${s.d ? '' : ' ph'}"${sel ? ` data-a="wkkey" data-k="r" data-i="${i}"` : ''}>${r}</b><button class="wtk" data-a="wktick" data-i="${i}" data-j="${n}" aria-label="${s.d ? 'Undo this set' : 'Log set'}">${WKCK}</button></div>` }).join('') } }
 function wkCard(k, d, i) { const e = d.ex[i], lk = lookOf(e.n), gc = GC[e.g] || '#8fb3ff', nt = wkNote(k, e, i), best = bestSetTxt(e.n, k);
   return `<div class="wkx${wkDone(e) ? ' done' : ''}" id="ex${i}" style="--gc:${gc};--gc2:${GC2[e.g] || '#b79cff'}">
   <div class="wkh1"><span class="wkf">${figSvg(lk.pose, gc)}</span><div class="wkn"><b>${esc(e.n)}<span id="prb${i}"></span></b><span>${best ? `<em>best ${best}</em>` : `<em>${esc(e.g)}</em>`}</span></div><button class="mn" data-a="exmenu" data-i="${i}" aria-label="More">⋯</button></div>
@@ -6218,7 +6218,7 @@ const obDef = D => { D.life = D.life || 'mixed'; D.cheer = D.cheer || PF_().chee
   if (s === 'plan') { const P = planOf(D); let T = null; try { T = templates(Object.assign({}, D, { mode: modeOf(D), exp: D.exp || 'some' })) } catch (e) {} const own = D.wantPlan !== 'yes' || !T || !T.length, keep = (S.cfg.routines || []).length && !isDefaultRoutines() && D.imported;
    bd.innerHTML = `<small class="xplk">YOUR PLAN</small><h1>Here is your week</h1><div class="wdr obw">${[...Array(7)].map((_, i) => `<span class="${D.wd.includes(i) ? 'wpl' : ''}"><i>${D.wd.includes(i) ? I('dumb') : ''}</i><span>${esc(wdName(i))}</span></span>`).join('')}</div>
    ${keep ? '' : own ? `<button class="xrn" data-ob="yes"><span class="ic">${I('spark')}</span><div><b>You will build your own workout</b><small>Tap to use a suggested plan instead</small></div></button>` : T.map((r, i) => `<div class="obr"><div><b>${esc(trS(r.name))}</b><span>${r.ex.length} exercises</span></div><p>${r.ex.map(x => `<em>${esc(x.n)}</em>`).join('')}</p></div>`).join('')}
-   <div class="obt">${P.steps ? `<div><b>${big(P.steps)}</b><span>steps a day</span></div>` : ''}<div><b>${P.prot} g</b><span>protein a day</span></div><div><b>${big(P.kcal)}</b><span>kcal a day</span></div></div>
+   <div class="obt">${P.steps ? `<div><b>${big(P.steps)}</b><span>steps a day</span></div>` : ''}<div><b>~${P.prot} g</b><span>protein a day</span></div><div><b>${big(P.kcal)}</b><span>kcal a day</span></div></div>
    <p class="obg">${I('bolt')}<span>Finish your first workout and 3 days of Pro open by themselves. No payment needed.</span></p><p class="xnote" style="text-align:left">You can change all of this later. Calories use the Mifflin-St Jeor formula.</p>`;
    ft.innerHTML = `<button class="cta" data-a="oqdone">Save my plan</button>${own || keep ? '' : '<button class="sk" data-ob="no">I will build my own workout</button>'}` }
   if (LANG() !== 'en') trUI(el) } }
@@ -6266,8 +6266,8 @@ window.addEventListener('click', ev => { const b = ev.target.closest && ev.targe
  const _gp = grantPremium; grantPremium = function () { const r = _gp.apply(this, arguments); pwClose(); const p = $id('xwp'); p && p.remove(); return r } }
 /* the last day of a trial is said once, calmly, and once more when it is over */
 {const say = () => { try { const pl = CU().plan, p = PF_(); if (!pl || pl.tier !== 'trial' || !pl.until || $('#xonb') || $('#sheet.on') || inSess() || $('.xful') || V.tab !== 'day' || V.sec !== 'work') return; const left = pl.until - Date.now(), key = String(pl.until);
-   if (left > 0 && left < 26 * 36e5 && p.trSaid !== key) { p.trSaid = key; saveCu(); sheet(`<h3>Your free Pro days end tomorrow</h3><p class="small mut" style="margin:6px 0 14px">Nothing is charged and nothing you logged goes away. Targets, the full body map and your protein plan pause.</p><button class="btn" data-a="sclose">Got it</button><button class="btn ghost" style="margin-top:8px" data-a="paywall">See plans</button>`) }
-   else if (left <= 0 && left > -14 * 864e5 && p.trOver !== key) { p.trOver = key; saveCu(); const s = Object.keys(S.days).filter(k => setsDone(S.days[k])).length; sheet(`<h3>You are on Free now</h3><p class="small mut" style="margin:6px 0 14px">${s === 1 ? 'Your workout is safe.' : `Your ${s} workouts are safe.`} Logging, history and rest days work as before.</p><button class="btn" data-a="sclose">Continue with Free</button><button class="btn ghost" style="margin-top:8px" data-a="paywall">See Pro plans</button>`) } } catch (e) {} };
+   if (left > 0 && left < 26 * 36e5 && p.trSaid !== key) { p.trSaid = key; saveCu(); sheet(`<h3>Your free Pro days end tomorrow</h3><div style="height:8px"></div>${proLine(pl.at)}<p class="small mut" style="margin:6px 0 14px">Nothing is charged and nothing you logged goes away. Targets, the full body map and your protein plan pause.</p><button class="btn" data-a="sclose">Got it</button><button class="btn ghost" style="margin-top:8px" data-a="paywall">See plans</button>`) }
+   else if (left <= 0 && left > -14 * 864e5 && p.trOver !== key) { p.trOver = key; saveCu(); const s = Object.keys(S.days).filter(k => setsDone(S.days[k])).length; sheet(`<h3>You are on Free now</h3><div style="height:8px"></div>${proLine(pl.at)}<p class="small mut" style="margin:6px 0 14px">${s === 1 ? 'Your workout is safe.' : `Your ${s} workouts are safe.`} Logging, history and rest days work as before.</p><button class="btn" data-a="sclose">Continue with Free</button><button class="btn ghost" style="margin-top:8px" data-a="paywall">See Pro plans</button>`) } } catch (e) {} };
  const _r = render; let t = 0; render = function () { const x = _r.apply(this, arguments); clearTimeout(t); t = setTimeout(say, 1200); return x } }
 /* the comparison no longer promises a trial that has been used */
 {const _c = compareSheet; compareSheet = function () { _c.apply(this, arguments); const p = $('#pane'), x = p && p.querySelector('.xtl'); if (!x) return; if (PF_().trialDue) x.innerHTML = '<b>How your free days work</b><div><i class="on"></i><span>They start when you finish your first workout</span></div><div><i></i><span>We tell you the day before they end</span></div><div><i></i><span>Nothing is charged; you choose</span></div>'; else x.remove(); if ($id('xpw')) { const b = p.querySelector('.xbuy'); b && (b.dataset.a = 'sclose') } } }
@@ -6736,8 +6736,48 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Best lift": ["सबसे अच्छी लिफ़्ट", "ਸਭ ਤੋਂ ਵਧੀਆ ਲਿਫ਼ਟ", "सर्वोत्तम लिफ्ट", "सबतै बढ़िया लिफ्ट"],
  "These have not gone up in 3 sessions. Try one lighter week, or swap the variation for a few weeks.": ["ये 3 सेशन से नहीं बढ़े। एक हल्का हफ़्ता रखें, या कुछ हफ़्तों के लिए एक्सरसाइज़ बदलें।", "ਇਹ 3 ਸੈਸ਼ਨਾਂ ਤੋਂ ਨਹੀਂ ਵਧੇ। ਇੱਕ ਹਲਕਾ ਹਫ਼ਤਾ ਰੱਖੋ, ਜਾਂ ਕੁਝ ਹਫ਼ਤਿਆਂ ਲਈ ਕਸਰਤ ਬਦਲੋ।", "हे 3 सत्रांपासून वाढले नाहीत. एक हलका आठवडा घ्या, किंवा काही आठवडे व्यायाम बदला.", "ये 3 सेशन तै कोन्या बढ़े। एक हळका हफ्ता राखो, या कुछ हफ्त्यां खात्तर कसरत बदलो।"],
  "Take photo": ["फ़ोटो लें", "ਫ਼ੋਟੋ ਲਓ", "फोटो घ्या", "फ़ोटो लो"],
- "Switch camera": ["कैमरा बदलें", "ਕੈਮਰਾ ਬਦਲੋ", "कॅमेरा बदला", "कैमरा बदलो"]};
+ "Switch camera": ["कैमरा बदलें", "ਕੈਮਰਾ ਬਦਲੋ", "कॅमेरा बदला", "कैमरा बदलो"],
+ "Enter a number up to 1,000": ["1,000 तक का नंबर डालें", "1,000 ਤੱਕ ਦਾ ਨੰਬਰ ਪਾਓ", "1,000 पर्यंतचा आकडा टाका", "1,000 तक का नंबर डालो"],
+ "Your note": ["आपका नोट", "ਤੁਹਾਡਾ ਨੋਟ", "तुमची नोंद", "थारा नोट"],
+ "Add a note": ["नोट जोड़ें", "ਨੋਟ ਜੋੜੋ", "नोंद जोडा", "नोट जोड़ो"],
+ "Seat height, grip, anything to remember": ["सीट की ऊँचाई, पकड़, जो भी याद रखना हो", "ਸੀਟ ਦੀ ਉਚਾਈ, ਪਕੜ, ਜੋ ਵੀ ਯਾਦ ਰੱਖਣਾ ਹੋਵੇ", "सीटची उंची, पकड, जे काही लक्षात ठेवायचे", "सीट की ऊंचाई, पकड़, जो बी याद राखणा हो"],
+ "Seat 4, narrow grip": ["सीट 4, पकड़ पास", "ਸੀਟ 4, ਪਕੜ ਨੇੜੇ", "सीट 4, पकड जवळ", "सीट 4, पकड़ धोरै"],
+ "Shows every time you do this exercise.": ["जब भी यह एक्सरसाइज़ करेंगे, यह दिखेगा।", "ਜਦੋਂ ਵੀ ਇਹ ਕਸਰਤ ਕਰੋਗੇ, ਇਹ ਦਿਖੇਗਾ।", "हा व्यायाम करताना प्रत्येक वेळी दिसेल.", "जद बी या एक्सरसाइज करोगे, यो दिखैगा।"],
+ "3D view unavailable": ["इस फ़ोन पर 3D नहीं चल रहा", "ਇਸ ਫ਼ੋਨ 'ਤੇ 3D ਨਹੀਂ ਚੱਲ ਰਿਹਾ", "या फोनवर 3D चालत नाही", "इस फोन पै 3D कोनी चालता"],
+ "Target hit": ["टार्गेट पूरा", "ਟਾਰਗੇਟ ਪੂਰਾ", "टार्गेट पूर्ण", "टार्गेट पूरा"],
+ "targets hit": ["टार्गेट पूरे", "ਟਾਰਗੇਟ ਪੂਰੇ", "टार्गेट पूर्ण", "टार्गेट पूरे"],
+ "target hit": ["टार्गेट पूरा", "ਟਾਰਗੇਟ ਪੂਰਾ", "टार्गेट पूर्ण", "टार्गेट पूरा"],
+ "targets hit in your Pro days": ["टार्गेट आपने Pro के दिनों में पूरे किए", "ਟਾਰਗੇਟ ਤੁਸੀਂ Pro ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਪੂਰੇ ਕੀਤੇ", "टार्गेट तुम्ही Pro च्या दिवसांत पूर्ण केले", "टार्गेट थमनै Pro के दिनां म्हं पूरे करे"],
+ "target hit in your Pro days": ["टार्गेट आपने Pro के दिनों में पूरा किया", "ਟਾਰਗੇਟ ਤੁਸੀਂ Pro ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਪੂਰਾ ਕੀਤਾ", "टार्गेट तुम्ही Pro च्या दिवसांत पूर्ण केले", "टार्गेट थमनै Pro के दिनां म्हं पूरा करा"],
+ "workouts with Pro": ["वर्कआउट Pro के साथ", "ਵਰਕਆਊਟ Pro ਨਾਲ", "वर्कआउट Pro सोबत", "वर्कआउट Pro गेल"],
+ "workout with Pro": ["वर्कआउट Pro के साथ", "ਵਰਕਆਊਟ Pro ਨਾਲ", "वर्कआउट Pro सोबत", "वर्कआउट Pro गेल"],
+ "Add this week to reach 10 sets": ["10 सेट पूरे करने के लिए इस हफ़्ते जोड़ें", "10 ਸੈੱਟ ਪੂਰੇ ਕਰਨ ਲਈ ਇਸ ਹਫ਼ਤੇ ਜੋੜੋ", "10 सेट पूर्ण करण्यासाठी या आठवड्यात जोडा", "10 सेट पूरे करण खातर इस हफ्ते जोड़ो"],
+ "1 muscle is under 10 sets this week": ["इस हफ़्ते 1 मसल 10 सेट से कम पर है", "ਇਸ ਹਫ਼ਤੇ 1 ਮਸਲ 10 ਸੈੱਟ ਤੋਂ ਘੱਟ 'ਤੇ ਹੈ", "या आठवड्यात 1 स्नायू 10 सेटपेक्षा कमी आहे", "इस हफ्ते 1 मसल 10 सेट तै कम पै सै"],
+ "See which ones, and how many sets to add to each.": ["देखें कौन सी, और हर एक में कितने सेट जोड़ने हैं।", "ਦੇਖੋ ਕਿਹੜੀਆਂ, ਅਤੇ ਹਰ ਇੱਕ ਵਿੱਚ ਕਿੰਨੇ ਸੈੱਟ ਜੋੜਨੇ ਹਨ।", "कोणते, आणि प्रत्येकात किती सेट जोडायचे ते पाहा.", "देखो कोणसी, अर हर एक म्हं कितणे सेट जोड़णे सैं।"],
+ "one dumbbell": ["एक डंबल", "ਇੱਕ ਡੰਬਲ", "एक डंबेल", "एक डंबल"],
+ "day left": ["दिन बाकी", "ਦਿਨ ਬਾਕੀ", "दिवस बाकी", "दिन बाकी"],
+ "Lift, cardio, steps, sleep": ["वज़न, कार्डियो, कदम, नींद", "ਭਾਰ, ਕਾਰਡੀਓ, ਕਦਮ, ਨੀਂਦ", "वजन, कार्डिओ, पावले, झोप", "वजन, कार्डियो, कदम, नींद"],
+ "Goals ›": ["लक्ष्य ›", "ਟੀਚੇ ›", "ध्येये ›", "लक्ष्य ›"],
+ "Lift, cardio, steps, sleep and bodyweight targets live in": ["वज़न, कार्डियो, कदम, नींद और बॉडीवेट के लक्ष्य यहाँ हैं:", "ਭਾਰ, ਕਾਰਡੀਓ, ਕਦਮ, ਨੀਂਦ ਅਤੇ ਬਾਡੀਵੇਟ ਦੇ ਟੀਚੇ ਇੱਥੇ ਹਨ:", "वजन, कार्डिओ, पावले, झोप आणि शरीराच्या वजनाची ध्येये इथे आहेत:", "वजन, कार्डियो, कदम, नींद अर बॉडीवेट के लक्ष्य आड़ै सैं:"],
+ "Rear delt fly": ["रियर डेल्ट फ़्लाई", "ਰੀਅਰ ਡੈਲਟ ਫ਼ਲਾਈ", "रिअर डेल्ट फ्लाय", "रियर डेल्ट फ्लाई"],
+ "Chest fly": ["चेस्ट फ़्लाई", "ਚੈਸਟ ਫ਼ਲਾਈ", "चेस्ट फ्लाय", "चेस्ट फ्लाई"],
+ "Weight stack steps (kg)": ["वेट स्टैक के अंतर (kg)", "ਵੇਟ ਸਟੈਕ ਦੇ ਫ਼ਰਕ (kg)", "वेट स्टॅकमधील अंतर (kg)", "वेट स्टैक के अंतर (kg)"],
+ "Equipment look": ["उपकरण का लुक", "ਸਾਮਾਨ ਦੀ ਦਿੱਖ", "उपकरणांचा लुक", "सामान का लुक"],
+ "Olympic": ["ओलंपिक", "ਓਲੰਪਿਕ", "ऑलिंपिक", "ओलंपिक"],
+ "Gym black": ["जिम ब्लैक", "ਜਿਮ ਬਲੈਕ", "जिम ब्लॅक", "जिम ब्लैक"],
+ "Chrome": ["क्रोम", "ਕ੍ਰੋਮ", "क्रोम", "क्रोम"],
+ "Midnight": ["मिडनाइट", "ਮਿਡਨਾਈਟ", "मिडनाइट", "मिडनाइट"],
+ "Rubber bumpers": ["रबर बंपर", "ਰਬੜ ਬੰਪਰ", "रबर बंपर", "रबर बंपर"],
+ "Stack": ["स्टैक", "ਸਟੈਕ", "स्टॅक", "स्टैक"],
+ "Bar finish": ["बार का रंग", "ਬਾਰ ਦਾ ਰੰਗ", "बारचा रंग", "बार का रंग"],
+ "Black": ["काला", "ਕਾਲਾ", "काळा", "काला"],
+ "Rose": ["रोज़", "ਰੋਜ਼", "रोज", "रोज"],
+ "Preview with one of each of your four heaviest plates": ["आपकी चार सबसे भारी प्लेटों के साथ झलक", "ਤੁਹਾਡੀਆਂ ਚਾਰ ਸਭ ਤੋਂ ਭਾਰੀਆਂ ਪਲੇਟਾਂ ਨਾਲ ਝਲਕ", "तुमच्या चार सर्वात जड प्लेट्ससह झलक", "थारी चार सबतै भारी प्लेटां गेल झलक"]};
  const NR = [
+ ["^(\\d+) days? left$", "$1 दिन बाकी", "$1 ਦਿਨ ਬਾਕੀ", "$1 दिवस बाकी", "$1 दिन बाकी"],
+ ["^(\\d+) muscles are under 10 sets this week$", "इस हफ़्ते $1 मसल 10 सेट से कम पर हैं", "ਇਸ ਹਫ਼ਤੇ $1 ਮਸਲਾਂ 10 ਸੈੱਟ ਤੋਂ ਘੱਟ 'ਤੇ ਹਨ", "या आठवड्यात $1 स्नायू 10 सेटपेक्षा कमी आहेत", "इस हफ्ते $1 मसल 10 सेट तै कम पै सैं"],
+ ["^You reached your protein on (\\d+) of the last 7 days$", "पिछले 7 दिनों में से $1 दिन आपका प्रोटीन पूरा हुआ", "ਪਿਛਲੇ 7 ਦਿਨਾਂ ਵਿੱਚੋਂ $1 ਦਿਨ ਤੁਹਾਡਾ ਪ੍ਰੋਟੀਨ ਪੂਰਾ ਹੋਇਆ", "मागच्या 7 पैकी $1 दिवशी तुमचे प्रोटीन पूर्ण झाले", "पाछले 7 दिनां म्हं तै $1 दिन थारा प्रोटीन पूरा होया"],
+ ["^Pro splits your ([\\d,]+) g into meals around your training\\.$", "Pro आपके $1 g को ट्रेनिंग के हिसाब से खानों में बाँटता है।", "Pro ਤੁਹਾਡੇ $1 g ਨੂੰ ਟ੍ਰੇਨਿੰਗ ਦੇ ਹਿਸਾਬ ਨਾਲ ਖਾਣਿਆਂ ਵਿੱਚ ਵੰਡਦਾ ਹੈ।", "Pro तुमचे $1 g ट्रेनिंगनुसार जेवणांमध्ये विभागते.", "Pro थारे $1 g नै ट्रेनिंग के हिसाब तै खाण्यां म्हं बांटै सै।"],
  ["^All (\\d+)$", "सभी $1", "ਸਾਰੇ $1", "सर्व $1", "सारे $1"],
  ["^(\\d+) of (\\d+)$", "$2 में से $1", "$2 ਵਿੱਚੋਂ $1", "$2 पैकी $1", "$2 म्हं तै $1"],
  ["^Save (\\d+) days? a week$", "हफ़्ते में $1 दिन सेव करें", "ਹਫ਼ਤੇ ਵਿੱਚ $1 ਦਿਨ ਸੇਵ ਕਰੋ", "आठवड्यात $1 दिवस सेव्ह करा", "हफ्ते म्हं $1 दिन सेव करो"],
@@ -7167,6 +7207,73 @@ nav .fxn i{width:46px;height:46px;margin-top:-14px;border-radius:16px}
 {const _r = render; render = function () { try { const s = cfg(); if (!num(s.kcal) && CU().onb) { const k = autoKcal(); if (k > 800) { s.kcal = k; s.kcalAt = k; s.kcalSig = [s.phase, bwOn(today()), s.age, s.height, s.sex].join('|'); touchCfg() } } } catch (e) {} return _r.apply(this, arguments) } }
 /* a quick double tap on Log saves one set, not two */
 {let t = 0; window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a=logset]'); if (!b) return; const n = performance.now(); if (n - t < 400) { ev.stopImmediatePropagation(); ev.preventDefault(); return } t = n }, true)}
+
+/* 47. From the hardest stress test: exact weights, two open tabs, phones without 3D, and a note that stays with each exercise */
+/* ---------- the number you enter is the number that is saved ----------
+   The ruler only has round steps. A typed or older weight such as 10.25 used to jump to the nearest step. */
+{const _mk = makeRuler; makeRuler = function (id, vals, rw, init, onMove, onSettle) { if (!/^r[wr]\d+$/.test(id)) return _mk.apply(this, arguments); let x = null;
+  /* x is the exact number until a finger moves the ruler; it also keeps the value right while the ruler is still gliding */
+  const R = _mk.call(this, id, vals, rw, init, v => { x = null; onMove && onMove(v) }, v => onSettle && onSettle(x != null ? x : v)); if (!R) return R; const _set = R.set, _val = R.val;
+  R.set = (v, smooth) => { _set(v, smooth); v = num(v); x = v > 0 && v <= 1000 ? v : _val() }; R.val = () => x != null ? x : _val(); R.set(init, false); return R } }
+wkKey = function (i, f) { const e = day(V.date).ex[i], R = e && RU[(f === 'w' ? 'rw' : 'rr') + i]; if (!R) return; const isW = f === 'w';
+  sheet(`<h3>${isW ? 'Weight' : isTimed(e.n) ? 'Seconds' : 'Reps'}</h3><p class="small mut">${esc(e.n)}</p><input class="t wkin" id="wkin" type="text" inputmode="${isW ? 'decimal' : 'numeric'}" enterkeyhint="done" maxlength="7" value="${isW ? kg(R.val()) : R.val()}"><button class="btn" style="margin-top:12px" id="wkok">Set</button>`);
+  const inp = $id('wkin'); setTimeout(() => { inp.focus(); inp.select() }, 60);
+  const go = () => { let v = parseFloat(String(inp.value).trim().replace(',', '.')); if (!(v >= 0) || (!isW && v < 1)) return toast('Enter a number'); if (v > 1000) return toast('Enter a number up to 1,000'); v = isW ? Math.round(v * 100) / 100 : Math.round(v); sclose(); R.set(v, true); if (isW) commitW(i, v); updLogBtn(i) };
+  $id('wkok').onclick = go; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); go() } } };
+/* ---------- the app open twice in a browser: the newer version of each day wins, nothing is written over ---------- */
+if (!Bridge) { let last = null; try { last = localStorage.getItem(LS) } catch (e) {} let gone = false;
+  const take = raw => { let p; try { p = llSanitize(JSON.parse(raw)) } catch (e) { return 0 } if (!p || !p.days || !p.cfg) return 0; let n = 0; for (const k in p.days) { const a = S.days[k], b = p.days[k]; if (!a || num(b.u) > num(a.u)) { S.days[k] = b; n++ } } if (num(p.cfg.u) > num(S.cfg.u)) { S.cfg = p.cfg; fixCfg(); n++ } return n };
+  const _sn = saveNow; saveNow = function () { if (gone) return; try { const now = localStorage.getItem(LS); if (now && now !== last) take(now) } catch (e) {} _sn(); try { last = localStorage.getItem(LS) } catch (e) {} };
+  let due = 0; const show = () => { if (!due || document.hidden || $('#sheet.on') || $('.xful') || $id('xfx') || $id('xonb') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) return; due = 0; render() };
+  window.addEventListener('storage', e => { if (e.key !== 'ap.' + LS && e.key !== null) return; if (!e.newValue) { gone = true; location.reload(); return } if (take(e.newValue)) due = 1; last = e.newValue; show() });
+  document.addEventListener('visibilitychange', () => setTimeout(show, 60)) }
+/* ---------- no 3D on this phone: say so and carry on ---------- */
+{const _mb = mountBody; mountBody = async function () { try { return await _mb.apply(this, arguments) } catch (e) { BM.building = false; const h = $id('bmhost'); if (h) h.innerHTML = '<div class="bmload">3D view unavailable</div>' } } }
+/* ---------- a note that stays with the exercise: seat height, grip, a sore elbow ---------- */
+const exNote = n => { const o = S.cfg.exn; return o && typeof o === 'object' && typeof o[n] === 'string' ? o[n] : '' };
+function exNoteSheet(i) { const e = day(V.date).ex[i]; if (!e) return; const n = e.n; sheet(`<h3>Your note</h3><p class="small mut">${esc(n)}</p><textarea class="t" id="exni" rows="3" maxlength="160" placeholder="Seat 4, narrow grip">${esc(exNote(n))}</textarea><p class="small mut" style="margin:8px 0 0">Shows every time you do this exercise.</p><button class="btn" style="margin-top:12px" id="exno">Save</button>`);
+  setTimeout(() => { const t = $id('exni'); t && t.focus() }, 80); $id('exno').onclick = () => { const v = $id('exni').value.trim(); const o = S.cfg.exn = Object.assign({}, S.cfg.exn); if (v) o[n] = v; else delete o[n]; touchCfg(); sclose(); if ($id('wk')) rerenderEx(i) } }
+{const _wc = wkCard; wkCard = function (k, d, i) { const h = _wc(k, d, i), t = exNote(d.ex[i].n); return t ? h.replace('<div class="wkst">', `<button class="exnb xnotr" data-exn="${i}">${WKPEN}<span>${esc(t)}</span></button><div class="wkst">`) : h };
+ const _xo = xExOpts; xExOpts = function (i) { _xo.apply(this, arguments); const e = day(V.date).ex[i], h = $('#sheet .xoh'); if (!e || !h) return; const t = exNote(e.n); h.insertAdjacentHTML('afterend', `<div class="xml" style="margin-top:12px"><button class="xmr" data-exn="${i}"><span class="ic s" style="background:rgba(255,192,120,.15);color:#ffc078">${WKPEN}</span><div><b>${t ? 'Your note' : 'Add a note'}</b><span${t ? ' class="xnotr"' : ''}>${t ? esc(t) : 'Seat height, grip, anything to remember'}</span></div></button></div>`); trUI($('#sheet')) } }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-exn]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); tickH(); exNoteSheet(+b.dataset.exn) }, true);
+document.head.insertAdjacentHTML('beforeend', `<style>.exnb{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);min-height:36px;margin:0 12px 8px;padding:7px 12px;border:0;border-radius:12px;background:rgba(255,192,120,.1);color:#ffd9ae;font:inherit;font-size:13.5px;line-height:1.3;text-align:left}.exnb svg{width:14px;height:14px;flex:none;opacity:.8}.exnb span{min-width:0;overflow-wrap:anywhere}#sheet .xmr .ic svg{width:18px;height:18px}</style>`);
+
+/* 48. Pro has to earn its price: a clear target on every set, the count of targets hit, and locks that show your own numbers first */
+/* ---------- the target for each set: last time plus one rep, or the next weight once every set reached the top of the range ---------- */
+let TGC = { k: '', t: 0 };
+function tgtOf(k, e, j) { if (!e || e.pr) return null; const key = k + '|' + e.n, now = performance.now(); if (TGC.k !== key || now - TGC.t > 1500) { const rx = rxOf(e.n); TGC = { k: key, t: now, rx, p: plan(rx, k) } } const { rx, p } = TGC, l = p.last && p.last.e.sets[j]; if (!l || !(num(l.r) > 0)) return null;
+  const w = num(p.w[j]), lr = num(l.r); return w > num(l.w) + .01 ? { w, r: rx.min } : { w, r: Math.max(lr, Math.min(rx.max, lr + (isTimed(e.n) ? 5 : 1))) } }
+const tgtMet = (g, s) => num(s.r) > 0 && (num(s.w) >= g.w - .01 && num(s.r) >= g.r || g.w > 0 && num(s.w) > g.w && num(s.w) * (1 + num(s.r) / 30) >= g.w * (1 + g.r / 30));
+function tgtRow(k, e, j, s) { if (!isPrem()) return ''; const g = tgtOf(k, e, j); if (!g) return ''; if (s.d) return tgtMet(g, s) ? '<small class="tg ok">Target hit</small>' : ''; return `<small class="tg"><em>Target</em> ${g.w ? kg(g.w) + ' × ' : '× '}${g.r}</small>` }
+function tgtCount(k) { let hit = 0, tot = 0; const d = S.days[k]; if (d) for (const e of d.ex || []) e.sets.forEach((s, j) => { if (!(num(s.r) > 0)) return; const g = tgtOf(k, e, j); if (g) { tot++; if (tgtMet(g, s)) hit++ } }); return { hit, tot } }
+/* what Pro did for this person since a date, counted from their own log */
+function proDid(at) { const from = at ? key0(at) : '', o = { hit: 0, tot: 0, n: 0 }; for (const k in S.days) if (k >= from && k <= today() && setsDone(S.days[k])) { const c = tgtCount(k); o.hit += c.hit; o.tot += c.tot; o.n++ } return o }
+const key0 = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) };
+function proLine(at) { try { const o = proDid(at); return o.hit ? `<div class="prd"><b>${o.hit}</b><span>${o.hit === 1 ? 'target hit in your Pro days' : 'targets hit in your Pro days'}</span></div>` : '' } catch (e) { return '' } }
+{const _w = winShow; winShow = function (k) { const r = _w.apply(this, arguments); try { const c = isPrem() && tgtCount(k), s = $('#xwin .xw-s'); if (c && c.hit && s) { s.insertAdjacentHTML('afterend', `<div class="xw-c up"><b>${c.hit} of ${c.tot}</b> <span>targets hit</span></div>`); trUI(s.nextElementSibling) } } catch (e) {} return r };
+ const _p = proSheet; proSheet = function () { _p.apply(this, arguments); try { document.querySelectorAll('#xprosheet .xps-g div').forEach(e => { if (e.firstElementChild.textContent === '1' && e.lastElementChild.textContent === 'days left') e.lastElementChild.textContent = 'day left' }); const g = $('#xprosheet .xps-g'), pl = CU().plan, o = pl && pl.at ? proDid(pl.at) : null; if (g && o && o.n) { g.insertAdjacentHTML('beforeend', `<div><b>${o.n}</b><span>${o.n === 1 ? 'workout with Pro' : 'workouts with Pro'}</span></div><div><b>${o.hit}</b><span>${o.hit === 1 ? 'target hit' : 'targets hit'}</span></div>`); trUI(g) } } catch (e) {} } }
+/* ---------- Free sees its own top rows and one true sentence about the rest; before this, the lock never closed ---------- */
+const lockCard = (t, s, why) => `<div class="lkc"><small>${I('bolt')}<span>Pro</span></small><b>${t}</b><p>${s}</p><button data-lk="${why}">See Pro</button></div>`;
+{const _p = renderProg; renderProg = function () { _p.apply(this, arguments); try { const m = $('#main');
+   if (V.xp === 'sets') { const box = m.querySelector('.mus'); if (!box) return; const rows = [...box.children].map(e => ({ e, g: e.firstElementChild.textContent, n: num(e.querySelector('.n').textContent) })), low = rows.filter(r => r.n < 10);
+     if (isPrem()) { const mine = new Set(S.cfg.routines.flatMap(r => r.ex.map(x => x.g))), add = low.filter(r => mine.has(r.g)); if (add.length) box.insertAdjacentHTML('afterend', `<div class="adds"><b>Add this week to reach 10 sets</b><div>${add.map(r => `<span><i>${esc(r.g)}</i> +${10 - r.n}</span>`).join('')}</div></div>`) }
+     else { rows.sort((a, b) => b.n - a.n).slice(3).forEach(r => r.e.remove()); box.insertAdjacentHTML('afterend', lockCard(low.length === 1 ? '1 muscle is under 10 sets this week' : `${low.length} muscles are under 10 sets this week`, 'See which ones, and how many sets to add to each.', 'sets')) } }
+   if (V.xp === 'prot' && !isPrem()) { const pc = m.querySelector('.pcard .pc'); if (!pc) return; let met = 0; const t = today(), P = protNeed(t); for (let i = 0; i < 7; i++) { const k = addDays(t, -i); if (protOf(day(k)) >= protNeed(k).tot) met++ } pc.outerHTML = lockCard(`You reached your protein on ${met} of the last 7 days`, `Pro splits your ${big(P.tot)} g into meals around your training.`, 'prot') } } catch (e) {} } }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-lk]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); tickH(); paywall(b.dataset.lk === 'sets' ? 'See weekly sets for every muscle' : 'Get your protein plan') }, true);
+try { CMP.forEach(([, L]) => L.forEach(r => { if (/^Weekly sets per muscle/.test(r[0])) r[1] = 'Top 3' })) } catch (e) {}
+/* ---------- a tip never stays on top of a full screen that opened after it ---------- */
+new MutationObserver(L => { if (L.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('xful') || n.id === 'xfx')))) hideTip() }).observe(document.body, { childList: true });
+/* ---------- a record is announced once, by the gold banner ---------- */
+{const _t = toast; toast = function (m) { if (/^New best: /.test(m) && $('#wk')) return; return _t.apply(this, arguments) } }
+/* ---------- one dumbbell held in both hands is not "each hand" ---------- */
+{const _l = setLoad; setLoad = function (i) { const r = _l.apply(this, arguments), s = $id('lds' + i), e = s && day(V.date).ex[i]; if (e && s.textContent === 'each hand' && /goblet|pullover|overhead (triceps|extension)|sumo db/i.test(e.n)) s.textContent = 'one dumbbell'; return r } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.wsr:has(.tg){height:50px}.wsr .pv{line-height:1.25}#timer{white-space:nowrap}
+.wsr .pv .tg{display:block;margin-top:1px;font-size:11.5px;line-height:1.25;color:#b9a6ff;font-weight:650;white-space:nowrap}.wsr .pv .tg em{font-style:normal;font-weight:500;opacity:.85}.wsr .pv .tg.ok{color:#6fe39a}
+.prd{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 16px;border-radius:16px;background:rgba(143,179,255,.1)}.prd b{font-family:var(--num);font-size:30px;line-height:1;color:#c9b8ff}.prd span{font-size:14.5px}
+.lkc{margin:14px 0 2px;padding:14px 16px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(160,140,255,.16),rgba(143,179,255,.07));box-shadow:inset 0 0 0 1px rgba(160,150,255,.25)}.lkc small{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:#c9b8ff}.lkc small svg{width:13px;height:13px}.lkc>b{display:block;margin:5px 0 3px;font-size:16.5px;line-height:1.3}.lkc p{margin:0 0 12px;font-size:14px;line-height:1.4;color:#b4b4bd}.lkc button{width:100%;min-height:46px;border:0;border-radius:14px;font:inherit;font-weight:700;font-size:15px;color:#0b0b12;background:linear-gradient(90deg,#8fb3ff,#b79cff)}
+.adds{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}.adds>b{font-size:14px}.adds>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.adds span{padding:7px 11px;border-radius:11px;background:rgba(143,179,255,.12);font-size:13.5px;font-weight:700;color:#cfdcff}.adds i{font-style:normal;font-weight:500;color:#e6e6ea}
+</style>`);
 
 try { render() } catch (e) {}
 
