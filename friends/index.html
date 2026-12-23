@@ -894,7 +894,7 @@ const day=k=>S.days[k]||blank(k);
 const own=k=>{if(!S.days[k])S.days[k]=blank(k);const d=S.days[k];d.rem=d.rem||[];d.cardio=d.cardio||[];d.prot=d.prot||[];d.ex=d.ex||[];return d};
 const active=d=>!!d&&!!(setsDone(d)||cmin(d)||(d.prot||[]).length||d.rt==='rest');
 const hasData=d=>!!d&&!!((d.rem||[]).length||d.rt||d.focus||d.notes||(d.prot||[]).length||d.steps!=null||d.bw!=null||(d.cardio||[]).length||(d.ex||[]).length);
-const allRx=()=>[...S.cfg.routines.flatMap(r=>r.ex),...LIBRARY];
+const allRx=()=>[...S.cfg.routines.flatMap(r=>r.ex),...(S.cfg.myEx||[]),...LIBRARY];
 const rxOf=n=>allRx().find(x=>x.n===n)||X(n,'Chest','mc',4,6,8,2.5);
 const nums=s=>String(s).split(',').map(num).filter(x=>x>0).sort((a,b)=>a-b);
 
@@ -3003,7 +3003,7 @@ const XPLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 
  <button data-a="xnav" data-v="prog" style="--tc:#ff9ecf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-7 4 4 8-10"/><path d="M15 7h6v6"/></svg>Progress</button>`}
 
 const xClick=(a,v,ex)=>{const b=document.createElement('button');b.dataset.a=a;if(v!=null)b.dataset.v=v;if(ex)Object.assign(b.dataset,ex);b.hidden=true;document.body.appendChild(b);b.click();b.remove()};
-const xAuto=k=>{const d=day(k);if(k===today()&&!d.rt&&!V.rtOpen&&!V.xNoAuto)startRoutine(k,suggest(k))};
+const xAuto=k=>{const d=day(k);if(k===today()&&!d.rt&&!V.rtOpen&&!V.xNoAuto&&!(window.wkRest&&wkRest(k)))startRoutine(k,suggest(k))};
 const xRing=(id,f)=>{const r=12,L=2*Math.PI*r,v=Math.min(1,Math.max(0,f||0));return `<svg viewBox="0 0 30 30"><defs><linearGradient id="xg-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${RC[id][0]}"/><stop offset="1" stop-color="${RC[id][1]}"/></linearGradient></defs><circle cx="15" cy="15" r="${r}" fill="none" stroke="${RC[id][0]}" stroke-opacity=".15" stroke-width="5"/><circle cx="15" cy="15" r="${r}" fill="none" stroke="url(#xg-${id})" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-v)}" transform="rotate(-90 15 15)"/></svg>`};
 function xStrip(k){xAuto(k);const d=day(k),R=ringsData(k),c=cals(k),P=protNeed(k),pv=protOf(d),sa=setsAll(d);
  const v={train:d.rt==='rest'?['Rest','recover']:sa?[setsDone(d)+'/'+sa,'sets done']:cmin(d)?[big(cmin(d)),'cardio min']:['—','sets'],fuel:[big(c.inn),'kcal in'],prot:[big(pv)+'g','of '+big(P.tot)+' g'],move:[big(c.active),'kcal out']};
@@ -3260,7 +3260,7 @@ const CU=()=>{S.cfg.cust=S.cfg.cust||{};return S.cfg.cust};
 const TEST_GYMS=[{code:'IRON24',name:'Iron Paradise Gym',city:'Vellore'},{code:'FLEX10',name:'Flex Fitness Club',city:'Vellore'},{code:'BEAST7',name:'Beast Mode Gym',city:'Katpadi'}];
 const PRICES={partner:[[1,149],[3,399],[6,699],[12,999]],standard:[[1,299],[3,799],[6,1399],[12,2499]],family:[[12,3999]]};
 const isPrem=()=>{const p=CU().plan;return !!(p&&p.until>Date.now()&&(p.tier==='premium'||p.tier==='trial'))};
-const planLabel=()=>{const p=CU().plan;if(!p||p.until<=Date.now())return 'Lift Log';const d=Math.max(1,Math.ceil((p.until-Date.now())/864e5));return p.tier==='trial'?`Trial · ${d} day${d>1?'s':''} left`:`Pro · until ${new Date(p.until).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}`};
+const planLabel=()=>{const p=CU().plan;if(!p||p.until<=Date.now())return 'Lift Log';const d=Math.max(1,Math.ceil((p.until-Date.now())/864e5));return p.tier==='trial'?`Trial · ${d} day${d>1?'s':''} left`:`Pro · until ${new Date(p.until).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}`};
 const saveCu=()=>{try{touchCfg()}catch(e){}};
 const rawGet=k=>{try{return window.__LLraw?window.__LLraw(k):null}catch(e){return null}};
 function personalJSON(){try{if(Bridge&&Bridge.personalData){const s=Bridge.personalData();return s||''}}catch(e){}const s=rawGet('liftlog.v1');return s||''}
@@ -3464,7 +3464,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
  if(a==='pwm'){stop();PW.months=+b.dataset.v;paywall();return}
  if(a==='pwbuy'){stop();checkout();return}
  if(a==='paym'){stop();document.querySelectorAll('#pane [data-a=paym]').forEach(x=>x.classList.toggle('on',x===b));return}
- if(a==='paygo'){stop();b.disabled=true;b.textContent='Processing…';setTimeout(()=>{grantPremium(PW.months);sheet(`<div style="text-align:center;padding:10px 0"><div class="xbig" style="color:#c9b8ff">${I('bolt')}</div><h3 style="font-size:24px">You're on Premium</h3><p class="small mut">${planLabel()}</p></div><button class="btn" data-a="sclose">Start training</button>`);render()},1200);return}
+ if(a==='paygo'){stop();b.disabled=true;b.textContent='Processing…';setTimeout(()=>{grantPremium(PW.months);sheet(`<div style="text-align:center;padding:10px 0"><div class="xbig" style="color:#c9b8ff">${I('bolt')}</div><h3 style="font-size:24px">You're on Pro</h3><p class="small mut">${planLabel()}</p></div><button class="btn" data-a="sclose">Start training</button>`);render()},1200);return}
  if(a==='gymsheet'){stop();gymSheet();return}
  if(a==='gymjoin'){stop();if(joinGym(val('gymcode'))){gymSheet();applyTier();if(V.tab==='set')render()}return}
  if(a==='gymleave'){stop();delete CU().gym;saveCu();gymSheet();if(V.tab==='set')render();return}
@@ -4771,7 +4771,7 @@ const NCAT=[['workout','Workout reminders','On your training days, at the time y
 function hm2ms(base,t){const [h,m]=String(t).split(':').map(Number);const d=new Date(base);d.setHours(h,m||0,0,0);return d.getTime()}
 function inQuiet(ms){const N=NOT(),h=new Date(ms).getHours(),[a,b]=N.quiet;return a>b?(h>=a||h<b):(h>=a&&h<b)}
 function schedule(){if(!(Bridge&&Bridge.nudge))return;const N=NOT(),now=Date.now(),out=[];const td=today();
- const plan=k=>{const d=day(k);return (d.ex||[]).length||isLift(d.rt)};const trainDay=k=>{const days=+(CU().goal&&CU().goal.days)||3;const wd=(new Date(k+'T12:00').getDay()+6)%7;const pat={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]}[days]||[0,2,4];return pat.includes(wd)};
+ const plan=k=>{const d=day(k);return (d.ex||[]).length||isLift(d.rt)};const trainDay=k=>{if(Array.isArray(PF_().wd)&&PF_().wd.length)return PF_().wd.includes((new Date(k+'T12:00').getDay()+6)%7);const days=+(CU().goal&&CU().goal.days)||3;const wd=(new Date(k+'T12:00').getDay()+6)%7;const pat={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]}[days]||[0,2,4];return pat.includes(wd)};
  for(let off=0;off<2;off++){const k=addDays(td,off),base=new Date(k+'T00:00');
   if(N.workout.on&&trainDay(k)){const at=hm2ms(base,N.workout.t);if(at>now+6e4&&!(off===0&&setsDone(day(k))>0)){const r=(S.cfg.routines.find(x=>x.id===suggest(k))||{}).name||'your workout';out.push([0,at,'workout',TONE('Ready when you are','Let\'s go!','Training day'),`Today: ${r}${PF_().plan?' · about '+(PF_().mins||30)+' min':''}.`,'work',1])}}
   if(N.steps.on&&!PF_().noSteps&&off===0){const at=hm2ms(base,N.steps.t),g=stepsGoal(),st=num(day(k).steps);if(at>now+6e4&&st<g*.6)out.push([1,at,'steps',TONE('A short walk tonight?','Steps check!','Steps'),`About ${big(g-st)} steps to go. A 15-minute walk covers a good part of it.`,'body',2])}
@@ -5203,7 +5203,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #xpt .bt .p{background:linear-gradient(100deg,#8fb3ff,#b79cff);color:#0b0b12}#xpt .bt .g{background:rgba(255,255,255,.08);color:var(--ink)}
 #xpt .bt button:active,#xpt .x:active{transform:scale(.96)}
 </style>`);
-{const _rnP=render;render=function(){_rnP.apply(this,arguments);try{const pl=CU().plan||{};if((!window.__T||window.__tourTest)&&isPrem()&&CU().onb&&!PF_().proTour&&!$('#xonb')&&!$('#xpt')&&(pl.tier!=='trial'||!pl.at||Date.now()-pl.at>15*60000)){PF_().proTour=1;saveCu();setTimeout(()=>{if(!$('#xonb')&&!$('#sheet.on')&&!$('#xfloor')&&!$('#xlearn')&&!$('#xstory')&&!(window.sessOpen&&sessOpen(today())))proTour(0);else PF_().proTour=0},900)}}catch(e){}}}
+{const _rnP=render;render=function(){_rnP.apply(this,arguments);try{const pl=CU().plan||{};if((!window.__T||window.__tourTest)&&isPrem()&&CU().onb&&!PF_().proTour&&!$('#xonb')&&!$('#xpt')&&!$('#wk')&&!$('#xwin')&&!$('#xpw')&&!$('#xre')&&(pl.tier!=='trial'||!pl.at||Date.now()-pl.at>15*60000)){PF_().proTour=1;saveCu();setTimeout(()=>{if(!$('#xonb')&&!$('#sheet.on')&&!$('#xfloor')&&!$('#xlearn')&&!$('#xstory')&&!$('#wk')&&!$('#xwin')&&!$('#xre')&&!(window.sessOpen&&sessOpen(today())))proTour(0);else PF_().proTour=0},900)}}catch(e){}}}
 {const _rsT=renderSet;renderSet=function(){_rsT();const m=$('#main .xmem .r');if(m&&isPrem()&&!$('#xptb')){m.insertAdjacentHTML('afterend','<button id="xptb" class="xseeall" style="margin-top:8px;width:100%" onclick="proTour(0)">Take the Pro tour</button>')}}}
 
 document.head.insertAdjacentHTML('beforeend','<style>#xonb .xtest{display:none!important}</style>');
@@ -5763,7 +5763,7 @@ document.addEventListener('selectstart', e => { const el = e.target && (e.target
        Rest days that fit the plan keep it going (as the app promises); a gap longer than the plan's rest breaks it.
        Counted in calendar days from the first day of the run to the latest training or tracking day. */
 const trained = d => !!d && (setsDone(d) > 0 || cmin(d) > 0 || d.rt === 'rest');
-streak = function () { try { const D = +(CU().goal && CU().goal.days) || 3, G = ({ 1: 6, 2: 3, 3: 2, 4: 2, 5: 2, 6: 1, 7: 0 })[D]; const gmax = G == null ? 2 : G;
+streak = function () { try { const D = +(CU().goal && CU().goal.days) || 3, G = ({ 1: 6, 2: 3, 3: 2, 4: 2, 5: 2, 6: 1, 7: 0 })[D]; let gmax = G == null ? 2 : G; const wd = PF_().wd; if (Array.isArray(wd) && wd.length) { let m = 0; wd.forEach((x, i) => { const n = i + 1 < wd.length ? wd[i + 1] : wd[0] + 7; m = Math.max(m, n - x - 1) }); gmax = Math.max(m, 1) }
   const ks = Object.keys(S.days); if (!ks.length) return 0; let lo = ks[0]; for (const x of ks) if (x < lo) lo = x;
   const t = today(); let k = t, gap = 0, first = null, last = null;
   for (let i = 0; i < 4000 && k >= lo; i++) { if (trained(S.days[k])) { if (!last) last = k; first = k; gap = 0 } else if (k !== t) { gap++; if (gap > gmax) break } k = addDays(k, -1) }
@@ -5801,7 +5801,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>.segc.ph4{display:flex!imp
 
 
 /* 26. Streak is read several times per screen: computed once per data change */
-{const _sk = streak; let key = '', val = 0, dref = null; streak = function () { const k = (window.llSV ? llSV() : Math.random()) + '|' + today() + '|' + ((CU().goal && CU().goal.days) || 3) + '|' + Object.keys(S.days).length; if (k !== key || dref !== S.days) { val = _sk(); key = k; dref = S.days } return val } }
+{const _sk = streak; let key = '', val = 0, dref = null; streak = function () { const k = (window.llSV ? llSV() : Math.random()) + '|' + today() + '|' + ((CU().goal && CU().goal.days) || 3) + (PF_().wd || []).join('') + '|' + Object.keys(S.days).length; if (k !== key || dref !== S.days) { val = _sk(); key = k; dref = S.days } return val } }
 
 
 /* 27. Health Connect never overwrites a value you entered yourself (steps, sleep, bodyweight for that day),
@@ -5880,6 +5880,673 @@ document.head.insertAdjacentHTML('beforeend', '<style>.segc.ph4{display:flex!imp
 {document.head.insertAdjacentHTML('beforeend', '<style>body.xinsess #main .xrs4{display:none!important}</style>');
  const on = () => { let a = false; try { const d = day(V.date); a = V.tab === 'day' && (V.sec || 'work') === 'work' && !!(d && d.start && !d.end) } catch (e) {} if (document.body.classList.contains('xinsess') !== a) { document.body.classList.toggle('xinsess', a); try { xMH(); xFit && requestAnimationFrame(xFit) } catch (e) {} } };
  const _r33 = render; render = function () { const r = _r33.apply(this, arguments); on(); return r }; on() }
+
+
+/* 34. The workout is one list you can see at a glance. The exercise you are on is open, with last time next to today;
+       the weight ruler, the reps ruler and the Log button stay docked at the bottom, so logging never needs a scroll. */
+const wkSets = e => e.sets.filter(s => s.d).length;
+const wkDone = e => e.sets.length > 0 && e.sets.every(s => s.d);
+const WKCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const WKPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
+const WKPLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+/* what to say under the exercise name: the plan for Pro, the plain fact for everyone */
+function wkNote(k, e, i) { if (e.pr) return ''; const p = plan(rxOf(e.n), k); if (!p.last) return 'First time: pick a weight you can control';
+  if (isPrem() && p.note) return p.note; const a = num((p.w || [])[0]), b = num((p.last.e.sets.find(s => num(s.r) > 0) || {}).w); return a > b + .01 ? `Up ${kg(r1(a - b))} kg from last time` : '' }
+/* one row per set: number, last time, today's weight and reps, tick */
+{const _ph = pillsHTML; pillsHTML = function (i, e) { if (!$id('wk') && !wkHTML.on) return _ph(i, e); const j = actSet(i, e), vs = varsOf(e.n);
+  return e.sets.map((s, n) => { const l = lastSet(i, e, n), sel = n === j, w = String(s.w) !== '' ? kg(num(s.w)) : '–', r = s.d ? s.r : repInit(i, e, n);
+   return `<div class="wsr${s.d ? ' dn' : ''}${sel ? ' sel' : ''}" data-a="psel" data-i="${i}" data-j="${n}" role="button"><i>${n + 1}</i><span class="pv">${l ? `<span>${kg(num(l.w))} × ${l.r}</span>` : '–'}${vs ? `<small>${esc(varOf(e.n, s.v).l)}</small>` : ''}</span><b class="w"${sel ? ` data-a="wkkey" data-k="w" data-i="${i}"` : ''}>${w}</b><b class="r${s.d ? '' : ' ph'}"${sel ? ` data-a="wkkey" data-k="r" data-i="${i}"` : ''}>${r}</b><button class="wtk" data-a="wktick" data-i="${i}" data-j="${n}" aria-label="${s.d ? 'Undo this set' : 'Log set'}">${WKCK}</button></div>` }).join('') } }
+function wkCard(k, d, i) { const e = d.ex[i], lk = lookOf(e.n), gc = GC[e.g] || '#8fb3ff', nt = wkNote(k, e, i), best = bestSetTxt(e.n, k);
+  return `<div class="wkx${wkDone(e) ? ' done' : ''}" id="ex${i}" style="--gc:${gc};--gc2:${GC2[e.g] || '#b79cff'}">
+  <div class="wkh1"><span class="wkf">${figSvg(lk.pose, gc)}</span><div class="wkn"><b>${esc(e.n)}<span id="prb${i}"></span></b><span>${best ? `<em>best ${best}</em>` : `<em>${esc(e.g)}</em>`}</span></div><button class="mn" data-a="exmenu" data-i="${i}" aria-label="More">⋯</button></div>
+  ${nt ? `<div class="wknt">${esc(nt)}</div>` : ''}
+  ${e.pr ? `<div class="ladder"><div><span>Step</span><span>Total kg</span><span>Reps</span><span>Per side</span></div>${ladder(benchMax(k)).map(r => `<div class="${/^(Att|or)/.test(r[0]) ? 'att' : ''}"><span>${r[0]}</span><span>${kg(r[1])}</span><span>${r[2]}</span><span>${esc(plates(r[1]))}</span></div>`).join('')}</div>` : ''}
+  <div class="wkst">${stageShell(i, lk.load, lk.pose)}</div>
+  <div class="wsh"><i>Set</i><span>Last time</span><b>kg</b><b>Reps</b><u></u></div>
+  <div class="wsl" id="pl_${i}">${pillsHTML(i, e)}</div>
+  ${varsOf(e.n) ? `<div class="vrow" id="vr_${i}">${varRow(i, e)}</div>` : ''}
+  <div class="wka"><button data-a="addset" data-i="${i}">${WKPLUS}<span>Add set</span></button><button data-a="delset" data-i="${i}" ${e.sets.length > 1 && !e.sets[e.sets.length - 1].d ? '' : 'disabled'}><span>Remove set</span></button></div></div>` }
+function wkRow(k, d, i) { const e = d.ex[i], lk = lookOf(e.n), gc = GC[e.g] || '#8fb3ff', n = wkSets(e), dn = wkDone(e), w = num((e.sets[0] || {}).w), L = e.sets.filter(s => s.d && num(s.r) > 0);
+  return `<button class="wkr${dn ? ' dn' : ''}" id="wr${i}" data-a="xjump" data-i="${i}" style="--gc:${gc}"><span class="wkf">${figSvg(lk.pose, gc, true)}</span><div><b>${esc(e.n)}</b><span>${L.length ? L.map(s => `${kg(num(s.w))}×${s.r}`).join('  ') : `<em>${e.sets.length} sets</em>${w ? `<em> · ${kg(w)} kg</em>` : ''}`}</span></div>${dn ? `<i class="ok">${WKCK}</i>` : n ? `<i class="pt">${n}/${e.sets.length}</i>` : ''}</button>` }
+function wkList(k, d) { const cur = V.xf, n = d.ex.length; return d.ex.map((e, i) => i === cur ? wkCard(k, d, i) : wkRow(k, d, i)).join('') + `<button class="wkadd" data-a="addpick">${WKPLUS}<span>Add exercise</span></button>` }
+function wkDock(k, d) { const i = V.xf, e = d.ex[i], run = d.start && !d.end;
+  if (!e) { if (d.end || !run) return ''; const left = setsAll(d) - setsDone(d); return `<div class="wkall">${left ? '' : `<b>Every set done</b>`}<button class="xgo" data-a="send">Finish workout</button></div>` }
+  const lk = lookOf(e.n), gc = GC[e.g] || '#8fb3ff';
+  return `<div class="wkdk" data-i="${i}" data-n="${esc(e.n)}" data-l="${lk.load}" style="--gc:${gc};--gc2:${GC2[e.g] || '#b79cff'}">${rulerBox('rw' + i, rulerVals(lk.load), lk.load === 'db' ? 40 : 12, 'kg', v => lk.load === 'db' || Math.abs(v % 10) < 1e-6)}${rulerBox('rr' + i, REPV, 30, 'reps', () => true, v => String(v))}
+  <div class="logrow"><button class="undo hide" id="ud${i}" data-a="unlog" data-i="${i}" aria-label="Undo this set">↺</button><button class="logb" id="lb${i}" data-a="logset" data-i="${i}"></button></div></div>` }
+function wkSum(k, d) { if (!d.end) return ''; const sd = setsDone(d), sa = setsAll(d), v = volOf(d);
+  return `<div class="wksum"><div><h3>${sd >= sa ? 'Session complete' : 'Session finished'}</h3><button data-a="wkwin">See results</button></div><div class="xsg"><div><b>${xMin(d)}<small>min</small></b><span>time</span></div><div><b>${sd}<small>/${sa}</small></b><span>sets</span></div><div><b>${v < 1000 ? big(v) : r1(v / 1000)}<small>${v < 1000 ? 'kg' : 'tonnes'}</small></b><span>lifted</span></div></div></div>` }
+function wkHTML(k, d, tail) { const n = d.ex.length, r = S.cfg.routines.find(x => x.id === d.rt), run = d.start && !d.end;
+  V.xf = d.end && V.xfk !== k ? n : Math.min(n, xCur(k, d)); V.xfk = k; wkHTML.on = 1; let list; try { list = wkList(k, d) } finally { wkHTML.on = 0 }
+  return `<div class="xcol" id="wk"><div class="wkh" id="xsess"><div class="wkt"><b>${r ? esc(r.name[0].toUpperCase() + r.name.slice(1)) : 'Workout'}</b><span><i class="xclk" id="xclk"></i><i id="wkc"></i></span></div><button class="wke" data-a="wkedit" aria-label="Edit workout">${WKPEN}</button>${run ? `<button class="xfin" data-a="send">Finish</button>` : ''}</div>
+  <div class="wkp"><i id="xprogf"></i></div><div class="xsc" id="wkl">${wkSum(k, d)}<div id="wkx">${list}</div>${tail || ''}</div><div id="wkd">${wkDock(k, d)}</div></div>` }
+{const _sw = secWork; secWork = function (k, d) { const _ec = exCard; exCard = () => ''; let h; try { h = _sw(k, d) } finally { exCard = _ec } if (!h.includes('id="xpager"')) return h;
+  const cut = h.lastIndexOf('</section></div>'); return wkHTML(k, day(k), cut < 0 ? '' : h.slice(cut + 16)) } }
+/* repaint only what changed, so a tap answers at once */
+function wkInit(i) { const d = day(V.date), e = d.ex[i]; if (!e || !$id('ex' + i)) return; for (const x in RU) if (/^r[wr]\d+$/.test(x) && +x.slice(2) !== i) delete RU[x]; setLoad(i, false); initCard(i) }
+function wkPaint(anim) { const k = V.date, d = day(k), x = $id('wkx'), dk = $id('wkd'); if (!x) return; wkHTML.on = 1; try { x.innerHTML = wkList(k, d) } finally { wkHTML.on = 0 } dk.innerHTML = wkDock(k, d); wkInit(V.xf); refreshNums(); wkHead();
+  if (anim) { const c = $id('ex' + V.xf); c && c.classList.add('in') } wkFit() }
+function wkHead() { const d = S.days[V.date], c = $id('wkc'); if (!d || !c) return; const a = setsDone(d), b = setsAll(d); c.innerHTML = `<b>${a}/${b}</b> <span>sets</span>` }
+{const _xs = xSess; xSess = function () { _xs(); const c = $id('xclk'), d = S.days[V.date]; if ($id('wk')) { if (c && d && !d.start) c.innerHTML = ''; wkHead() } } }
+function wkShow(smooth) { const l = $id('wkl'), c = $id('ex' + V.xf); if (!l) return; const y = c ? Math.max(0, c.offsetTop - l.offsetTop - (V.xf ? 58 : 0)) : V.xf ? l.scrollHeight : 0; l.scrollTo({ top: y, behavior: smooth && !RM ? 'smooth' : 'auto' }) }
+function wkFit() { const dk = $id('wkd'); if (dk) document.documentElement.style.setProperty('--wkd', dk.offsetHeight + 'px') }
+{const _go = xGo; xGo = function (i, smooth) { if (!$id('wk')) return _go(i, smooth); const n = day(V.date).ex.length; V.xf = Math.max(0, Math.min(n, i)); V.xfk = V.date; wkPaint(true); wkShow(smooth) };
+ const _fit = xFit; xFit = function () { _fit(); const on = !!$id('wk'); if (on) document.body.classList.add('xtr'); document.body.classList.toggle('xwk', on); wkFit() };
+ const _re = rerenderEx; rerenderEx = function (i) { if (!$id('wk')) return _re(i); const k = V.date, d = day(k), e = d.ex[i], el = $id('ex' + i); if (!e || !el) return; el.outerHTML = wkCard(k, d, i);
+  const dk = document.querySelector('.wkdk'), s = e.sets[actSet(i, e)], rw = RU['rw' + i], rr = RU['rr' + i];
+  if (dk && dk.dataset.n === e.n && +dk.dataset.i === i && rw && rr && String(s.w) !== '') { setLoad(i, false); rw.set(num(s.w), true); rr.set(repInit(i, e, actSet(i, e)), true); updLogBtn(i) } else { $id('wkd').innerHTML = wkDock(k, d); wkInit(i) }
+  refreshNums(); wkHead(); wkFit() };
+ const _ul = updLogBtn; updLogBtn = function (i) { _ul(i); const r = document.querySelector('#pl_' + i + ' .wsr.sel'), w = RU['rw' + i], p = RU['rr' + i]; if (!r || !w || !p) return; r.querySelector('.w').textContent = kg(w.val()); const c = r.querySelector('.r'); c.textContent = p.val() };
+ let at = {}; const _rd = renderDay; renderDay = function () { const l = $id('wkl'), was = l ? { k: V.date, y: l.scrollTop, f: at.f } : null; _rd(); if (!$id('wk')) { xFit(); return } wkInit(V.xf); refreshNums();
+  if (was && was.f === V.date + '|' + V.xf) $id('wkl').scrollTop = was.y; else wkShow(false); at.f = V.date + '|' + V.xf; requestAnimationFrame(() => { xFit(); }) } }
+window.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || !$id('wk')) return; const a = b.dataset.a, i = +b.dataset.i, k = V.date;
+  const stop = () => { ev.stopImmediatePropagation(); ev.preventDefault() };
+  if (a === 'wktick') { stop(); const e = day(k).ex[i], j = +b.dataset.j; if (!e) return; if (e.sets[j].d) { V.act[i] = j; const x = own(k).ex[i].sets[j]; x.d = 0; x.r = ''; touch(k); tickH(); rerenderEx(i) } else { if (actSet(i, e) !== j) selSet(i, j); logSet(i) } return }
+  if (a === 'wkkey') { stop(); wkKey(i, b.dataset.k); return }
+  if (a === 'wkedit') { stop(); reOpen({ mode: 'day', k }); return }
+  if (a === 'wkwin') { stop(); winShow(k); return } }, true);
+/* tap the number itself to type it */
+function wkKey(i, f) { const e = day(V.date).ex[i]; if (!e) return; const R = RU[(f === 'w' ? 'rw' : 'rr') + i]; if (!R) return;
+  sheet(`<h3>${f === 'w' ? 'Weight' : 'Reps'}</h3><p class="small mut">${esc(e.n)}</p><input class="t wkin" id="wkin" type="text" inputmode="${f === 'w' ? 'decimal' : 'numeric'}" enterkeyhint="done" maxlength="6" value="${f === 'w' ? kg(R.val()) : R.val()}"><button class="btn" style="margin-top:12px" id="wkok">Set</button>`);
+  const inp = $id('wkin'); setTimeout(() => { inp.focus(); inp.select() }, 60);
+  const go = () => { const v = parseFloat(String(inp.value).replace(',', '.')); if (!(v >= 0) || (f === 'r' && v < 1)) { toast('Enter a number'); return } sclose(); R.set(v, true); const got = R.val(); if (f === 'w') { commitW(i, got); if (Math.abs(got - v) > .01) toast(trS('Nearest your plates allow:') + ' ' + kg(got) + ' kg') } updLogBtn(i) };
+  $id('wkok').onclick = go; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); go() } } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+#wk{gap:0;padding-top:6px}#wk .wkh{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.wkt{flex:1;min-width:0;padding-left:4px}.wkt>b{display:block;font-size:17px;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkt>span{display:flex;gap:10px;font-size:12.5px;color:var(--mut2);margin-top:2px}.wkt i{font-style:normal}.wkt i b,.wkt .xclk b{font-family:var(--num);font-size:15px!important;color:var(--ink)}.wkt .xclk{display:inline-block;min-width:0;line-height:inherit}.wkt .xclk span{font-size:12.5px;margin-left:3px}
+.wke{width:42px;height:42px;flex:none;border:0;border-radius:14px;display:grid;place-items:center;color:var(--ink);background:var(--gl),#0d0d10;box-shadow:var(--gsh)}.wke svg{width:19px;height:19px}
+#wk .xfin{height:42px;padding:0 16px;border-radius:14px;font-size:14.5px}
+.wkp{height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 2px 10px}.wkp i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#8fb3ff,#4fdc7f);transition:width .4s var(--ease)}
+#wkl{padding:2px 2px 26px!important;margin:0 -2px}
+.wkr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 14px 7px 8px;margin:0 0 6px;border:0;border-radius:18px;text-align:left;font:inherit;color:var(--ink);background:var(--gl),#08080a;box-shadow:var(--gsh)}
+.wkr .wkf{width:52px;height:44px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:color-mix(in srgb,var(--gc) 10%,transparent)}.wkr .wkf svg{width:52px;height:44px}
+.wkr div{flex:1;min-width:0}.wkr b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wkr div>span{display:block;font-size:12.5px;color:var(--mut2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.wkr em{font-style:normal;white-space:pre}.wkr.dn b{color:#b9b9c0}.wkr .ok,.wkr .pt{flex:none;font-style:normal}.wkr .ok{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(79,220,127,.16);color:#4fdc7f}.wkr .ok svg{width:14px;height:14px}.wkr .pt{font-family:var(--num);font-size:16px;color:var(--gc)}
+.wkr:active,.wkadd:active,.wke:active,.wka button:active{transform:scale(.98)}
+.wkx{position:relative;margin:4px 0 10px;border-radius:24px;overflow:hidden;background:radial-gradient(80% 45% at 85% 0%,color-mix(in srgb,var(--gc) 20%,transparent),transparent 70%),var(--gl),#0a0a0d;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 26%,transparent),0 14px 34px -16px #000}
+.wkx.in{animation:wkin .32s var(--ease)}@keyframes wkin{from{opacity:.2;transform:translateY(10px)}}
+.wkh1{display:flex;align-items:center;gap:10px;padding:10px 8px 6px 12px}.wkh1 .wkf{width:100px;height:56px;flex:none}.wkh1 .wkf svg{display:block;width:100px;height:56px}
+.wkn{flex:1;min-width:0}.wkn>b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.01em}.wkn>span{display:block;font-size:12.5px;color:var(--mut2);margin-top:3px}.wkn em{font-style:normal}
+.wkx .mn{position:static;width:44px;height:44px;flex:none;border:0;background:none;color:#a3a3a8;font-size:20px}
+.wknt{margin:0 12px 8px;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.35;color:color-mix(in srgb,var(--gc) 60%,#fff);background:color-mix(in srgb,var(--gc) 11%,transparent)}
+.wkst .stage{margin:0 12px 4px;height:112px}.wkst .scene{inset:auto 0 0 0;height:140px;scale:.8;transform-origin:50% 100%}
+.wkst .sw{left:14px!important;right:14px!important;top:9px!important;width:auto!important;text-align:left!important}.wkst .sw small{position:absolute;right:0;top:5px;margin:0!important;font-size:12px}
+.wsh,.wsr{display:grid;grid-template-columns:30px minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr) 46px;align-items:center;gap:4px;padding:0 8px 0 10px}
+.wsh{height:26px;font-size:11.5px;color:#85858d}.wsh i,.wsh b{font-style:normal;font-weight:600;text-align:center}.wsh span{text-align:center}
+.wsr{height:46px;border-top:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}.wsr>i{font-style:normal;text-align:center;font-size:14px;color:#85858d;font-weight:650}.wsr .pv{text-align:center;font-size:14px;color:#9a9aa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsr .pv small{display:block;font-size:11px;color:#77777f;line-height:1.1}.wsr b{display:grid;place-items:center;height:36px;border-radius:11px;font-family:var(--num);font-size:21px;font-weight:600;color:#c9c9d0}.wsr b.ph{color:#77777f}
+.wsr.sel{background:color-mix(in srgb,var(--gc) 9%,transparent)}.wsr.sel>i{color:var(--gc)}.wsr.sel b{color:#fff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 35%,transparent)}
+.wsr.dn b{color:#fff}.wsr.dn:not(.sel){background:rgba(79,220,127,.05)}
+.wsr .wtk{width:46px;height:46px;border:0;padding:0;background:none;display:grid;place-items:center;color:transparent}.wsr .wtk svg{box-sizing:border-box;width:30px;height:30px;padding:7px;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);transition:background .15s,transform .15s}.wsr.dn .wtk svg{background:#4fdc7f;color:#04130a;box-shadow:none}.wsr .wtk:active svg{transform:scale(.88)}
+.wka{display:flex;gap:8px;padding:8px 12px 12px}.wka button{flex:1;height:42px;border:0;border-radius:13px;background:rgba(255,255,255,.055);color:#d8d8de;font:inherit;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:6px}.wka svg{width:15px;height:15px}.wka button:disabled{opacity:.35}
+.wkx .vrow{padding:8px 12px 0}
+.wkadd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:1.5px dashed rgba(255,255,255,.14);border-radius:18px;background:none;color:#cfcfd6;font:inherit;font-size:14.5px;font-weight:650}.wkadd svg{width:16px;height:16px}
+body:not(:has(.xful)):has(#wkd) #toast{bottom:auto!important;top:calc(150px + env(safe-area-inset-top));margin:0}
+#wkd{margin:0 -14px;padding:8px 14px 0;background:linear-gradient(180deg,rgba(0,0,0,0),#000 14px);position:relative;z-index:2}
+.wkdk .ruw{margin:0 0 6px;height:44px;border-color:color-mix(in srgb,var(--gc) 16%,rgba(255,255,255,.06))}.wkdk .logrow{padding:0}.wkdk .logb{height:54px;background:linear-gradient(135deg,var(--gc),var(--gc2))}.wkdk .undo{height:54px}
+.wkall{text-align:center}.wkall>b{display:block;font-size:14px;color:#4fdc7f;margin:0 0 8px}.wkall .xgo{width:100%}
+body.xwk #xrbar{bottom:calc(var(--navh,84px) + var(--wkd,170px) + 4px)}body.xwk:has(#xrbar.on) #wkl{padding-bottom:82px!important}
+body.xwk #main.xshell{padding-bottom:4px!important}
+.wksum{padding:14px 16px;margin:0 0 10px;border-radius:22px;background:radial-gradient(90% 120% at 100% 0%,rgba(79,220,127,.16),transparent 60%),var(--gl),#0a0a0d;box-shadow:var(--gsh)}.wksum>div:first-child{display:flex;align-items:center;justify-content:space-between}.wksum h3{margin:0;font-size:18px}.wksum button{height:38px;padding:0 14px;border:0;border-radius:12px;font:inherit;font-size:13.5px;font-weight:700;color:#b9f5cd;background:rgba(79,220,127,.13)}.wksum .xsg b{font-size:26px!important}.wksum .xsg small{font-size:13px!important}.wksum .xsg{grid-template-columns:repeat(3,1fr)!important;margin-top:10px}
+.wkin{font-family:var(--num);font-size:34px!important;text-align:center;height:68px!important}
+@media(max-height:760px){.wkst .stage{height:92px}.wkst .scene{scale:.66}.wkst .sw b{font-size:24px}body:has(#xrbar.on) .wkst{display:none}.wkdk .ruw{height:40px}.wkdk .logb,.wkdk .undo{height:50px}}
+</style>`);
+
+/* 35. One editor for a routine and for today's workout: drag to reorder, steppers in place, add several exercises at once.
+       It works on a copy; nothing changes until Save. */
+let RE = null, PK = null;
+const REGRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
+const reCopy = o => JSON.parse(JSON.stringify(o));
+const reNew = n => { const lb = libOf(n); return lb ? { n: lb.n, g: lb.g, t: lb.t, sets: lb.sets, min: lb.min, max: lb.max, step: lb.step, start: [] } : reCopy(rxOf(n)) };
+let reId = 0;
+/* ctx: {mode:'rt',ri,open} · {mode:'new'} · {mode:'day',k} */
+function reOpen(c) { let name = '', items = [], ttl = '';
+  if (c.mode === 'day') { const d = day(c.k); if (!d.ex) return; items = d.ex.map(e => ({ rx: Object.assign(reCopy(rxOf(e.n)), { g: e.g, sets: e.sets.length }), e, o: e.n, min: Math.max(1, wkSets(e)) })) }
+  else if (c.mode === 'rt') { const r = S.cfg.routines[c.ri]; if (!r) return; name = r.name; items = r.ex.map(x => ({ rx: reCopy(x), o: x.n, min: 1 })) }
+  else { const used = new Set(S.cfg.routines.map(r => r.id)); c.id = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(x => !used.has(x)); if (!c.id) { toast('That’s a lot of routines'); return } }
+  items.forEach(x => x.id = ++reId); RE = { c, name, items, open: c.open != null && items[c.open] ? items[c.open].id : 0, looks: {} }; RE.sig = reSig();
+  let el = $id('xre'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="xre" class="xful"></div>'); el = $id('xre') }
+  const rid = c.mode === 'rt' ? S.cfg.routines[c.ri].id : c.id;
+  el.innerHTML = `<div class="fh"><button class="fc" data-re="cancel">Cancel</button><b>${c.mode === 'day' ? 'Today\'s workout' : c.mode === 'new' ? 'New routine' : `Routine ${esc(rid)}`}</b><button class="fs" data-re="save">Save</button></div>
+  <div class="fb" id="reb">${c.mode === 'day' ? '<p class="ren">Changes here are for today only. Your routine stays the same.</p>' : `<label class="rel" for="rena">Name</label><input class="t" id="rena" maxlength="40" enterkeyhint="done" placeholder="Push, Pull, Legs…" value="${esc(name)}">`}<div id="rel"></div><button class="wkadd" data-re="add">${WKPLUS}<span>Add exercises</span></button></div>`;
+  requestAnimationFrame(() => el.classList.add('on')); rePaint(); try { sclose() } catch (e) {}
+  if (c.add) rePick(); if (RE.open) { const o = el.querySelector('.rer.op'); o && o.scrollIntoView({ block: 'center' }) } }
+const reSig = () => JSON.stringify([RE.name, RE.items.map(x => [x.id, x.rx.n, x.rx.g, x.rx.sets, x.rx.min, x.rx.max]), RE.looks]);
+const reLoad = x => RE.looks[x.rx.n] || lookOf(x.rx.n).load;
+function reRow(x) { const op = RE.open === x.id, dy = RE.c.mode === 'day', gc = GC[x.rx.g] || '#8fb3ff', ld = reLoad(x), st = (k, l, v) => `<div class="rst"><span>${l}</span><div><button data-re="st" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${v}</b><button data-re="st" data-k="${k}" data-d="1" aria-label="More">+</button></div></div>`, cust = !libOf(x.rx.n);
+  return `<div class="rer${op ? ' op' : ''}" data-id="${x.id}" style="--gc:${gc}"><div class="reh"><span class="grip" aria-label="Drag to reorder">${REGRIP}</span><button class="rem" data-re="open"><span class="wkf">${figSvg(lookOf(x.rx.n).pose, gc, true)}</span><div><b>${esc(x.rx.n)}</b><span><em>${x.rx.sets} sets</em>${dy ? (x.e && wkSets(x.e) ? `<em> · ${wkSets(x.e)} logged</em>` : '') : `<em> · ${x.rx.min}–${x.rx.max} reps</em>`}</span></div><i>${XCHEV}</i></button></div>
+  ${op ? `<div class="reo">${st('sets', 'Sets', x.rx.sets)}${dy ? '' : st('min', 'Reps from', x.rx.min) + st('max', 'Reps up to', x.rx.max)}
+   <span class="rel">Equipment</span><div class="rch">${Object.keys(LOADL).map(l => `<button class="${l === ld ? 'on' : ''}" data-re="load" data-v="${l}">${{ bar: 'Barbell', smith: 'Smith machine', plate2: 'Plate machine', plate1: 'Single plate', stack: 'Weight stack', db: 'Dumbbells', bw: 'Bodyweight' }[l]}</button>`).join('')}</div>
+   ${cust ? `<span class="rel">Name</span><input class="t" data-re="nm" maxlength="40" value="${esc(x.rx.n)}"><span class="rel">Muscle</span><div class="rch">${GROUPS.map(g => `<button class="${g === x.rx.g ? 'on' : ''}" data-re="grp" data-v="${g}">${g}</button>`).join('')}</div>` : ''}
+   <div class="rea"><button data-re="swap" ${x.e && wkSets(x.e) ? 'disabled' : ''}>Replace</button><button class="bad" data-re="del">Remove</button></div></div>` : ''}</div>` }
+function rePaint() { const b = $id('rel'); if (!b) return; b.innerHTML = RE.items.length ? RE.items.map(reRow).join('') : '<p class="ren c">No exercises yet. Add a few to begin.</p>'; reDirty() }
+function reDirty() { const s = document.querySelector('#xre .fs'); if (s) s.disabled = !RE.items.length || (RE.c.mode !== 'new' && reSig() === RE.sig) }
+function reClose() { const e = $id('xre'); pkClose(); RE = null; if (e) { e.classList.remove('on'); setTimeout(() => { if (!RE) e.remove() }, 260) } }
+function reBack() { if (!RE) return; if (RE.items.length + (RE.c.mode === 'new' ? 0 : 1) && reSig() !== RE.sig) { sheet(`<h3>Leave without saving?</h3><p class="small mut">Your changes will be lost.</p><button class="btn" style="margin-top:14px" data-re="keep">Keep editing</button><button class="btn ghost" style="margin-top:8px" data-re="drop">Discard changes</button>`); return } reClose() }
+function rePick(swap) { pkOpen({ multi: !swap, have: RE.items.map(x => x.rx.n), done: names => { if (!RE) return; if (swap) { const i = RE.items.findIndex(x => x.id === swap); if (i >= 0 && names[0]) { const rx = reNew(names[0]); rx.sets = RE.items[i].rx.sets; RE.items[i] = { id: ++reId, rx, min: 1 }; RE.open = 0 } } else { names.forEach(n => { const rx = reNew(n); if (RE.c.mode !== 'day' && rx.sets < 1) rx.sets = 3; RE.items.push({ id: ++reId, rx, min: 1 }) }); RE.open = 0 } rePaint(); if (!swap) { const b = $id('reb'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }) } } }) }
+function reSave() { const c = RE.c, items = RE.items, nmv = $id('rena') ? $id('rena').value.trim() : ''; let ren = null;
+  for (const n in RE.looks) { const l = RE.looks[n]; setLook(n, 'load', l); items.forEach(x => { if (x.rx.n === n) x.rx.t = LOADS_T[l] || 'mc' }) }
+  items.forEach(x => { if (x.o && x.o !== x.rx.n && !(x.sw)) { ren = ren || { from: x.o, to: x.rx.n }; S.cfg.look = S.cfg.look || {}; if (S.cfg.look[x.o] && !S.cfg.look[x.rx.n]) S.cfg.look[x.rx.n] = S.cfg.look[x.o] } });
+  if (c.mode === 'day') { const d = own(c.k), act = (d.ex[V.xf] || {}).n; d.ex = items.map(x => { let e = x.e ? d.ex.find(y => y === x.e || (y.n === x.o)) || x.e : null; if (!e) e = mk(x.rx, c.k); e.n = x.rx.n; e.g = x.rx.g; e.t = x.rx.t || e.t; const w = Math.max(1, x.rx.sets | 0);
+     while (e.sets.length < w) { const l = e.sets[e.sets.length - 1]; e.sets.push(l && l.v ? { w: l.w, r: '', d: 0, v: l.v } : { w: l ? l.w : '', r: '', d: 0 }) } while (e.sets.length > w && !(num(e.sets[e.sets.length - 1].r) > 0)) e.sets.pop(); return e });
+    V.act = {}; const at = d.ex.findIndex(e => e.n === act && e.sets.some(s => !s.d)), nx = d.ex.findIndex(e => e.sets.some(s => !s.d)); V.xf = at >= 0 ? at : nx >= 0 ? nx : d.ex.length; V.xfk = c.k; touch(c.k); touchCfg(); toast('Today\'s workout updated') }
+  else { let r; if (c.mode === 'new') { r = { id: c.id, name: nmv || 'New routine', ex: [] }; S.cfg.routines.push(r) } else { r = S.cfg.routines[c.ri]; if (nmv) r.name = nmv }
+    const t = today(), cur = (day(V.date).ex || [])[V.xf], curN = cur && (ren && cur.n === ren.from ? ren.to : cur.n);
+    if (ren) for (const k in S.days) { const d = S.days[k]; if (k >= t && d.rt === r.id) (d.ex || []).forEach(e => { if (e.n === ren.from) e.n = ren.to }) }
+    r.ex = items.map(x => x.rx); touchCfg(); try { syncRoutineDays(r.id) } catch (e) {} if (curN) { const i = (day(V.date).ex || []).findIndex(e => e.n === curN); V.xf = i < 0 ? null : i } pushWidget(); toast('Routine saved') }
+  const hist = ren && Object.keys(S.days).some(k => k < today() && (S.days[k].ex || []).some(e => e.n === ren.from && e.sets.some(s => num(s.r) > 0)));
+  reClose(); render(); if (hist) setTimeout(() => { V.__ren = ren; sheet(`<h3>${esc(trS('Renamed to'))} ${esc(ren.to)}</h3><p style="color:var(--dim);margin:6px 0 14px">${esc(trS('Is it the same exercise? Your past sets can move to the new name so your bests and next targets carry on.'))}</p><button class="btn" data-a="xrenall">${esc(trS('Same exercise, keep my history'))}</button><button class="btn ghost" style="margin-top:8px" data-a="xrennew">${esc(trS('Different exercise, start fresh'))}</button>`) }, 300) }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-re]'); if (!b || b.tagName === 'INPUT') return; ev.stopImmediatePropagation(); ev.preventDefault(); if (!RE) return; const a = b.dataset.re, row = b.closest('.rer'), x = row && RE.items.find(y => y.id === +row.dataset.id); tickH();
+  if (a === 'cancel') return reBack(); if (a === 'keep') return sclose(); if (a === 'drop') { sclose(); return reClose() } if (a === 'save') return reSave(); if (a === 'add') return rePick();
+  if (!x) return;
+  if (a === 'open') { RE.open = RE.open === x.id ? 0 : x.id; rePaint(); const o = document.querySelector('#xre .rer.op'); o && o.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); return }
+  if (a === 'st') { const k = b.dataset.k, d = +b.dataset.d, lo = k === 'sets' ? x.min : 1, hi = k === 'sets' ? 12 : 60; x.rx[k] = Math.max(lo, Math.min(hi, num(x.rx[k]) + d)); if (k === 'min' && x.rx.min > x.rx.max) x.rx.max = x.rx.min; if (k === 'max' && x.rx.max < x.rx.min) x.rx.min = x.rx.max; if (k === 'sets' && d < 0 && x.min > 1 && num(x.rx.sets) === x.min) toast('Logged sets stay'); return rePaint() }
+  if (a === 'load') { RE.looks[x.rx.n] = b.dataset.v; return rePaint() } if (a === 'grp') { x.rx.g = b.dataset.v; return rePaint() }
+  if (a === 'swap') return rePick(x.id);
+  if (a === 'del') reDel(x) }, true);
+function reDel(x) { const i = RE.items.indexOf(x), row = document.querySelector(`#xre .rer[data-id="${x.id}"]`); if (i < 0) return; const me = RE; RE.items.splice(i, 1); if (RE.open === x.id) RE.open = 0; if (row) { row.style.height = row.offsetHeight + 'px'; row.classList.add('gone'); requestAnimationFrame(() => row.style.height = '0px') } setTimeout(() => RE === me && rePaint(), RM ? 0 : 200); undoBar(trS('Removed') + ' ' + trS(x.rx.n), () => { if (RE !== me) return; RE.items.splice(Math.min(i, RE.items.length), 0, x); rePaint() }) }
+document.addEventListener('input', ev => { if (!RE) return; if (ev.target.id === 'rena') { RE.name = ev.target.value.trim(); reDirty() } });
+document.addEventListener('change', ev => { if (!RE || ev.target.dataset.re !== 'nm') return; const row = ev.target.closest('.rer'), x = RE.items.find(y => y.id === +row.dataset.id), v = ev.target.value.trim(); if (x && v && !RE.items.some(y => y !== x && y.rx.n === v)) { x.rx.n = v; rePaint() } else if (x) { ev.target.value = x.rx.n } });
+/* drag by the handle, or slide a row left to remove it */
+{let G = null; const rows = () => [...document.querySelectorAll('#xre .rer')];
+ document.addEventListener('pointerdown', ev => { if (!RE || !ev.target.closest) return; const row = ev.target.closest('#xre .rer'); if (!row) return; const grip = ev.target.closest('.grip');
+  if (grip) { ev.preventDefault(); if (RE.open) { const id = +row.dataset.id; RE.open = 0; rePaint(); G = { drag: 1, row: rows().find(r => +r.dataset.id === id) } } else G = { drag: 1, row }; G.rs = rows(); G.i = G.to = G.rs.indexOf(G.row); G.h = G.row.offsetHeight + 8; G.y = ev.clientY; G.row.classList.add('lift'); tickH(); try { $id('reb').setPointerCapture(ev.pointerId) } catch (e) {} }
+  else if (ev.target.closest('.reh') && ev.pointerType !== 'mouse') G = { row, x: ev.clientX, y: ev.clientY, sw: 0 } }, true);
+ document.addEventListener('pointermove', ev => { if (!G) return; if (G.drag) { ev.preventDefault(); const dy = ev.clientY - G.y; G.row.style.transform = `translateY(${dy}px) scale(1.02)`; const to = Math.max(0, Math.min(G.rs.length - 1, G.i + Math.round(dy / G.h))); if (to !== G.to) { G.to = to; tickH(); G.rs.forEach((r, n) => { if (r === G.row) return; r.style.transform = G.i < to && n > G.i && n <= to ? `translateY(${-G.h}px)` : G.i > to && n < G.i && n >= to ? `translateY(${G.h}px)` : '' }) } const b = $id('reb'), q = b.getBoundingClientRect(); if (ev.clientY > q.bottom - 60) b.scrollTop += 6; else if (ev.clientY < q.top + 60) b.scrollTop -= 6; return }
+  const dx = ev.clientX - G.x, dy = ev.clientY - G.y; if (!G.sw) { if (Math.abs(dy) > 10) { G = null; return } if (dx < -12) G.sw = 1; else return } G.dx = Math.min(0, dx); G.row.style.transform = `translateX(${G.dx}px)`; G.row.classList.toggle('kill', G.dx < -90) }, { capture: true, passive: false });
+ const end = ev => { const g = G; G = null; if (!g || !g.row) return; if (g.drag) { if (g.to !== g.i && RE) { const [x] = RE.items.splice(g.i, 1); RE.items.splice(g.to, 0, x) } g.row.classList.remove('lift'); rePaint(); return } if (!g.sw) return; g.row.style.transform = ''; g.row.classList.remove('kill'); if (ev.type === 'pointerup' && g.dx < -90 && RE) { const x = RE.items.find(y => y.id === +g.row.dataset.id); x && reDel(x) } const eat = e => { e.stopImmediatePropagation(); e.preventDefault() }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60) };
+ document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true) }
+
+/* the picker: search, one tap per muscle, tick as many as you want */
+function pkOpen(o) { PK = { o, q: '', g: '', sel: [] }; let el = $id('xpk'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="xpk" class="xful"></div>'); el = $id('xpk') }
+  el.innerHTML = `<div class="fh"><button class="fc" data-pk="x">Cancel</button><b>${o.multi ? 'Add exercises' : 'Replace with'}</b><span class="fs0"></span></div><div class="pks"><input class="t" id="pkq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search exercises or muscles"><div class="pkc" id="pkc"></div></div><div class="fb" id="pkl"></div><div class="pkf" id="pkf"></div>`; requestAnimationFrame(() => el.classList.add('on')); pkChips(); pkPaint() }
+function pkClose() { const e = $id('xpk'); PK = null; if (e) { e.classList.remove('on'); setTimeout(() => { if (!PK) e.remove() }, 260) } }
+const pkChips = () => { $id('pkc').innerHTML = `<button class="${PK.g ? '' : 'on'}" data-pk="g" data-v="">For you</button>` + GROUPS.map(g => `<button class="${PK.g === g ? 'on' : ''}" data-pk="g" data-v="${g}">${g}</button>`).join('') };
+function pkItems() { const cust = [...new Set(allRx().map(x => x.n))].filter(n => !libOf(n)), all = [...LIBRARY, ...cust.map(n => rxOf(n))], q = PK.q.trim().toLowerCase(); if (q) { const w = q.split(/\s+/), hit = x => { const s = (x.n + ' ' + trS(x.n) + ' ' + x.g + ' ' + trS(x.g)).toLowerCase(); return w.every(y => s.includes(y)) }; return all.filter(hit).sort((a, b) => b.n.toLowerCase().startsWith(q) - a.n.toLowerCase().startsWith(q)) } if (PK.g) return all.filter(x => x.g === PK.g);
+  const cnt = {}; for (const k in S.days) (S.days[k].ex || []).forEach(e => { if (e.sets.some(s => num(s.r) > 0)) cnt[e.n] = (cnt[e.n] || 0) + 1 }); const pf = PF_(), home = pf.mode === 'home' || pf.mode === 'move', seat = pf.mode === 'seated';
+  const sc = x => { const l = lookOf(x.n).load; return (cnt[x.n] || 0) * 3 + (seat ? (/^Seated/.test(x.n) ? 6 : -9) : home ? (l === 'bw' ? 3 : l === 'db' && (pf.equip || []).includes('db') ? 3 : -6) : /^(Seated .*band|Chair|Wall)/.test(x.n) ? -3 : 1) }; return all.map(x => [x, sc(x)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 40).map(x => x[0]) }
+function pkPaint() { const l = $id('pkl'); if (!l) return; const it = pkItems(), q = PK.q.trim(); l.innerHTML = it.map(x => { const on = PK.sel.includes(x.n), has = PK.o.have.includes(x.n); return `<button class="pkr${on ? ' on' : ''}" data-pk="t" data-n="${esc(x.n)}" style="--gc:${GC[x.g] || '#8fb3ff'}" ${has ? 'disabled' : ''}><span class="wkf">${figSvg(lookOf(x.n).pose, GC[x.g] || '#8fb3ff', true)}</span><div><b>${esc(x.n)}</b><span><em>${esc(x.g)}</em> · <em>${LOADS[lookOf(x.n).load]}</em></span></div>${has ? '<i class="had">Added already</i>' : `<i class="bx">${WKCK}</i>`}</button>` }).join('') + (q && !it.some(x => x.n.toLowerCase() === q.toLowerCase()) ? `<button class="wkadd" data-pk="new">${WKPLUS}<span>Create “${esc(q)}”</span></button>` : it.length ? '' : '<p class="ren c">No match.</p>'); pkFoot() }
+function pkFoot() { const n = PK.sel.length, f = $id('pkf'); f.innerHTML = n ? `<button class="btn" data-pk="ok">${PK.o.multi ? (n === 1 ? 'Add 1 exercise' : `Add ${n} exercises`) : 'Replace'}</button>` : ''; f.classList.toggle('on', n > 0) }
+function pkNew(n, g, l) { PK.nw = { n, g: g || 'Chest', l: l || inferLoad(n, 'mc') }; const w = PK.nw; sheet(`<h3>New exercise</h3><input class="t" id="pkn" maxlength="40" value="${esc(w.n)}"><span class="rel">Muscle</span><div class="rch">${GROUPS.map(x => `<button class="${x === w.g ? 'on' : ''}" data-pk="ng" data-v="${x}">${x}</button>`).join('')}</div><span class="rel">Equipment</span><div class="rch">${[['bar', 'Barbell'], ['db', 'Dumbbells'], ['stack', 'Weight stack'], ['plate2', 'Plate machine'], ['smith', 'Smith machine'], ['bw', 'Bodyweight']].map(([x, t]) => `<button class="${x === w.l ? 'on' : ''}" data-pk="nl" data-v="${x}">${t}</button>`).join('')}</div><button class="btn" style="margin-top:16px" data-pk="nok">Add exercise</button>`) }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-pk]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); if (!PK) return; const a = b.dataset.pk, v = b.dataset.v, nm = () => (($id('pkn') || {}).value || '').trim(); tickH();
+  if (a === 'x') return pkClose(); if (a === 'g') { PK.g = v; PK.q = ''; $id('pkq').value = ''; pkChips(); pkPaint(); $id('pkl').scrollTop = 0; b.isConnected || [...document.querySelectorAll('#pkc .on')].forEach(x => x.scrollIntoView({ inline: 'center', block: 'nearest' })); return }
+  if (a === 't') { const n = b.dataset.n, i = PK.sel.indexOf(n); if (!PK.o.multi) PK.sel = i < 0 ? [n] : []; else i < 0 ? PK.sel.push(n) : PK.sel.splice(i, 1); document.querySelectorAll('#pkl .pkr').forEach(r => r.classList.toggle('on', PK.sel.includes(r.dataset.n))); return pkFoot() }
+  if (a === 'ok') { const s = PK.sel, d = PK.o.done; pkClose(); return d(s) }
+  if (a === 'new') return pkNew(PK.q.trim()); if (a === 'ng') return pkNew(nm() || PK.nw.n, v, PK.nw.l); if (a === 'nl') return pkNew(nm() || PK.nw.n, PK.nw.g, v);
+  if (a === 'nok') { const n = nm(), w = PK.nw; if (!n) { toast('Give it a name'); return } if (!libOf(n) && !allRx().some(x => x.n === n)) { S.cfg.myEx = (S.cfg.myEx || []).filter(x => x.n !== n); S.cfg.myEx.push({ n, g: w.g, t: LOADS_T[w.l] || 'mc', sets: 3, min: 8, max: 12, step: 2.5, start: [] }); setLook(n, 'load', w.l); touchCfg() } sclose(); if (!PK.sel.includes(n)) PK.sel = PK.o.multi ? [...PK.sel, n] : [n]; PK.q = ''; $id('pkq').value = ''; pkPaint() } }, true);
+document.addEventListener('input', ev => { if (PK && ev.target.id === 'pkq') { PK.q = ev.target.value; pkPaint() } });
+
+/* every way in leads to the same editor */
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (!['addpick', 'rxopen', 'rxadd', 'rname', 'rnew', 'rtedit'].includes(a) || (V.noClick && Date.now() - V.noClick < 450)) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  if (a === 'addpick') { sclose(); const k = V.date; pkOpen({ multi: true, have: (day(k).ex || []).map(e => e.n), done: names => { const d = own(k); if (!d.rt) d.rt = suggest(k); const at = d.ex.length; names.forEach(n => d.ex.push(mk(reNew(n), k))); touch(k); if ($id('wk') && names.length) { V.xf = at; V.xfk = k } render(); if ($id('wk')) wkShow(true) } }); return }
+  if (a === 'rnew') return reOpen({ mode: 'new' }); if (a === 'rtedit') { const ri = S.cfg.routines.findIndex(r => r.id === b.dataset.v); return reOpen({ mode: 'rt', ri }) }
+  reOpen({ mode: 'rt', ri: +b.dataset.r, open: a === 'rxopen' ? +b.dataset.i : null, add: a === 'rxadd' }) }, true);
+{const _bk = window.onBackKey; window.onBackKey = function () { try { if ($id('sheet').classList.contains('on')) { sclose(); return true } if (PK) { pkClose(); return true } if (RE) { reBack(); return true } if ($id('xwin')) { winClose(); return true } if ($id('xpw')) { pwClose(); return true } } catch (e) {} return _bk.apply(this, arguments) } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.xful{position:fixed;inset:0;z-index:38;display:flex;flex-direction:column;background:#000;transform:translateY(24px);opacity:0;transition:transform .26s var(--ease),opacity .2s;padding-top:env(safe-area-inset-top)}.xful.on{transform:none;opacity:1}#xpk{z-index:39}
+body:has(.xful) #toast{z-index:61;bottom:calc(96px + env(safe-area-inset-bottom))}body:has(.xful) #xundo{bottom:calc(16px + env(safe-area-inset-bottom))}
+.xful .fh{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;padding:10px 12px;flex:none}.fh>b{text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fh button{height:44px;border:0;border-radius:14px;font:inherit;font-size:15px;font-weight:700}.fh .fc{background:none;color:#c9c9d0;justify-self:start;padding:0 8px}.fh .fs{justify-self:end;padding:0 18px;color:#0b0b12;background:linear-gradient(100deg,#8fb3ff,#b79cff)}.fh .fs:disabled{background:rgba(255,255,255,.08);color:#77777f}
+.xful .fb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px calc(90px + env(safe-area-inset-bottom));scrollbar-width:none}
+.xful .t{width:100%;box-sizing:border-box}.rel{display:block;font-size:12.5px;font-weight:600;color:#9a9aa2;margin:12px 4px 6px}.ren{font-size:13.5px;line-height:1.45;color:#a3a3a8;margin:2px 4px 10px}.ren.c{text-align:center;padding:26px 10px}#rel{margin-top:14px}
+.rer{margin:0 0 8px;border-radius:18px;background:var(--gl),#0b0b0f;box-shadow:var(--gsh);overflow:hidden;transition:transform .22s var(--ease)}.rer.lift{transition:none;position:relative;z-index:5;background:#1b1c23;box-shadow:0 20px 40px -10px #000,inset 0 0 0 1px color-mix(in srgb,var(--gc) 50%,transparent)}.rer.kill{background:#4a1d22}.rer.gone{opacity:0;margin:0;transition:height .2s,opacity .15s,margin .2s}
+.reh{display:flex;align-items:center;touch-action:pan-y}.reh .grip{width:42px;height:60px;display:grid;place-items:center;flex:none;color:#6e6e77;touch-action:none;cursor:grab}.reh .grip svg{width:20px;height:20px}
+.rem{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 12px 6px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}.rem .wkf{width:54px;height:40px;flex:none}.wkf svg{display:block}.rem .wkf svg,.pkr .wkf svg{width:54px;height:40px}.rem div{flex:1;min-width:0}.rem b{display:block;font-size:15.5px;font-weight:650;line-height:1.25}.rem div span{font-size:13px;color:#9a9aa2}.rem em,.pkr em{font-style:normal;white-space:pre-wrap}.rem i{width:20px;height:20px;color:#6e6e77;transition:transform .2s}.rem i svg{width:20px;height:20px}.rer.op .rem i{transform:rotate(180deg)}
+.reo{padding:2px 14px 14px}.rst{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-top:1px solid rgba(255,255,255,.06);font-size:15px}.rst div{display:flex;align-items:center;gap:4px}.rst b{min-width:42px;text-align:center;font-family:var(--num);font-size:23px}.rst button{width:46px;height:42px;border:0;border-radius:13px;background:rgba(255,255,255,.08);color:var(--ink);font-size:21px}.rst button:active{background:rgba(255,255,255,.16)}
+.rch{display:flex;flex-wrap:wrap;gap:7px}.rch button,.pkc button{height:40px;padding:0 14px;border:0;border-radius:13px;font:inherit;font-size:13.5px;font-weight:650;color:#d8d8de;background:rgba(255,255,255,.07);white-space:nowrap;flex:none}.rch .on,.pkc .on{background:#e9ecf7;color:#0b0b12}
+.rea{display:flex;gap:8px;margin-top:14px}.rea button{flex:1;height:46px;border:0;border-radius:14px;font:inherit;font-size:14.5px;font-weight:700;background:rgba(255,255,255,.08);color:var(--ink)}.rea .bad{color:#ff8d8d;background:rgba(255,107,107,.12)}.rea button:disabled{opacity:.35}
+.pks{flex:none;padding:0 14px 8px}.pkc{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:10px -14px 0;padding:0 14px}.pkc::-webkit-scrollbar{display:none}
+.pkr{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:6px 4px;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:none;color:var(--ink);font:inherit;text-align:left}.pkr .wkf{width:54px;height:40px;flex:none}.pkr div{flex:1;min-width:0}.pkr b{display:block;font-size:15.5px;font-weight:650;line-height:1.25}.pkr div span{font-size:13px;color:#9a9aa2}.pkr .bx{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);color:transparent}.pkr .bx svg{width:15px;height:15px}.pkr.on .bx{background:#8fb3ff;color:#0b0b12;box-shadow:none}.pkr:disabled{opacity:.45}.pkr .had{font-style:normal;font-size:12px;color:#9a9aa2}
+.pkf{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateY(90px);transition:transform .25s var(--ease)}.pkf.on{transform:none}.pkf .btn{width:100%;height:56px;box-shadow:0 14px 30px -6px #000}
+</style>`);
+
+/* 36. One weekly schedule drives everything: the week strip, rest days, reminders and the streak.
+       A planned rest day is part of the plan, so it looks like one, and a missed day is an offer, never a telling-off. */
+const wkdOf = k => (new Date(k + 'T12:00').getDay() + 6) % 7;
+const wkDays = () => { const w = PF_().wd; return Array.isArray(w) && w.length ? w : null };
+const wkMon = k => addDays(k, -wkdOf(k));
+const WDDEF = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+const wdName = (i, long) => LD(parse(addDays('2024-01-01', i)), { weekday: long ? 'long' : 'short' });
+const didTrain = k => { const d = S.days[k]; return !!d && (setsDone(d) > 0 || cmin(d) > 0) };
+function weekInfo(k) { const m = wkMon(k), t = today(), w = wkDays(), goal = w ? w.length : +(CU().goal && CU().goal.days) || 0, days = [...Array(7)].map((_, i) => { const x = addDays(m, i); return { k: x, i, did: didTrain(x), plan: !!(w && w.includes(i)), today: x === t, past: x < t } });
+  const done = days.filter(x => x.did).length; return { days, done, goal, miss: w ? days.filter(x => x.plan && x.past && !x.did) : [], due: w ? days.filter(x => x.plan && (x.past)).length : 0 } }
+window.wkRest = k => { try { const w = wkDays(); return k === today() && !!w && !w.includes(wkdOf(k)) && V.xTrain !== k } catch (e) { return false } };
+const wkLine = W => !W.goal ? `<b>${W.done}</b> <span>workouts this week</span>` : W.done >= W.goal ? '<b class="g">Week complete</b>' : `<b>${W.done} of ${W.goal}</b> <span>this week</span>`;
+function weekStrip(k) { const W = weekInfo(k); return `<div class="hwk"><div class="hh"><div>${wkLine(W)}</div><button data-a="wdset">${wkDays() ? 'Training days' : 'Set training days'}</button></div><div class="wdr">${W.days.map(x => `<button class="${x.did ? 'wdn' : x.plan ? (x.past ? 'wms' : 'wpl') : ''}${x.today ? ' wtd' : ''}" data-a="xopen" data-v="${x.k}" aria-label="${esc(LD(parse(x.k), { weekday: 'long' }))}"><i>${x.did ? WKCK : ''}</i><span>${esc(wdName(x.i))}</span></button>`).join('')}</div></div>` }
+function nextPlanned(k) { const w = wkDays(); if (!w) return null; for (let i = 1; i <= 7; i++) { const x = addDays(k, i); if (w.includes(wkdOf(x))) return x } return null }
+function restCard(k) { const W = weekInfo(k), id = suggest(k), r = S.cfg.routines.find(x => x.id === id), nx = nextPlanned(k), behind = W.miss.length && W.done < W.due, nm = r ? r.name[0].toUpperCase() + r.name.slice(1) : '';
+  return `<div class="xbrief xcol" id="xrest">${weekStrip(k)}<div class="xsc"><div class="xrd"><div class="xmn">${I('moon2')}</div><h2>Rest day</h2><p>${behind ? 'You can still make up a missed workout today, or carry on with the plan.' : 'Muscles grow between workouts. Your streak is safe today.'}</p></div>
+  ${r ? `<button class="xrn" data-a="rtedit" data-v="${esc(id)}"><span class="ic">${I('dumb')}</span><div><small>${nx === addDays(k, 1) ? 'Tomorrow' : `Next workout · ${esc(nx ? LD(parse(nx), { weekday: 'long' }) : '')}`}</small><b>${esc(nm)}</b></div><em>›</em></button>` : ''}
+  <button class="xrn" data-a="actopen"><span class="ic" style="color:#3fe6c8;background:rgba(63,230,200,.13)">${I('walk')}</span><div><b>Log an activity</b><small>A walk, a game or some yoga still counts</small></div><em>›</em></button></div>
+  <div class="xbb"><button class="${behind ? 'xgo' : 'xgo q'}" data-a="trainany">${XPLAY}<span>${behind ? 'Catch up today' : 'Train anyway'}</span></button></div></div>` }
+{const _xb = xBrief; xBrief = function (k, d) { let h = _xb(k, d); h = h.replace(/(<div class="xbrief xcol"[^>]*>)/, (m, a) => a + weekStrip(k)); return h.replace('<div class="xbh">', `<div class="xbh"><button class="wke xbe" data-a="rtedit" data-v="${esc(d.rt)}" aria-label="Edit routine">${WKPEN}</button>`) };
+ const _sw = secWork; secWork = function (k, d) { d = day(k); if (wkRest(k) && !d.rt && !d.start && !setsDone(d) && !(d.cardio || []).length && !V.rtOpen) return restCard(k); return _sw(k, d) } }
+function daysSheet() { const cur = V.wdE; sheet(`<h3>Your training days</h3><p class="small mut" style="margin:4px 0 14px">Pick the days you can really make. The rest are planned rest and keep your streak.</p><div class="wds">${[...Array(7)].map((_, i) => `<button class="${cur.includes(i) ? 'on' : ''}" data-a="wdt" data-v="${i}">${esc(wdName(i, true))}<i>${WKCK}</i></button>`).join('')}</div><button class="btn" style="margin-top:14px" data-a="wdsave" ${cur.length ? '' : 'disabled'}>${cur.length === 1 ? 'Save 1 day a week' : `Save ${cur.length} days a week`}</button>${wkDays() ? '<button class="btn ghost" style="margin-top:8px" data-a="wdnone">No fixed days</button>' : ''}`) }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (!['wdset', 'wdt', 'wdsave', 'wdnone', 'trainany'].includes(a)) return; ev.stopImmediatePropagation(); ev.preventDefault(); tickH();
+  if (a === 'wdset') { V.wdE = (wkDays() || WDDEF[+(CU().goal && CU().goal.days) || 3] || [0, 2, 4]).slice(); return daysSheet() }
+  if (a === 'wdt') { const v = +b.dataset.v, i = V.wdE.indexOf(v); i < 0 ? V.wdE.push(v) : V.wdE.splice(i, 1); const p = $('#pane'), y = p && p.scrollTop; daysSheet(); if (p) p.scrollTop = y; return }
+  if (a === 'wdsave' || a === 'wdnone') { setDays(a === 'wdnone' ? null : V.wdE); sclose(); render(); toast(a === 'wdnone' ? 'No fixed days' : 'Training days saved'); return }
+  if (a === 'trainany') { const k = V.date; V.xTrain = k; startRoutine(k, suggest(k)); render() } }, true);
+function setDays(w) { const p = PF_(), t = today(); if (w) { p.wd = w.slice().sort((a, b) => a - b); const cu = CU(); cu.goal = cu.goal || {}; cu.goal.days = w.length; p.days = w.length } else delete p.wd; V.xTrain = null; const d = S.days[t]; if (w && d && isLift(d.rt) && !d.start && !setsDone(d) && wkRest(t)) { const o = own(t); o.rt = ''; o.ex = []; touch(t) } saveCu(); try { schedule() } catch (e) {} }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.hwk{margin:0 0 10px;padding:12px 14px 10px;border-radius:20px;background:var(--gl),#08080a;box-shadow:var(--gsh)}.hwk .hh{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--mut2);min-height:30px}.hwk .hh b{color:var(--ink);font-size:15.5px}.hwk .hh b.g{color:#4fdc7f}.hwk .hh button{border:0;background:none;color:#a9c2ff;font:inherit;font-size:13.5px;font-weight:650;min-height:40px;margin:-8px -6px -8px 0;padding:0 6px}
+.wdr{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px}.wdr button,.wdr>span{border:0;background:none;padding:2px 0;font:inherit;color:#8e8e96;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:44px}.wdr i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.09);display:grid;place-items:center}.wdr .wpl i{box-shadow:inset 0 0 0 2px #8fb3ff}.wdr .wms i{box-shadow:inset 0 0 0 2px rgba(143,179,255,.32)}.wdr .wdn i{background:#4fdc7f;color:#04130a;box-shadow:none}.wdr i svg{width:14px;height:14px}.wdr .wtd{color:#fff;font-weight:700}
+.xbh{position:relative}.xbe{position:absolute!important;right:12px;top:12px;background:rgba(255,255,255,.08)!important}
+.xrd{text-align:center;padding:26px 20px 22px}.xrd .xmn{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;color:#c9b8ff;background:radial-gradient(circle at 35% 30%,rgba(183,156,255,.3),rgba(143,179,255,.08));box-shadow:0 0 50px -8px rgba(183,156,255,.5)}.xrd .xmn svg{width:32px;height:32px}.xrd h2{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}.xrd p{margin:0 auto;max-width:290px;font-size:15px;line-height:1.45;color:#a9a9b2}
+.xrn{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;margin:0 0 8px;padding:10px 14px;border:0;border-radius:18px;text-align:left;font:inherit;color:var(--ink);background:var(--gl),#08080a;box-shadow:var(--gsh)}.xrn .ic{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;color:#8fb3ff;background:rgba(143,179,255,.13)}.xrn .ic svg{width:21px;height:21px}.xrn div{flex:1;min-width:0}.xrn b{display:block;font-size:15.5px}.xrn small{display:block;font-size:12.5px;color:#9a9aa2}.xrn em{font-style:normal;font-size:20px;color:#77777f}
+.xgo.q{background:rgba(255,255,255,.09)!important;color:var(--ink)!important;box-shadow:none!important}
+.wds{display:flex;flex-direction:column;gap:6px}.wds button{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 14px 0 16px;border:0;border-radius:14px;font:inherit;font-size:15.5px;font-weight:600;color:#c9c9d0;background:rgba(255,255,255,.06)}.wds i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}.wds i svg{width:13px;height:13px}.wds .on{color:#fff;background:rgba(143,179,255,.17)}.wds .on i{background:#8fb3ff;color:#0b0b12;box-shadow:none}
+</style>`);
+
+/* 37. Finishing is the best moment in the app, so it gets its own screen: what you did, what you beat, how the week looks, what comes next.
+       Pro is mentioned here only after a real win, with the person's own next target, at most once in five days, and never to members. */
+function winData(k) { const d = day(k), ex = d.ex.map(e => ({ e, L: e.sets.filter(s => num(s.r) > 0) })).filter(x => x.L.length), bests = [];
+  let fresh = 0; ex.forEach(({ e, L }) => { const b = bestBefore(e.n, k), top = L.reduce((a, s) => e1rm(num(s.w), num(s.r)) > e1rm(num(a.w), num(a.r)) ? s : a), v = e1rm(num(top.w), num(top.r)); if (!b) fresh++; else if (v > b + .05) bests.push({ n: e.n, t: `${kg(num(top.w))} kg × ${top.r}`, up: r1(v - b) }) });
+  const lk = Object.keys(S.days).filter(x => x < k && S.days[x].rt === d.rt && setsDone(S.days[x])).sort().pop(), n = Object.keys(S.days).filter(x => x <= k && setsDone(S.days[x])).length;
+  return { d, ex, bests, fresh, last: lk ? volOf(S.days[lk]) : 0, vol: volOf(d), n } }
+function winNext(k, list) { return list.map(({ e }) => { const rx = rxOf(e.n), p = plan(rx, addDays(k, 1)), L = e.sets.filter(s => num(s.r) > 0), w = num(p.w[0]), up = w > num(L[0].w) + .01; return { n: e.n, w, r: up ? rx.min : Math.min(rx.max, num(L[0].r) + 1), up } }) }
+/* what changed today compared with the routine, in plain words */
+function winDiff(k) { const d = day(k), r = S.cfg.routines.find(x => x.id === d.rt); if (!r) return null; const A = r.ex.map(x => x.n), B = d.ex.filter(e => !e.pr && e.n !== 'Bench PR test'), bn = B.map(e => e.n), out = []; if (B.length !== d.ex.length) return null;
+  bn.filter(n => !A.includes(n)).forEach(n => out.push([n, 'added'])); A.filter(n => !bn.includes(n)).forEach(n => out.push([n, 'removed'])); B.forEach(e => { const x = r.ex.find(y => y.n === e.n); if (x && e.sets.length !== num(x.sets)) out.push([e.n, e.sets.length + ' sets']) });
+  if (!out.length && A.join('|') !== bn.join('|')) out.push(['', 'New order']); return out.length ? { r, out } : null }
+function winProOK(W) { const p = PF_(); return !isPrem() && !(CU().plan && CU().plan.until > Date.now()) && (W.bests.length > 0 || W.n >= 3) && Date.now() - (p.winAsk || 0) > 5 * 864e5 }
+function winShow(k, live) { const d = day(k); if (!setsDone(d)) return; const p = PF_(); let gift = false;
+  if (live && p.trialDue && !CU().plan) { delete p.trialDue; CU().plan = { tier: 'trial', until: Date.now() + 3 * 864e5, at: Date.now() }; saveCu(); applyTier(); gift = true }
+  const W = winData(k), wi = weekInfo(k), r = S.cfg.routines.find(x => x.id === d.rt), st = streak(), df = live || k === today() ? winDiff(k) : null, dv = W.vol - W.last, nx = winNext(k, W.ex), prem = isPrem(), ask = live && winProOK(W); if (ask) { p.winAsk = Date.now(); saveCu() }
+  const head = W.n === 1 ? 'First workout done' : W.bests.length ? (W.bests.length === 1 ? 'New personal best' : `${W.bests.length} personal bests`) : 'Workout done', nr = x => `<div class="nxr"><span>${esc(x.n)}</span><b>${x.w ? `${kg(x.w)} kg × ${x.r}` : `× ${x.r}`}</b>${x.up ? '<i>↑</i>' : ''}</div>`;
+  let el = $id('xwin'); if (el) el.remove(); document.body.insertAdjacentHTML('beforeend', '<div id="xwin" class="xful"></div>'); el = $id('xwin');
+  el.innerHTML = `<div class="fb"><div class="xw-h${W.bests.length ? ' gold' : ''}">${W.bests.length ? `<div class="coin gold">${Array.from({ length: 11 }, (_, z) => `<div class="ce" style="transform:translateZ(${z - 5}px)"></div>`).join('')}<div class="cf"><span style="font-size:23px">${esc(W.bests[0].t.replace(' kg', ''))}</span></div><div class="cb">${I('goal')}</div></div>` : `<div class="rg"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="a" cx="60" cy="60" r="52"/></svg>${WKCK}</div>`}<h1>${head}</h1><p>${r ? esc(r.name[0].toUpperCase() + r.name.slice(1)) : ''}</p></div>
+  <div class="xw-s">${d.start ? `<div><b>${Math.max(1, xMin(d) || 0)}</b><span>min</span></div>` : ''}<div><b>${setsDone(d)}</b><span>sets</span></div>${W.vol ? `<div><b>${big(W.vol)}</b><span>kg lifted</span></div>` : ''}</div>
+  ${W.last && W.vol ? `<div class="xw-c ${dv > 0 ? 'up' : ''}">${dv > 0 ? `<b>+${big(dv)} kg</b> <span>more than last time</span>` : `<span>Last time:</span> <b>${big(W.last)} kg</b>`}</div>` : ''}
+  ${W.bests.length ? `<div class="xw-b">${W.bests.slice(0, 4).map(b => `<div><i>${I('goal')}</i><span><b>${esc(b.n)}</b><small>${b.t}</small></span><em>+${b.up} kg</em></div>`).join('')}<p>Gain in estimated one-rep max</p></div>` : W.fresh === W.ex.length ? '<div class="xw-f">Your starting numbers are saved. Next time you will see them beside every set.</div>' : ''}
+  <div class="xw-w"><div class="hh"><div>${wkLine(wi)}</div>${st >= 2 ? `<span class="fl">${FLAME}<b>${st}</b> <span>day streak</span></span>` : ''}</div><div class="wdr">${wi.days.map(x => `<span class="${x.did ? 'wdn' : x.plan ? (x.past ? 'wms' : 'wpl') : ''}${x.today ? ' wtd' : ''}"><i>${x.did ? WKCK : ''}</i><span>${esc(wdName(x.i))}</span></span>`).join('')}</div></div>
+  ${df ? `<div class="xw-d"><b>Keep today's changes?</b><p>${df.out.slice(0, 4).map(([n, t]) => `<span>${n ? `<em>${esc(n)}</em>: ` : ''}<em>${esc(t)}</em></span>`).join('')}${df.out.length > 4 ? `<span>+${df.out.length - 4}</span>` : ''}</p><div><button data-a="winkeep">Update my routine</button><button class="g" data-a="winonly">Only today</button></div></div>` : ''}
+  ${gift ? `<div class="xw-p"><small>${I('bolt')}<span>Unlocked</span></small><b>3 days of Pro, on us</b><p>You trained, so you get to see what Pro does with it. No payment, and it ends by itself.</p></div>` : ''}
+  ${prem && nx.length ? `<div class="xw-n"><b>Next time</b>${nx.slice(0, 6).map(nr).join('')}</div>` : ''}
+  ${ask && nx.length ? `<div class="xw-p" id="xwp"><small>${I('bolt')}<span>Pro</span></small><b>Your next targets are ready</b>${nr(nx[0])}${nx.length > 1 ? `<p>Pro sets one for each of your ${nx.length} exercises, from what you lifted today.</p>` : '<p>Pro sets a target for every exercise, from what you lifted.</p>'}<div><button data-a="winpro">See Pro</button><button class="g" data-a="winno">Not now</button></div></div>` : ''}
+  </div><div class="xw-ft"><button class="g" data-a="winshare">${I('share')}<span>Share</span></button><button class="btn" data-a="winx">Done</button></div>`;
+  requestAnimationFrame(() => el.classList.add('on')); if (live) try { navigator.vibrate && navigator.vibrate([12, 60, 18]) } catch (e) {} winShow.k = k }
+function winClose() { const e = $id('xwin'); if (!e) return; e.classList.remove('on'); setTimeout(() => e.remove(), 260); render() }
+function restStop() { if (!(T.end > 0)) return; T.end = Date.now() - 5000; try { restSync() } catch (e) {} clearInterval(T.h); const t = $id('timer'); t && t.classList.remove('on'); const b = $id('xrbar'); b && b.classList.remove('on'); try { localStorage.removeItem('ll_rest') } catch (e) {} T.end = 0 }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a=send]'); if (!b) return; const k = V.date, d = day(k), left = d.ex ? setsAll(d) - setsDone(d) : 0;
+  if (left > 0 && !b.dataset.ok && setsDone(d)) { ev.stopImmediatePropagation(); ev.preventDefault(); sheet(`<h3>${left === 1 ? '1 set left' : `${left} sets left`}</h3><p class="small mut">What you logged is saved either way.</p><button class="btn" style="margin-top:14px" data-a="send" data-ok="1">Finish now</button><button class="btn ghost" style="margin-top:8px" data-a="sclose">Keep going</button>`); return }
+  if (b.closest('#pane')) sclose(); hideTip(); { const w = $id('wkpr'); w && w.remove() } restStop(); V.xf = (d.ex || []).length; V.xfk = k; if (setsDone(d)) setTimeout(() => winShow(k, true), 120) }, true);
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#xwin [data-a]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); const a = b.dataset.a, k = winShow.k; tickH();
+  if (a === 'winx') return winClose(); if (a === 'winno') { $id('xwp').remove(); return } if (a === 'winpro') return paywall('Your next targets are ready'); if (a === 'winonly') { b.closest('.xw-d').remove(); return }
+  if (a === 'winkeep') { const d = day(k), r = S.cfg.routines.find(x => x.id === d.rt); if (r) { r.ex = d.ex.map(e => { const x = r.ex.find(y => y.n === e.n) || reNew(e.n); return Object.assign(x, { sets: e.sets.length }) }); touchCfg(); try { syncRoutineDays(r.id) } catch (e) {} toast('Routine updated') } b.closest('.xw-d').remove(); return }
+  if (a === 'winshare') { const W = winData(k), r = S.cfg.routines.find(x => x.id === W.d.rt), best = W.bests[0]; shareImage(best ? { c: '#ffd166', k: trS('New personal best'), v: best.t.replace(' × ', '×').replace(' kg', ''), s: trS(best.n) } : { c: '#8fb3ff', k: trS('Workout done'), v: W.vol ? big(W.vol) + ' kg' : String(setsDone(W.d)), s: r ? r.name : '' }) } }, true);
+/* nothing covers a workout: tips and the help nudge wait, and the win screen speaks alone */
+const inSess = () => { try { const d = day(V.date); return !!(V.tab === 'day' && V.sec === 'work' && $id('wk')) || !!$id('xwin') || !!RE || !!PK } catch (e) { return false } };
+{const _mt = maybeTip; maybeTip = function () { if (inSess()) { const t = $('.xtip'); t && hideTip(); return } return _mt.apply(this, arguments) };
+ const _gn = goodNews; goodNews = function () { if (inSess()) return; return _gn.apply(this, arguments) };
+ const _r = render; render = function () { const x = _r.apply(this, arguments); if (inSess()) { clearTimeout(tipT); if ($('.xtip')) hideTip() } return x }; new MutationObserver(() => { if ($id('sheet').classList.contains('on') && $('.xtip')) hideTip() }).observe($id('sheet'), { attributes: true, attributeFilter: ['class'] }) }
+/* a best in the middle of a workout is a quick banner, never a pop-up between you and the next set; the coin waits on the win screen */
+{const _c = celebrate; celebrate = function (kick, title, big1, sub) { if (!$id('wk')) return _c.apply(this, arguments); let e = $id('wkpr'); if (e) e.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="wkpr" role="status"><i>${I('goal')}</i><div><small>${esc(kick)}</small><b><span>${esc(title)}</span> <span>${esc(big1)}</span></b></div></div>`); e = $id('wkpr'); const h = document.querySelector('header'); e.style.top = (h ? h.getBoundingClientRect().bottom + 6 : 70) + 'px'; try { navigator.vibrate && navigator.vibrate([10, 50, 16]) } catch (x) {} e.onclick = () => e.remove(); setTimeout(() => { if (e.isConnected) { e.classList.add('out'); setTimeout(() => e.remove(), 300) } }, 3800) } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+#wkpr{position:fixed;left:12px;right:12px;z-index:35;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 14px;border-radius:18px;background:linear-gradient(100deg,#4a3812,#1d1810 75%);box-shadow:inset 0 0 0 1px rgba(255,209,102,.4),0 16px 34px -8px #000;animation:xgin .4s var(--ease)}#wkpr.out{opacity:0;transform:translateY(-10px);transition:.3s}#wkpr i{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffd166;color:#3d2a05}#wkpr i svg{width:20px;height:20px}#wkpr div{min-width:0}#wkpr small{display:block;font-size:12.5px;color:#ffd98a}#wkpr b{font-size:16px}
+.xw-h{perspective:700px}.xw-h .coin{margin-top:4px}body.xwk #xpl{display:none}
+body:has(#wk) #xnudge,body:has(.xful) #xnudge{display:none!important}
+#xwin{z-index:36;background:radial-gradient(100% 46% at 50% 0%,rgba(79,220,127,.17),transparent 70%),#000}#xwin .fb{padding:26px 18px 20px}
+.xw-h{text-align:center}.xw-h .rg{position:relative;width:96px;height:96px;margin:0 auto 14px;color:#4fdc7f}.xw-h.gold .rg{color:#ffd166}.rg svg:first-child{position:absolute;inset:0;transform:rotate(-90deg)}.rg circle{fill:none;stroke:rgba(255,255,255,.09);stroke-width:7}.rg .a{stroke:currentColor;stroke-linecap:round;stroke-dasharray:327;animation:rgi .8s var(--ease) both}.rg svg:last-child{position:absolute;inset:27px;width:42px;height:42px;animation:rgk .4s .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes rgi{from{stroke-dashoffset:327}}@keyframes rgk{from{transform:scale(0);opacity:0}}
+.xw-h h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.025em}.xw-h p{margin:6px 0 0;color:#a3a3a8;font-size:15px}
+.xw-s{display:flex;gap:8px;margin:20px 0 8px}.xw-s div{flex:1;min-width:0;text-align:center;padding:14px 6px 12px;border-radius:18px;background:rgba(255,255,255,.05)}.xw-s b{display:block;font-family:var(--num);font-size:30px;line-height:1}.xw-s span{font-size:12.5px;color:#9a9aa2}
+.xw-c{text-align:center;font-size:14.5px;color:#a3a3a8;padding:6px 0 4px}.xw-c b{color:var(--ink)}.xw-c.up b{color:#4fdc7f}
+.xw-b,.xw-w,.xw-d,.xw-n,.xw-p,.xw-f{margin-top:10px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.045)}.xw-f{font-size:14.5px;line-height:1.45;color:#c9c9d0;text-align:center}
+.xw-b{background:linear-gradient(160deg,rgba(255,209,102,.15),rgba(255,209,102,.04))}.xw-b div{display:flex;align-items:center;gap:12px;padding:6px 0}.xw-b i{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;color:#ffd166;background:rgba(255,209,102,.14)}.xw-b i svg{width:18px;height:18px}.xw-b div>span{flex:1;min-width:0}.xw-b b{display:block;font-size:15px}.xw-b small{font-size:13.5px;color:#c9b98e}.xw-b em{font-style:normal;font-family:var(--num);font-size:20px;color:#ffd166}.xw-b p{margin:4px 0 0;font-size:12px;color:#9c927a}
+.xw-w .hh{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:#a3a3a8}.xw-w .hh b{font-size:15.5px;color:var(--ink)}.xw-w b.g{color:#4fdc7f}.xw-w .fl{display:flex;align-items:center;gap:4px;color:#ffb35c}.xw-w .fl svg{width:15px;height:15px}.xw-w .fl b{color:#ffb35c}
+.xw-d>b,.xw-n>b,.xw-p>b{display:block;font-size:16.5px}.xw-d p{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:#a3a3a8;display:flex;flex-wrap:wrap;gap:2px 12px}.xw-d em{font-style:normal}.xw-d>div,.xw-p>div:last-child{display:flex;gap:8px;margin-top:12px}.xw-d button,.xw-p button{flex:1;min-height:46px;padding:0 10px;border:0;border-radius:14px;font:inherit;font-size:14.5px;font-weight:700;background:#e9ecf7;color:#0b0b12}.xw-d .g,.xw-p .g{background:rgba(255,255,255,.09);color:var(--ink)}
+.xw-p{background:radial-gradient(120% 120% at 100% 0%,rgba(183,156,255,.3),transparent 60%),rgba(143,179,255,.09);box-shadow:inset 0 0 0 1px rgba(183,156,255,.28)}.xw-p small{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:#c9b8ff;margin-bottom:5px}.xw-p small svg{width:14px;height:14px}.xw-p p{margin:6px 0 0;font-size:14px;line-height:1.45;color:#b9b9c4}.xw-p .nxr{margin-top:8px}.xw-p button:first-child{background:linear-gradient(100deg,#8fb3ff,#b79cff)}
+.nxr{display:flex;align-items:center;gap:8px;min-height:38px;font-size:14.5px;border-top:1px solid rgba(255,255,255,.07)}.nxr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9c9d0}.nxr b{font-family:var(--num);font-size:18px}.nxr i{font-style:normal;color:#4fdc7f;font-weight:800}
+.xw-ft{flex:none;display:flex;gap:8px;padding:10px 18px calc(16px + env(safe-area-inset-bottom))}.xw-ft .btn{flex:2;height:56px;margin:0}.xw-ft .g{flex:1;height:56px;border:0;border-radius:18px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;gap:8px}.xw-ft .g svg{width:18px;height:18px}
+@media(max-width:374px){.xw-s b{font-size:22px!important}}
+</style>`);
+
+/* 38. A first run that takes a minute: only what changes the plan is asked. Food, sleep, music and the rest are asked when they matter,
+       and the free Pro days start with the first finished workout, so none of them are wasted. */
+const OBSHORT = ['lang', 'welcome', 'goal', 'where', 'time', 'exp', 'care', 'you', 'plan'], OBFULL = OBSTEPS.slice().filter(x => x !== 'phone' && x !== 'tour');
+const obSet = L => OBSTEPS.splice(0, OBSTEPS.length, ...L);
+if (!CU().onb) obSet(OBSHORT);
+const obDef = D => { D.life = D.life || 'mixed'; D.cheer = D.cheer || PF_().cheer || 'calm'; D.wantPlan = D.wantPlan || 'yes'; D.where = D.where || []; D.habits = D.habits || []; D.care = D.care || []; D.wd = D.wd || (wkDays() || WDDEF[+D.days] || WDDEF[3]).slice(); D.days = D.wd.length || D.days };
+{const _ob = obRender; obRender = function () { const el = $('#xonb'), s = OBSTEPS[OB.step], D = OB.data; obDef(D); if (OBSTEPS.length === OBSHORT.length && s === 'exp' && !D.exp0) { D.exp0 = 1; if (!PF_().exp) D.exp = '' } if (OBSTEPS.length === OBSHORT.length && s === 'goal' && !D.goal0) { D.goal0 = 1; if (!PF_().goal) D.goal = '' }
+  _ob(); if (!el) return; const bd = el.querySelector('.bd'), ft = el.querySelector('.ft'); if (!bd || !ft) return;
+  if (s === 'time') { const n = D.wd.length; bd.innerHTML = `<h1>Which days can you train?</h1><p class="l">Pick the days you can really make. The rest are planned rest and keep your streak.</p><div class="obd">${[...Array(7)].map((_, i) => `<button class="${D.wd.includes(i) ? 'on' : ''}" data-ob="d" data-v="${i}">${esc(wdName(i))}</button>`).join('')}</div><p class="obn">${n < 1 ? 'Pick at least one day' : n === 1 ? '1 day a week' : `${n} days a week`}</p>
+   <div class="xf"><label>Minutes each time</label><div class="xseg2">${[15, 20, 30, 45, 60].map(x => chip('oqmins', x, +D.mins === x, x)).join('')}</div></div>
+   <div class="xf"><label>Remind me on those days</label><div class="xchips2">${[['morning', 'Mornings'], ['evening', 'Evenings'], ['none', 'No reminders']].map(([k, l]) => chip('oqremind', k, D.remind === k, l)).join('')}</div></div>`; ft.innerHTML = `<button class="cta" data-a="oqnext" ${n ? '' : 'disabled'}>Continue</button>` }
+  if (s === 'plan') { const P = planOf(D); let T = null; try { T = templates(Object.assign({}, D, { mode: modeOf(D), exp: D.exp || 'some' })) } catch (e) {} const own = D.wantPlan !== 'yes' || !T || !T.length, keep = (S.cfg.routines || []).length && !isDefaultRoutines() && D.imported;
+   bd.innerHTML = `<small class="xplk">YOUR PLAN</small><h1>Here is your week</h1><div class="wdr obw">${[...Array(7)].map((_, i) => `<span class="${D.wd.includes(i) ? 'wpl' : ''}"><i>${D.wd.includes(i) ? I('dumb') : ''}</i><span>${esc(wdName(i))}</span></span>`).join('')}</div>
+   ${keep ? '' : own ? `<button class="xrn" data-ob="yes"><span class="ic">${I('spark')}</span><div><b>You will build your own workout</b><small>Tap to use a suggested plan instead</small></div></button>` : T.map((r, i) => `<div class="obr"><div><b>${esc(trS(r.name))}</b><span>${r.ex.length} exercises</span></div><p>${r.ex.map(x => `<em>${esc(x.n)}</em>`).join('')}</p></div>`).join('')}
+   <div class="obt">${P.steps ? `<div><b>${big(P.steps)}</b><span>steps a day</span></div>` : ''}<div><b>${P.prot} g</b><span>protein a day</span></div><div><b>${big(P.kcal)}</b><span>kcal a day</span></div></div>
+   <p class="obg">${I('bolt')}<span>Finish your first workout and 3 days of Pro open by themselves. No payment needed.</span></p><p class="xnote" style="text-align:left">You can change all of this later. Calories use the Mifflin-St Jeor formula.</p>`;
+   ft.innerHTML = `<button class="cta" data-a="oqdone">Save my plan</button>${own || keep ? '' : '<button class="sk" data-ob="no">I will build my own workout</button>'}` }
+  if (LANG() !== 'en') trUI(el) } }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-ob]'); if (b) { ev.stopImmediatePropagation(); ev.preventDefault(); tickH(); const D = OB.data, a = b.dataset.ob; if (a === 'd') { const v = +b.dataset.v, i = D.wd.indexOf(v); i < 0 ? D.wd.push(v) : D.wd.splice(i, 1); D.wd.sort((x, y) => x - y); D.days = D.wd.length || D.days } else D.wantPlan = a; const s = $('#xonb .bd').scrollTop; obRender(); $('#xonb .bd').scrollTop = s; return }
+  const q = ev.target.closest && ev.target.closest('[data-a=oqdone],[data-a=oqretake]'); if (!q) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  if (q.dataset.a === 'oqretake') { sclose(); obSet(OBFULL); obOpen(OBSTEPS.indexOf('you')); return }
+  const D = OB.data, cu = CU(), first = !cu.onb, keep = !!D.imported && (D.where.includes('gym') || D.habits.includes('gym')); if (!D.goal) D.goal = 'fit'; if (!D.exp) D.exp = 'new'; D.days = D.wd.length;
+  applyPlan(Object.assign({}, D, { keepRoutines: keep })); cu.onb = 1; cu.v2 = 1; if (first && !cu.plan) PF_().trialDue = 1; if (!(D.diet)) PF_().askDiet = 1; setDays(D.wd); V.xTrain = first ? today() : null; saveCu(); applyTier(); obClose(); musicVis(); toast('Your plan is ready') }, true);
+/* how you eat is asked the first time you open Fuel, where the answer changes something */
+{const _r = render; render = function () { const x = _r.apply(this, arguments); try { if (PF_().askDiet && V.tab === 'day' && V.sec === 'food' && !$('#xonb') && !$('#sheet.on')) { delete PF_().askDiet; saveCu(); setTimeout(() => sheet(`<h3>How do you eat?</h3><p class="small mut" style="margin:4px 0 12px">So food ideas fit your plate.</p>${[['veg', 'Vegetarian', 'No meat or eggs'], ['egg', 'Eggetarian', 'Vegetarian plus eggs'], ['nonveg', 'Non-vegetarian', 'I eat meat, fish and eggs'], ['vegan', 'Vegan', 'No animal products'], ['jain', 'Jain', 'No meat, eggs or root vegetables']].map(([k, t, s]) => `<button class="xrn" data-dt="${k}"><span class="ic" style="color:#3fe6c8;background:rgba(63,230,200,.13)">${I('leaf')}</span><div><b>${t}</b><small>${s}</small></div></button>`).join('')}`), 350) } } catch (e) {} return x } }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-dt]'); if (!b) return; PF_().diet = b.dataset.dt; saveCu(); sclose(); render() });
+/* an empty routine opens with one clear thing to do */
+{const _sw = secWork; secWork = function (k, d) { const h = _sw(k, d); d = day(k); if (V.rtOpen || (d.ex || []).length || (d.cardio || []).length || d.rt === 'rest' || d.rt === 'cardio' || k > addDays(today(), 6) || h.includes('id="xrest"')) return h; const r = S.cfg.routines.find(x => x.id === d.rt); if (r && r.ex.length) return h;
+  return `<div class="xbrief xcol">${weekStrip(k)}<div class="xsc"><div class="xrd"><div class="xmn" style="color:#8fb3ff">${I('dumb')}</div><h2>${k === today() ? 'What will you train today?' : 'Log this day'}</h2><p>Pick your exercises once. Next time they are ready with your last weights.</p></div></div><div class="xbb"><button class="xgo" data-a="addpick">${WKPLUS}<span>Pick exercises</span></button><button class="xalt" data-a="rtchg">Change</button></div></div>` } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.obd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.obd button{height:54px;border:0;border-radius:16px;font:inherit;font-size:15.5px;font-weight:700;color:#c9c9d0;background:var(--gl),#08080a;box-shadow:var(--gsh)}.obd .on{background:linear-gradient(120deg,#8fb3ff,#b79cff);color:#0b0b12}.obn{margin:10px 2px 18px;font-size:14px;color:#a3bcff;font-weight:650}
+.obw{margin:16px 0 14px}.obw i{width:36px;height:36px}.obw .wpl i{background:linear-gradient(120deg,#8fb3ff,#b79cff);box-shadow:none;color:#0b0b12}.obw i svg{width:18px;height:18px}.obw>span{font-size:12.5px;gap:6px}
+.obr{padding:13px 15px;margin:0 0 8px;border-radius:18px;background:var(--gl),#08080a;box-shadow:var(--gsh)}.obr>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.obr b{font-size:16px}.obr div span{font-size:12.5px;color:#9a9aa2;flex:none}.obr p{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:5px}.obr em{font-style:normal;font-size:12.5px;color:#c9c9d0;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.06)}
+.obt{display:flex;gap:8px;margin:4px 0 0}.obt div{flex:1;padding:12px 6px 10px;text-align:center;border-radius:16px;background:rgba(255,255,255,.045)}.obt b{display:block;font-family:var(--num);font-size:23px}.obt span{font-size:12px;color:#9a9aa2}
+.obg{display:flex;align-items:center;gap:12px;margin:10px 0;padding:13px 15px;border-radius:18px;font-size:14px;line-height:1.4;color:#ddd6f8;background:rgba(183,156,255,.12)}.obg svg{width:20px;height:20px;flex:none;color:#c9b8ff}
+</style>`);
+
+/* 39. The Pro page starts from the person's own numbers, shows two prices first, says exactly when a plan ends, and is as easy to leave as to open. */
+let PWX = null;
+function pwNext() { try { const k = Object.keys(S.days).filter(x => setsDone(S.days[x])).sort().pop(); if (!k) return null; const L = S.days[k].ex.map(e => ({ e, L: e.sets.filter(s => num(s.r) > 0) })).filter(x => x.L.length); const n = winNext(k, L).filter(x => x.w), u = n.find(x => x.up) || n[0]; return u ? { u, n: L.length } : null } catch (e) { return null } }
+paywall = function (why) { try { sclose() } catch (e) {} const g = CU().gym; if (why !== undefined || !PWX) PWX = { why: why || (PWX && $id('xpw') ? PWX.why : ''), more: PWX && $id('xpw') ? PWX.more : false }; PW.kind = PW.kind || 'standard'; if (PW.kind === 'partner' && !g) PW.kind = 'standard'; if (PW.kind !== 'standard') PWX.more = true; const L = PRICES[PW.kind]; if (!L.find(x => x[0] === PW.months)) PW.months = L[L.length - 1][0];
+  const price = L.find(x => x[0] === PW.months)[1], pl = CU().plan, act = isPrem(), base = Math.max(Date.now(), pl && pl.tier === 'premium' ? pl.until : 0), end = new Date(base + PW.months * 30.4 * 864e5), nx = pwNext(), ses = Object.keys(S.days).filter(x => setsDone(S.days[x])).length;
+  const show = PWX.more ? L.slice().reverse() : L.filter(x => x[0] === 12 || x[0] === 1 || x[0] === PW.months).reverse(), nm = m => PW.kind === 'family' ? 'Family, up to 4 people' : m === 1 ? '1 month' : m + ' months';
+  const row = ([m, p]) => `<button class="pwp ${PW.months === m ? 'on' : ''}" data-pw="m" data-v="${m}"><i></i><div><b>${nm(m)}</b>${m > 1 ? `<span>${PW.kind === 'family' ? `₹${Math.round(p / 48)} per person a month` : `₹${Math.round(p / m)} a month`}</span>` : ''}</div>${m === 12 && PW.kind !== 'family' ? '<u>Lowest price a month</u>' : ''}<em>₹${big(p)}</em></button>`;
+  let el = $id('xpw'), y = 0; if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="xpw" class="xful"></div>'); el = $id('xpw'); requestAnimationFrame(() => el.classList.add('on')) } else y = el.querySelector('.fb').scrollTop;
+  const B = [['goal', '#8fb3ff', 'A target for every set'], ['body', '#3fe6c8', 'How rested every muscle is'], ['chart', '#c9b8ff', 'Weekly sets for each muscle'], ['drop', '#ff8fc8', 'A protein plan around training']];
+  el.innerHTML = `<div class="pwx"><button data-pw="x" aria-label="Close">✕</button></div><div class="fb"><span class="xpl" style="height:28px">${I('bolt')} Lift Log Pro</span><h1>${esc(PWX.why || 'Know what to lift next, every time')}</h1>
+  ${nx ? `<div class="pwn"><small>From your last workout</small><div class="nxr"><span>${esc(nx.u.n)}</span><b>${kg(nx.u.w)} kg × ${nx.u.r}</b>${nx.u.up ? '<i>↑</i>' : ''}</div><p>${nx.n > 1 ? `Pro has one ready for each of your ${nx.n} exercises.` : 'Pro has your next target ready.'}</p></div>` : ''}
+  <div class="pwb">${B.map(([i, c, t]) => `<div><i style="color:${c};background:color-mix(in srgb,${c} 14%,transparent)">${I(i)}</i><b>${t}</b></div>`).join('')}</div>
+  <button class="pwl" data-pw="cmp">Compare Free and Pro</button>
+  ${PWX.more ? `<div class="xptog">${[['standard', 'Standard'], ['family', 'Family'], ['partner', g ? 'Your gym' : 'Partner gym']].map(([k, t]) => `<button class="${PW.kind === k ? 'on' : ''}" data-pw="k" data-v="${k}">${t}</button>`).join('')}</div>` : ''}
+  <div class="pws">${show.map(row).join('')}</div>${PWX.more ? '' : '<button class="pwl" data-pw="more">More plans</button>'}
+  <p class="pwf"><b>Your logbook stays free, always.</b> <span>${ses > 0 ? (ses === 1 ? 'Your workout and history are yours to keep.' : `All ${ses} of your workouts are yours to keep.`) : 'Everything you log is yours to keep.'}</span></p></div>
+  <div class="pwt"><button class="xbuy" data-a="pwbuy"><span>${act && pl.tier === 'premium' ? 'Extend' : 'Get Pro'}</span> · ₹${big(price)}</button><p><span>One payment.</span> <span>Ends ${end.getDate()} ${end.toLocaleDateString('en-IN', { month: 'long' })} ${end.getFullYear()}</span><span>, does not renew.</span></p><button class="pwl" data-pw="x">Not now</button><p class="tst">Test build: no money moves.</p></div>`;
+  el.querySelector('.fb').scrollTop = y };
+function pwClose() { const e = $id('xpw'); PWX = null; if (e) { e.classList.remove('on'); setTimeout(() => { if (!PWX) e.remove() }, 260) } }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-pw]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); tickH(); const a = b.dataset.pw, v = b.dataset.v;
+  if (a === 'x') return pwClose(); if (a === 'm') PW.months = +v; if (a === 'more') PWX.more = true; if (a === 'cmp') return compareSheet(); if (a === 'k') { if (v === 'partner' && !CU().gym) return gymSheet(); PW.kind = v } paywall() }, true);
+{const _jg = joinGym; joinGym = function () { const r = _jg.apply(this, arguments); if (r && $id('xpw')) { PW.kind = 'partner'; setTimeout(() => { sclose(); paywall() }, 60) } return r };
+ const _gp = grantPremium; grantPremium = function () { const r = _gp.apply(this, arguments); pwClose(); const p = $id('xwp'); p && p.remove(); return r } }
+/* the last day of a trial is said once, calmly, and once more when it is over */
+{const say = () => { try { const pl = CU().plan, p = PF_(); if (!pl || pl.tier !== 'trial' || !pl.until || $('#xonb') || $('#sheet.on') || inSess() || $('.xful') || V.tab !== 'day' || V.sec !== 'work') return; const left = pl.until - Date.now(), key = String(pl.until);
+   if (left > 0 && left < 26 * 36e5 && p.trSaid !== key) { p.trSaid = key; saveCu(); sheet(`<h3>Your free Pro days end tomorrow</h3><p class="small mut" style="margin:6px 0 14px">Nothing is charged and nothing you logged goes away. Targets, the full body map and your protein plan pause.</p><button class="btn" data-a="sclose">Got it</button><button class="btn ghost" style="margin-top:8px" data-a="paywall">See plans</button>`) }
+   else if (left <= 0 && left > -14 * 864e5 && p.trOver !== key) { p.trOver = key; saveCu(); const s = Object.keys(S.days).filter(k => setsDone(S.days[k])).length; sheet(`<h3>You are on Free now</h3><p class="small mut" style="margin:6px 0 14px">${s === 1 ? 'Your workout is safe.' : `Your ${s} workouts are safe.`} Logging, history and rest days work as before.</p><button class="btn" data-a="sclose">Continue with Free</button><button class="btn ghost" style="margin-top:8px" data-a="paywall">See Pro plans</button>`) } } catch (e) {} };
+ const _r = render; let t = 0; render = function () { const x = _r.apply(this, arguments); clearTimeout(t); t = setTimeout(say, 1200); return x } }
+/* the comparison no longer promises a trial that has been used */
+{const _c = compareSheet; compareSheet = function () { _c.apply(this, arguments); const p = $('#pane'), x = p && p.querySelector('.xtl'); if (!x) return; if (PF_().trialDue) x.innerHTML = '<b>How your free days work</b><div><i class="on"></i><span>They start when you finish your first workout</span></div><div><i></i><span>We tell you the day before they end</span></div><div><i></i><span>Nothing is charged; you choose</span></div>'; else x.remove(); if ($id('xpw')) { const b = p.querySelector('.xbuy'); b && (b.dataset.a = 'sclose') } } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+#xpw{z-index:37;background:radial-gradient(110% 40% at 50% 0%,rgba(150,130,255,.27),transparent 72%),#000}#xpw .fb{padding:0 18px 14px;text-align:center}.pwx{flex:none;display:flex;justify-content:flex-end;padding:8px 10px 0}.pwx button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#d8d8de;font-size:16px}
+#xpw h1{margin:12px auto 14px;max-width:330px;font-size:27px;line-height:1.14;letter-spacing:-.025em;text-wrap:balance}
+.pwn{padding:12px 16px 13px;border-radius:20px;text-align:left;background:rgba(143,179,255,.1);box-shadow:inset 0 0 0 1px rgba(143,179,255,.28)}.pwn small{font-size:12.5px;color:#a9c2ff;font-weight:650}.pwn .nxr{border:0;min-height:36px}.pwn .nxr span{font-size:16.5px;color:#fff;font-weight:650}.pwn .nxr b{font-size:23px}.pwn p{margin:0;font-size:13.5px;color:#b9b9c4}
+.pwb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 2px;text-align:left}.pwb div{padding:12px;border-radius:18px;background:rgba(255,255,255,.045)}.pwb i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin-bottom:8px}.pwb i svg{width:18px;height:18px}.pwb b{display:block;font-size:14px;line-height:1.3}
+.pwl{display:block;width:100%;min-height:44px;border:0;background:none;color:#b9c8f5;font:inherit;font-size:14.5px;font-weight:650}
+.pwp{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 8px;padding:9px 16px 9px 14px;border:0;border-radius:18px;text-align:left;font:inherit;color:var(--ink);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}.pwp.on{background:rgba(143,179,255,.13);box-shadow:inset 0 0 0 2px #8fb3ff}.pwp>i{width:22px;height:22px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}.pwp.on>i{box-shadow:inset 0 0 0 6.5px #8fb3ff;background:#0b0b12}.pwp div{flex:1;min-width:0}.pwp b{display:block;font-size:16px}.pwp span{font-size:13px;color:#a3a3ac}.pwp em{font-style:normal;font-family:var(--num);font-size:22px;font-weight:600}.pwp u{text-decoration:none;font-size:11.5px;font-weight:700;color:#8be0ad;max-width:84px;text-align:right;line-height:1.2}
+.pwf{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:#a3a3ac}.pwf b{color:#d8d8de}
+.pwt{flex:none;padding:10px 18px calc(6px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -14px 24px 2px #000;background:#000}.pwt .xbuy{margin:0;width:100%}.pwt p{margin:8px 0 0;font-size:12.5px;color:#a3a3ac}.pwt .tst{margin:-2px 0 4px;font-size:11.5px;color:#77777f}.pwt .pwl{color:#d8d8de}
+header:has(#tdbtn:not(.hide)) #xpl,.hd~#tdbtn:not(.hide)~* .xpl.f,.hd~#tdbtn:not(.hide)~#xpl{display:none}
+@media(max-width:400px){.hd:has(~#tdbtn:not(.hide)) .xdt>:not(b):not(svg){display:none}}
+@media(max-height:760px){.pwx{position:absolute;right:0;top:0;z-index:2}#xpw .fb{padding-top:14px}#xpw h1{font-size:22px;margin:8px auto 10px;max-width:270px}.pwn{padding:8px 14px 9px}.pwn small,.pwn p{font-size:12.5px}.pwn .nxr{min-height:28px}.pwn .nxr b{font-size:19px}#xpw .fb{display:flex;flex-direction:column}#xpw .fb>*{flex:none}#xpw .fb>.xpl{align-self:center}#xpw .xptog{order:1}.pws{order:1;margin-top:10px}#xpw .fb>[data-pw=more]{order:2}.pwb{order:3}#xpw .fb>[data-pw=cmp]{order:4}.pwf{order:5}.pwp b,.pwp span{white-space:nowrap}.pwp u{max-width:70px;font-size:10.5px}.pwp{min-height:52px;padding-top:6px;padding-bottom:6px;margin-bottom:6px}.pwb div{display:flex;align-items:center;gap:9px;padding:9px 10px}.pwb i{margin:0;flex:none;width:28px;height:28px}.pwb b{font-size:13px}.pwt .pwl{min-height:36px}.pwt p{margin-top:5px}}
+body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
+</style>`);
+
+/* 40. Every new line in Hindi, Punjabi, Marathi and Haryanvi */
+{const NL = {
+ "this week": ["इस हफ़्ते", "ਇਸ ਹਫ਼ਤੇ", "या आठवड्यात", "इस हफ्ते"],
+ "workouts this week": ["वर्कआउट इस हफ़्ते", "ਵਰਕਆਊਟ ਇਸ ਹਫ਼ਤੇ", "वर्कआउट या आठवड्यात", "वर्कआउट इस हफ्ते"],
+ "Week complete": ["हफ़्ता पूरा", "ਹਫ਼ਤਾ ਪੂਰਾ", "आठवडा पूर्ण", "हफ्ता पूरा"],
+ "Set training days": ["ट्रेनिंग के दिन चुनें", "ਟ੍ਰੇਨਿੰਗ ਦੇ ਦਿਨ ਚੁਣੋ", "ट्रेनिंगचे दिवस निवडा", "ट्रेनिंग के दिन चुणो"],
+ "Training days": ["ट्रेनिंग के दिन", "ਟ੍ਰੇਨਿੰਗ ਦੇ ਦਿਨ", "ट्रेनिंगचे दिवस", "ट्रेनिंग के दिन"],
+ "last time": ["पिछली बार", "ਪਿਛਲੀ ਵਾਰ", "मागच्या वेळी", "पिछली बार"],
+ "Last time": ["पिछली बार", "ਪਿਛਲੀ ਵਾਰ", "मागच्या वेळी", "पिछली बार"],
+ "Last time:": ["पिछली बार:", "ਪਿਛਲੀ ਵਾਰ:", "मागच्या वेळी:", "पिछली बार:"],
+ "Your training days": ["आपके ट्रेनिंग के दिन", "ਤੁਹਾਡੇ ਟ੍ਰੇਨਿੰਗ ਦੇ ਦਿਨ", "तुमचे ट्रेनिंगचे दिवस", "थारे ट्रेनिंग के दिन"],
+ "Pick the days you can really make. The rest are planned rest and keep your streak.": ["वही दिन चुनें जो आप सच में निभा सकें। बाकी दिन तय आराम हैं और आपकी स्ट्रीक बनी रहती है।", "ਉਹੀ ਦਿਨ ਚੁਣੋ ਜੋ ਤੁਸੀਂ ਸੱਚਮੁੱਚ ਨਿਭਾ ਸਕੋ। ਬਾਕੀ ਦਿਨ ਤੈਅ ਆਰਾਮ ਹਨ ਅਤੇ ਤੁਹਾਡੀ ਸਟ੍ਰੀਕ ਬਣੀ ਰਹਿੰਦੀ ਹੈ।", "जे दिवस खरोखर जमतील तेच निवडा. बाकीचे दिवस ठरलेली विश्रांती असतात आणि स्ट्रीक टिकून राहते.", "वेए दिन चुणो जो थम साच्ची निभा सको। बाकी दिन तय आराम सैं अर थारी स्ट्रीक बणी रहवै सै।"],
+ "No fixed days": ["कोई तय दिन नहीं", "ਕੋਈ ਤੈਅ ਦਿਨ ਨਹੀਂ", "ठरलेले दिवस नाहीत", "कोए तय दिन ना"],
+ "Training days saved": ["ट्रेनिंग के दिन सेव हो गए", "ਟ੍ਰੇਨਿੰਗ ਦੇ ਦਿਨ ਸੇਵ ਹੋ ਗਏ", "ट्रेनिंगचे दिवस सेव्ह झाले", "ट्रेनिंग के दिन सेव होगे"],
+ "Rest day": ["आराम का दिन", "ਆਰਾਮ ਦਾ ਦਿਨ", "विश्रांतीचा दिवस", "आराम का दिन"],
+ "You can still make up a missed workout today, or carry on with the plan.": ["छूटा हुआ वर्कआउट आज कर सकते हैं, या प्लान के हिसाब से चलते रहें।", "ਰਹਿ ਗਿਆ ਵਰਕਆਊਟ ਅੱਜ ਕਰ ਸਕਦੇ ਹੋ, ਜਾਂ ਪਲਾਨ ਮੁਤਾਬਕ ਚੱਲਦੇ ਰਹੋ।", "राहिलेला वर्कआउट आज करू शकता, किंवा प्लॅनप्रमाणे पुढे चला.", "छूट्या होया वर्कआउट आज कर सको सो, या प्लान के हिसाब तै चालते रहो।"],
+ "Muscles grow between workouts. Your streak is safe today.": ["मसल्स वर्कआउट के बीच के आराम में बढ़ती हैं। आज आपकी स्ट्रीक सुरक्षित है।", "ਮਾਸਪੇਸ਼ੀਆਂ ਵਰਕਆਊਟਾਂ ਵਿਚਕਾਰਲੇ ਆਰਾਮ ਵਿੱਚ ਵਧਦੀਆਂ ਹਨ। ਅੱਜ ਤੁਹਾਡੀ ਸਟ੍ਰੀਕ ਸੁਰੱਖਿਅਤ ਹੈ।", "स्नायू दोन वर्कआउटमधल्या विश्रांतीत वाढतात. आज तुमची स्ट्रीक सुरक्षित आहे.", "मसल्स वर्कआउट के बीच के आराम म्हं बढ़ैं सैं। आज थारी स्ट्रीक सुरक्षित सै।"],
+ "A walk, a game or some yoga still counts": ["सैर, खेल या थोड़ा योग भी गिना जाता है", "ਸੈਰ, ਖੇਡ ਜਾਂ ਥੋੜ੍ਹਾ ਯੋਗਾ ਵੀ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ", "चालणे, खेळ किंवा थोडा योगही मोजला जातो", "सैर, खेल या थोड़ा योग बी गिण्या जावै सै"],
+ "Catch up today": ["आज पूरा करें", "ਅੱਜ ਪੂਰਾ ਕਰੋ", "आज भरून काढा", "आज पूरा करो"],
+ "Train anyway": ["फिर भी ट्रेन करें", "ਫਿਰ ਵੀ ਟ੍ਰੇਨ ਕਰੋ", "तरीही ट्रेन करा", "फेर बी ट्रेन करो"],
+ "Next workout": ["अगला वर्कआउट", "ਅਗਲਾ ਵਰਕਆਊਟ", "पुढचा वर्कआउट", "आगला वर्कआउट"],
+ "Tomorrow": ["कल", "ਕੱਲ੍ਹ", "उद्या", "काल"],
+ "Today's plan": ["आज का प्लान", "ਅੱਜ ਦਾ ਪਲਾਨ", "आजचा प्लॅन", "आज का प्लान"],
+ "Current": ["अभी वाला", "ਮੌਜੂਦਾ", "सध्याचा", "इब आळा"],
+ "Up next": ["अगला", "ਅਗਲਾ", "पुढचा", "आगला"],
+ "Cardio only": ["सिर्फ़ कार्डियो", "ਸਿਰਫ਼ ਕਾਰਡੀਓ", "फक्त कार्डिओ", "बस कार्डियो"],
+ "Recover": ["रिकवर करें", "ਰਿਕਵਰ ਕਰੋ", "सावरा", "रिकवर करो"],
+ "Set": ["सेट", "ਸੈੱਟ", "सेट", "सेट"],
+ "Reps": ["रेप्स", "ਰੈਪ", "रेप्स", "रेप"],
+ "Weight": ["वज़न", "ਭਾਰ", "वजन", "वजन"],
+ "Add set": ["सेट जोड़ें", "ਸੈੱਟ ਜੋੜੋ", "सेट जोडा", "सेट जोड़ो"],
+ "Remove set": ["सेट हटाएँ", "ਸੈੱਟ ਹਟਾਓ", "सेट काढा", "सेट हटाओ"],
+ "Add exercise": ["एक्सरसाइज़ जोड़ें", "ਕਸਰਤ ਜੋੜੋ", "व्यायाम जोडा", "कसरत जोड़ो"],
+ "Add exercises": ["एक्सरसाइज़ जोड़ें", "ਕਸਰਤਾਂ ਜੋੜੋ", "व्यायाम जोडा", "कसरत जोड़ो"],
+ "Every set done": ["सारे सेट पूरे", "ਸਾਰੇ ਸੈੱਟ ਪੂਰੇ", "सर्व सेट पूर्ण", "सारे सेट पूरे"],
+ "See results": ["नतीजे देखें", "ਨਤੀਜੇ ਵੇਖੋ", "निकाल पहा", "नतीजे देखो"],
+ "Workout": ["वर्कआउट", "ਵਰਕਆਊਟ", "वर्कआउट", "वर्कआउट"],
+ "First time: pick a weight you can control": ["पहली बार: ऐसा वज़न चुनें जो आपके काबू में रहे", "ਪਹਿਲੀ ਵਾਰ: ਅਜਿਹਾ ਭਾਰ ਚੁਣੋ ਜੋ ਤੁਹਾਡੇ ਕਾਬੂ ਵਿੱਚ ਰਹੇ", "पहिल्यांदा: नियंत्रणात राहील असे वजन निवडा", "पहली बार: इसा वजन चुणो जो काबू म्हं रहवै"],
+ "Enter a number": ["एक संख्या लिखें", "ਇੱਕ ਨੰਬਰ ਲਿਖੋ", "एक संख्या लिहा", "एक नंबर लिखो"],
+ "Nearest your plates allow:": ["आपकी प्लेटों से सबसे नज़दीकी:", "ਤੁਹਾਡੀਆਂ ਪਲੇਟਾਂ ਨਾਲ ਸਭ ਤੋਂ ਨੇੜੇ:", "तुमच्या प्लेट्सनुसार सर्वात जवळचे:", "थारी प्लेटां तै सबतै नजदीक:"],
+ "Order in today's workout": ["आज के वर्कआउट में क्रम", "ਅੱਜ ਦੇ ਵਰਕਆਊਟ ਵਿੱਚ ਕ੍ਰਮ", "आजच्या वर्कआउटमधील क्रम", "आज के वर्कआउट म्हं क्रम"],
+ "Do earlier": ["पहले करें", "ਪਹਿਲਾਂ ਕਰੋ", "आधी करा", "पहल्यां करो"],
+ "Do later": ["बाद में करें", "ਬਾਅਦ ਵਿੱਚ ਕਰੋ", "नंतर करा", "बाद म्हं करो"],
+ "Moved earlier": ["पहले कर दिया", "ਪਹਿਲਾਂ ਕਰ ਦਿੱਤਾ", "आधी घेतले", "पहल्यां कर दिया"],
+ "Moved later": ["बाद में कर दिया", "ਬਾਅਦ ਵਿੱਚ ਕਰ ਦਿੱਤਾ", "नंतर ठेवले", "बाद म्हं कर दिया"],
+ "How it's shown and counted": ["कैसे दिखता और गिना जाता है", "ਕਿਵੇਂ ਦਿਖਦਾ ਤੇ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ", "कसे दिसते आणि मोजले जाते", "क्यूकर दिखै अर गिण्या जावै सै"],
+ "Equipment": ["उपकरण", "ਸਾਜ਼ੋ-ਸਾਮਾਨ", "उपकरण", "सामान"],
+ "Sets the 3D load and plate maths": ["3D वज़न और प्लेट का हिसाब इसी से तय होता है", "3D ਭਾਰ ਤੇ ਪਲੇਟਾਂ ਦਾ ਹਿਸਾਬ ਇਸੇ ਨਾਲ ਤੈਅ ਹੁੰਦਾ ਹੈ", "3D वजन आणि प्लेटचा हिशेब यावर ठरतो", "3D वजन अर प्लेट का हिसाब इसे तै तय होवै सै"],
+ "Movement": ["मूवमेंट", "ਮੂਵਮੈਂਟ", "हालचाल", "मूवमेंट"],
+ "The figure and muscles it works": ["आकृति और काम करने वाली मसल्स", "ਚਿੱਤਰ ਅਤੇ ਕੰਮ ਕਰਨ ਵਾਲੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ", "आकृती आणि काम करणारे स्नायू", "आकृति अर काम करण आळी मसल्स"],
+ "Set a goal": ["लक्ष्य तय करें", "ਟੀਚਾ ਤੈਅ ਕਰੋ", "लक्ष्य ठरवा", "लक्ष्य तय करो"],
+ "Target weight or reps for this lift": ["इस लिफ़्ट के लिए वज़न या रेप्स का लक्ष्य", "ਇਸ ਲਿਫ਼ਟ ਲਈ ਭਾਰ ਜਾਂ ਰੈਪ ਦਾ ਟੀਚਾ", "या लिफ्टसाठी वजन किंवा रेप्सचे लक्ष्य", "इस लिफ्ट खात्तर वजन या रेप का लक्ष्य"],
+ "See progress chart": ["प्रगति का चार्ट देखें", "ਤਰੱਕੀ ਦਾ ਚਾਰਟ ਵੇਖੋ", "प्रगतीचा चार्ट पहा", "तरक्की का चार्ट देखो"],
+ "Every session of this lift": ["इस लिफ़्ट का हर सेशन", "ਇਸ ਲਿਫ਼ਟ ਦਾ ਹਰ ਸੈਸ਼ਨ", "या लिफ्टचे प्रत्येक सत्र", "इस लिफ्ट का हर सेशन"],
+ "Remove from today's workout": ["आज के वर्कआउट से हटाएँ", "ਅੱਜ ਦੇ ਵਰਕਆਊਟ ਵਿੱਚੋਂ ਹਟਾਓ", "आजच्या वर्कआउटमधून काढा", "आज के वर्कआउट तै हटाओ"],
+ "Tap again to remove": ["हटाने के लिए फिर टैप करें", "ਹਟਾਉਣ ਲਈ ਫਿਰ ਟੈਪ ਕਰੋ", "काढण्यासाठी पुन्हा टॅप करा", "हटाण खात्तर फेर टैप करो"],
+ "Today's workout": ["आज का वर्कआउट", "ਅੱਜ ਦਾ ਵਰਕਆਊਟ", "आजचा वर्कआउट", "आज का वर्कआउट"],
+ "Changes here are for today only. Your routine stays the same.": ["ये बदलाव सिर्फ़ आज के लिए हैं। आपका रूटीन वही रहेगा।", "ਇਹ ਬਦਲਾਅ ਸਿਰਫ਼ ਅੱਜ ਲਈ ਹਨ। ਤੁਹਾਡਾ ਰੂਟੀਨ ਉਹੀ ਰਹੇਗਾ।", "हे बदल फक्त आजसाठी आहेत. तुमचे रूटीन तसेच राहील.", "ये बदलाव बस आज खात्तर सैं। थारा रूटीन वोए रहवैगा।"],
+ "Single plate": ["एक तरफ़ा प्लेट", "ਇੱਕ ਪਾਸੇ ਪਲੇਟ", "एकेरी प्लेट", "एक प्लेट"],
+ "Plate machine": ["प्लेट मशीन", "ਪਲੇਟ ਮਸ਼ੀਨ", "प्लेट मशीन", "प्लेट मशीन"],
+ "Weight stack": ["वेट स्टैक", "ਵੇਟ ਸਟੈਕ", "वेट स्टॅक", "वेट स्टैक"],
+ "Smith machine": ["स्मिथ मशीन", "ਸਮਿਥ ਮਸ਼ੀਨ", "स्मिथ मशीन", "स्मिथ मशीन"],
+ "Dumbbells": ["डंबेल", "ਡੰਬਲ", "डंबेल्स", "डंबल"],
+ "Barbell": ["बारबेल", "ਬਾਰਬੈਲ", "बारबेल", "बारबेल"],
+ "Bodyweight": ["बॉडीवेट", "ਬਾਡੀਵੇਟ", "बॉडीवेट", "बॉडीवेट"],
+ "Sets": ["सेट", "ਸੈੱਟ", "सेट", "सेट"],
+ "Reps from": ["रेप्स कम से कम", "ਰੈਪ ਘੱਟੋ-ਘੱਟ", "किमान रेप्स", "रेप कम तै कम"],
+ "Reps up to": ["रेप्स ज़्यादा से ज़्यादा", "ਰੈਪ ਵੱਧ ਤੋਂ ਵੱਧ", "कमाल रेप्स", "रेप बत्ती तै बत्ती"],
+ "Replace": ["बदलें", "ਬਦਲੋ", "बदला", "बदलो"],
+ "Remove": ["हटाएँ", "ਹਟਾਓ", "काढा", "हटाओ"],
+ "Removed": ["हटाया:", "ਹਟਾਇਆ:", "काढले:", "हटाया:"],
+ "Undo": ["वापस लाएँ", "ਵਾਪਸ ਲਿਆਓ", "परत आणा", "वापस ल्याओ"],
+ "Cancel": ["रद्द करें", "ਰੱਦ ਕਰੋ", "रद्द करा", "रद्द करो"],
+ "Save": ["सेव करें", "ਸੇਵ ਕਰੋ", "सेव्ह करा", "सेव करो"],
+ "Name": ["नाम", "ਨਾਮ", "नाव", "नाम"],
+ "Muscle": ["मसल", "ਮਾਸਪੇਸ਼ੀ", "स्नायू", "मसल"],
+ "Leave without saving?": ["बिना सेव किए बाहर जाएँ?", "ਬਿਨਾਂ ਸੇਵ ਕੀਤੇ ਬਾਹਰ ਜਾਣਾ ਹੈ?", "सेव्ह न करता बाहेर पडायचे?", "बिना सेव करे बाहर जाओगे?"],
+ "Your changes will be lost.": ["आपके बदलाव मिट जाएँगे।", "ਤੁਹਾਡੇ ਬਦਲਾਅ ਮਿਟ ਜਾਣਗੇ।", "तुमचे बदल जातील.", "थारे बदलाव मिट ज्यांगे।"],
+ "Keep editing": ["बदलाव जारी रखें", "ਬਦਲਾਅ ਜਾਰੀ ਰੱਖੋ", "बदल सुरू ठेवा", "बदलाव जारी राखो"],
+ "Discard changes": ["बदलाव छोड़ दें", "ਬਦਲਾਅ ਛੱਡ ਦਿਓ", "बदल सोडून द्या", "बदलाव छोड़ द्यो"],
+ "Added already": ["पहले से जुड़ा है", "ਪਹਿਲਾਂ ਹੀ ਜੁੜਿਆ ਹੈ", "आधीच जोडले आहे", "पहल्यां तै जुड़ रह्या सै"],
+ "Replace with": ["इसकी जगह चुनें", "ਇਸਦੀ ਥਾਂ ਚੁਣੋ", "याऐवजी निवडा", "इसकी जगहां चुणो"],
+ "No match.": ["कुछ नहीं मिला।", "ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ।", "काही सापडले नाही.", "कुछ ना मिल्या।"],
+ "New exercise": ["नई एक्सरसाइज़", "ਨਵੀਂ ਕਸਰਤ", "नवीन व्यायाम", "नई कसरत"],
+ "Give it a name": ["इसे एक नाम दें", "ਇਸਨੂੰ ਇੱਕ ਨਾਮ ਦਿਓ", "याला नाव द्या", "इसका नाम धरो"],
+ "Today's workout updated": ["आज का वर्कआउट बदल दिया", "ਅੱਜ ਦਾ ਵਰਕਆਊਟ ਬਦਲ ਦਿੱਤਾ", "आजचा वर्कआउट बदलला", "आज का वर्कआउट बदल दिया"],
+ "Routine saved": ["रूटीन सेव हो गया", "ਰੂਟੀਨ ਸੇਵ ਹੋ ਗਿਆ", "रूटीन सेव्ह झाले", "रूटीन सेव होग्या"],
+ "Routine updated": ["रूटीन बदल दिया", "ਰੂਟੀਨ ਬਦਲ ਦਿੱਤਾ", "रूटीन बदलले", "रूटीन बदल दिया"],
+ "New routine": ["नया रूटीन", "ਨਵਾਂ ਰੂਟੀਨ", "नवीन रूटीन", "नया रूटीन"],
+ "Logged sets stay": ["लॉग किए सेट बने रहेंगे", "ਲੌਗ ਕੀਤੇ ਸੈੱਟ ਬਣੇ ਰਹਿਣਗੇ", "नोंदवलेले सेट तसेच राहतील", "लिखे होए सेट बणे रहवैंगे"],
+ "No exercises yet. Add a few to begin.": ["अभी कोई एक्सरसाइज़ नहीं। शुरू करने के लिए कुछ जोड़ें।", "ਹਾਲੇ ਕੋਈ ਕਸਰਤ ਨਹੀਂ। ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਕੁਝ ਜੋੜੋ।", "अजून व्यायाम नाहीत. सुरू करण्यासाठी काही जोडा.", "इब्बै कोए कसरत ना। शुरू करण खात्तर कुछ जोड़ो।"],
+ "That’s a lot of routines": ["बहुत सारे रूटीन हो गए", "ਬਹੁਤ ਸਾਰੇ ਰੂਟੀਨ ਹੋ ਗਏ", "खूप रूटीन झाली", "घणे सारे रूटीन होगे"],
+ "Push, Pull, Legs…": ["पुश, पुल, लेग्स…", "ਪੁਸ਼, ਪੁੱਲ, ਲੈੱਗਜ਼…", "पुश, पुल, लेग्स…", "पुश, पुल, लेग्स…"],
+ "PR": ["रिकॉर्ड", "ਰਿਕਾਰਡ", "विक्रम", "रिकॉर्ड"],
+ "New personal record": ["नया पर्सनल रिकॉर्ड", "ਨਵਾਂ ਨਿੱਜੀ ਰਿਕਾਰਡ", "नवा वैयक्तिक विक्रम", "नया पर्सनल रिकॉर्ड"],
+ "Goal reached": ["लक्ष्य पूरा", "ਟੀਚਾ ਪੂਰਾ", "लक्ष्य पूर्ण", "लक्ष्य पूरा"],
+ "1 set left": ["1 सेट बाकी", "1 ਸੈੱਟ ਬਾਕੀ", "1 सेट बाकी", "1 सेट बाकी"],
+ "What you logged is saved either way.": ["जो लॉग किया है वह दोनों सूरत में सेव रहेगा।", "ਜੋ ਲੌਗ ਕੀਤਾ ਹੈ ਉਹ ਦੋਵੇਂ ਹਾਲਤਾਂ ਵਿੱਚ ਸੇਵ ਰਹੇਗਾ।", "नोंदवलेले सर्व काही सेव्ह राहील.", "जो लिख्या सै वो दोनू तरियां सेव रहवैगा।"],
+ "Finish now": ["अभी ख़त्म करें", "ਹੁਣੇ ਖ਼ਤਮ ਕਰੋ", "आता संपवा", "इब्बै खतम करो"],
+ "Keep going": ["जारी रखें", "ਜਾਰੀ ਰੱਖੋ", "सुरू ठेवा", "जारी राखो"],
+ "min total": ["मिनट कुल", "ਮਿੰਟ ਕੁੱਲ", "मिनिटे एकूण", "मिनट कुल"],
+ "minutes": ["मिनट", "ਮਿੰਟ", "मिनिटे", "मिनट"],
+ "kg lifted": ["kg उठाया", "kg ਚੁੱਕਿਆ", "kg उचलले", "kg ठाया"],
+ "First workout done": ["पहला वर्कआउट पूरा", "ਪਹਿਲਾ ਵਰਕਆਊਟ ਪੂਰਾ", "पहिला वर्कआउट पूर्ण", "पहला वर्कआउट पूरा"],
+ "Workout done": ["वर्कआउट पूरा", "ਵਰਕਆਊਟ ਪੂਰਾ", "वर्कआउट पूर्ण", "वर्कआउट पूरा"],
+ "New personal best": ["नया पर्सनल बेस्ट", "ਨਵਾਂ ਨਿੱਜੀ ਬੈਸਟ", "नवा वैयक्तिक बेस्ट", "नया पर्सनल बेस्ट"],
+ "more than last time": ["पिछली बार से ज़्यादा", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਵੱਧ", "मागच्या वेळेपेक्षा जास्त", "पिछली बार तै बत्ती"],
+ "Gain in estimated one-rep max": ["अनुमानित एक-रेप मैक्स में बढ़त", "ਅੰਦਾਜ਼ਨ ਇੱਕ-ਰੈਪ ਮੈਕਸ ਵਿੱਚ ਵਾਧਾ", "अंदाजे वन-रेप मॅक्समधील वाढ", "अंदाजन एक-रेप मैक्स म्हं बढ़त"],
+ "Your starting numbers are saved. Next time you will see them beside every set.": ["आपके शुरुआती आँकड़े सेव हो गए। अगली बार वे हर सेट के साथ दिखेंगे।", "ਤੁਹਾਡੇ ਸ਼ੁਰੂਆਤੀ ਅੰਕੜੇ ਸੇਵ ਹੋ ਗਏ। ਅਗਲੀ ਵਾਰ ਉਹ ਹਰ ਸੈੱਟ ਨਾਲ ਦਿਖਣਗੇ।", "तुमचे सुरुवातीचे आकडे सेव्ह झाले. पुढच्या वेळी ते प्रत्येक सेटसोबत दिसतील.", "थारे शुरुआती आंकड़े सेव होगे। आगली बार वे हर सेट गेल दिखैंगे।"],
+ "day streak": ["दिन की स्ट्रीक", "ਦਿਨਾਂ ਦੀ ਸਟ੍ਰੀਕ", "दिवसांची स्ट्रीक", "दिन की स्ट्रीक"],
+ "Keep today's changes?": ["आज के बदलाव रखें?", "ਅੱਜ ਦੇ ਬਦਲਾਅ ਰੱਖਣੇ ਹਨ?", "आजचे बदल ठेवायचे?", "आज के बदलाव राखणे सैं?"],
+ "added": ["जोड़ा", "ਜੋੜਿਆ", "जोडले", "जोड़्या"],
+ "removed": ["हटाया", "ਹਟਾਇਆ", "काढले", "हटाया"],
+ "New order": ["नया क्रम", "ਨਵਾਂ ਕ੍ਰਮ", "नवा क्रम", "नया क्रम"],
+ "Update my routine": ["मेरा रूटीन बदलें", "ਮੇਰਾ ਰੂਟੀਨ ਬਦਲੋ", "माझे रूटीन बदला", "मेरा रूटीन बदलो"],
+ "Only today": ["सिर्फ़ आज", "ਸਿਰਫ਼ ਅੱਜ", "फक्त आज", "बस आज"],
+ "Unlocked": ["खुल गया", "ਖੁੱਲ੍ਹ ਗਿਆ", "उघडले", "खुलग्या"],
+ "3 days of Pro, on us": ["3 दिन Pro, हमारी तरफ़ से", "3 ਦਿਨ Pro, ਸਾਡੇ ਵੱਲੋਂ", "3 दिवस Pro, आमच्याकडून", "3 दिन Pro, म्हारी ओड़ तै"],
+ "You trained, so you get to see what Pro does with it. No payment, and it ends by itself.": ["आपने ट्रेन किया, अब देखिए Pro उससे क्या करता है। कोई भुगतान नहीं, यह अपने आप ख़त्म होगा।", "ਤੁਸੀਂ ਟ੍ਰੇਨ ਕੀਤਾ, ਹੁਣ ਵੇਖੋ Pro ਉਸ ਨਾਲ ਕੀ ਕਰਦਾ ਹੈ। ਕੋਈ ਭੁਗਤਾਨ ਨਹੀਂ, ਇਹ ਆਪਣੇ ਆਪ ਖ਼ਤਮ ਹੋਵੇਗਾ।", "तुम्ही ट्रेन केले, आता Pro त्यातून काय करते ते पहा. पैसे नाहीत, हे आपोआप संपते.", "थमनै ट्रेन करया, इब देखो Pro उसतै के करै सै। कोए भुगतान ना, यो अपणे आप खतम होवैगा।"],
+ "Next time": ["अगली बार", "ਅਗਲੀ ਵਾਰ", "पुढच्या वेळी", "आगली बार"],
+ "Your next targets are ready": ["आपके अगले लक्ष्य तैयार हैं", "ਤੁਹਾਡੇ ਅਗਲੇ ਟੀਚੇ ਤਿਆਰ ਹਨ", "तुमची पुढची लक्ष्ये तयार आहेत", "थारे आगले लक्ष्य तैयार सैं"],
+ "Pro sets a target for every exercise, from what you lifted.": ["आपने जितना उठाया, उसी से Pro हर एक्सरसाइज़ का लक्ष्य तय करता है।", "ਤੁਸੀਂ ਜਿੰਨਾ ਚੁੱਕਿਆ, ਉਸੇ ਤੋਂ Pro ਹਰ ਕਸਰਤ ਦਾ ਟੀਚਾ ਤੈਅ ਕਰਦਾ ਹੈ।", "तुम्ही जे उचलले त्यावरून Pro प्रत्येक व्यायामाचे लक्ष्य ठरवते.", "थमनै जितना ठाया, उसे तै Pro हर कसरत का लक्ष्य तय करै सै।"],
+ "See Pro": ["Pro देखें", "Pro ਵੇਖੋ", "Pro पहा", "Pro देखो"],
+ "Not now": ["अभी नहीं", "ਹੁਣ ਨਹੀਂ", "आता नको", "इब ना"],
+ "Share": ["शेयर करें", "ਸਾਂਝਾ ਕਰੋ", "शेअर करा", "शेयर करो"],
+ "Done": ["हो गया", "ਹੋ ਗਿਆ", "झाले", "होग्या"],
+ "From your last workout": ["आपके पिछले वर्कआउट से", "ਤੁਹਾਡੇ ਪਿਛਲੇ ਵਰਕਆਊਟ ਤੋਂ", "तुमच्या मागील वर्कआउटवरून", "थारे पिछले वर्कआउट तै"],
+ "Pro has your next target ready.": ["Pro ने आपका अगला लक्ष्य तैयार कर दिया है।", "Pro ਨੇ ਤੁਹਾਡਾ ਅਗਲਾ ਟੀਚਾ ਤਿਆਰ ਕਰ ਦਿੱਤਾ ਹੈ।", "Pro ने तुमचे पुढचे लक्ष्य तयार केले आहे.", "Pro नै थारा आगला लक्ष्य तैयार कर दिया सै।"],
+ "Know what to lift next, every time": ["हर बार जानें कि आगे कितना उठाना है", "ਹਰ ਵਾਰ ਜਾਣੋ ਕਿ ਅੱਗੇ ਕਿੰਨਾ ਚੁੱਕਣਾ ਹੈ", "पुढे किती उचलायचे ते प्रत्येक वेळी जाणून घ्या", "हर बार जाणो अक आग्गै कितना ठाणा सै"],
+ "A target for every set": ["हर सेट का लक्ष्य", "ਹਰ ਸੈੱਟ ਦਾ ਟੀਚਾ", "प्रत्येक सेटचे लक्ष्य", "हर सेट का लक्ष्य"],
+ "How rested every muscle is": ["हर मसल को कितना आराम मिला", "ਹਰ ਮਾਸਪੇਸ਼ੀ ਨੂੰ ਕਿੰਨਾ ਆਰਾਮ ਮਿਲਿਆ", "प्रत्येक स्नायूला किती विश्रांती मिळाली", "हर मसल नै कितना आराम मिल्या"],
+ "Weekly sets for each muscle": ["हर मसल के हफ़्ते के सेट", "ਹਰ ਮਾਸਪੇਸ਼ੀ ਦੇ ਹਫ਼ਤੇ ਦੇ ਸੈੱਟ", "प्रत्येक स्नायूचे आठवड्याचे सेट", "हर मसल के हफ्ते के सेट"],
+ "A protein plan around training": ["ट्रेनिंग के हिसाब से प्रोटीन प्लान", "ਟ੍ਰੇਨਿੰਗ ਮੁਤਾਬਕ ਪ੍ਰੋਟੀਨ ਪਲਾਨ", "ट्रेनिंगनुसार प्रोटीन प्लॅन", "ट्रेनिंग के हिसाब तै प्रोटीन प्लान"],
+ "Compare Free and Pro": ["फ़्री और Pro की तुलना करें", "ਮੁਫ਼ਤ ਅਤੇ Pro ਦੀ ਤੁਲਨਾ ਕਰੋ", "फ्री आणि Pro ची तुलना करा", "फ्री अर Pro की तुलना करो"],
+ "Lowest price a month": ["महीने का सबसे कम दाम", "ਮਹੀਨੇ ਦੀ ਸਭ ਤੋਂ ਘੱਟ ਕੀਮਤ", "महिन्याला सर्वात कमी किंमत", "महीने का सबतै कम दाम"],
+ "More plans": ["और प्लान", "ਹੋਰ ਪਲਾਨ", "आणखी प्लॅन", "और प्लान"],
+ "Your logbook stays free, always.": ["आपकी लॉगबुक हमेशा फ़्री रहेगी।", "ਤੁਹਾਡੀ ਲੌਗਬੁੱਕ ਹਮੇਸ਼ਾ ਮੁਫ਼ਤ ਰਹੇਗੀ।", "तुमची लॉगबुक नेहमी फ्री राहील.", "थारी लॉगबुक हमेशा फ्री रहवैगी।"],
+ "Your workout and history are yours to keep.": ["आपका वर्कआउट और इतिहास आपका ही रहेगा।", "ਤੁਹਾਡਾ ਵਰਕਆਊਟ ਅਤੇ ਇਤਿਹਾਸ ਤੁਹਾਡਾ ਹੀ ਰਹੇਗਾ।", "तुमचा वर्कआउट आणि इतिहास तुमचाच राहील.", "थारा वर्कआउट अर इतिहास थारा ए रहवैगा।"],
+ "Everything you log is yours to keep.": ["जो भी लॉग करें, वह आपका ही रहेगा।", "ਜੋ ਵੀ ਲੌਗ ਕਰੋ, ਉਹ ਤੁਹਾਡਾ ਹੀ ਰਹੇਗਾ।", "तुम्ही नोंदवलेले सर्व तुमचेच राहील.", "जो बी लिखो, वो थारा ए रहवैगा।"],
+ "Get Pro": ["Pro लें", "Pro ਲਓ", "Pro घ्या", "Pro ल्यो"],
+ "Extend": ["बढ़ाएँ", "ਵਧਾਓ", "वाढवा", "बधाओ"],
+ "One payment.": ["एक बार भुगतान।", "ਇੱਕ ਵਾਰ ਭੁਗਤਾਨ।", "एकदाच पैसे.", "एक बार भुगतान।"],
+ ", does not renew.": [", अपने आप रिन्यू नहीं होगा।", ", ਆਪਣੇ ਆਪ ਰੀਨਿਊ ਨਹੀਂ ਹੋਵੇਗਾ।", ", आपोआप रिन्यू होत नाही.", ", अपणे आप रिन्यू ना होवै।"],
+ "Test build: no money moves.": ["टेस्ट बिल्ड: कोई पैसा नहीं कटता।", "ਟੈਸਟ ਬਿਲਡ: ਕੋਈ ਪੈਸਾ ਨਹੀਂ ਕੱਟਦਾ।", "टेस्ट बिल्ड: पैसे कापले जात नाहीत.", "टेस्ट बिल्ड: कोए पीसा ना कटदा।"],
+ "Everything in Pro": ["Pro में सब कुछ", "Pro ਵਿੱਚ ਸਭ ਕੁਝ", "Pro मध्ये सर्व काही", "Pro म्हं सब कुछ"],
+ "3D body map: recovery view": ["3D बॉडी मैप: रिकवरी व्यू", "3D ਬਾਡੀ ਮੈਪ: ਰਿਕਵਰੀ ਵਿਊ", "3D बॉडी मॅप: रिकव्हरी व्ह्यू", "3D बॉडी मैप: रिकवरी व्यू"],
+ "3D body map: workload, strength and fuel views": ["3D बॉडी मैप: वर्कलोड, ताकत और फ़्यूल व्यू", "3D ਬਾਡੀ ਮੈਪ: ਵਰਕਲੋਡ, ਤਾਕਤ ਅਤੇ ਫ਼ਿਊਲ ਵਿਊ", "3D बॉडी मॅप: वर्कलोड, ताकद आणि आहार व्ह्यू", "3D बॉडी मैप: वर्कलोड, ताकत अर खुराक व्यू"],
+ "Progress photos: before and after, ready to share": ["प्रोग्रेस फ़ोटो: पहले और बाद की, शेयर के लिए तैयार", "ਪ੍ਰੋਗਰੈੱਸ ਫ਼ੋਟੋਆਂ: ਪਹਿਲਾਂ ਤੇ ਬਾਅਦ ਦੀਆਂ, ਸਾਂਝਾ ਕਰਨ ਲਈ ਤਿਆਰ", "प्रगतीचे फोटो: आधी आणि नंतर, शेअरसाठी तयार", "प्रोग्रेस फोटो: पहल्यां अर बाद की, शेयर खात्तर तैयार"],
+ "Personal bests and lift history": ["पर्सनल बेस्ट और लिफ़्ट का इतिहास", "ਨਿੱਜੀ ਬੈਸਟ ਅਤੇ ਲਿਫ਼ਟ ਦਾ ਇਤਿਹਾਸ", "वैयक्तिक बेस्ट आणि लिफ्टचा इतिहास", "पर्सनल बेस्ट अर लिफ्ट का इतिहास"],
+ "Steps, sleep and weight with 7-day trends": ["कदम, नींद और वज़न, 7 दिन के रुझान के साथ", "ਕਦਮ, ਨੀਂਦ ਅਤੇ ਭਾਰ, 7 ਦਿਨਾਂ ਦੇ ਰੁਝਾਨ ਨਾਲ", "पावले, झोप आणि वजन, 7 दिवसांच्या कलासह", "कदम, नींद अर वजन, 7 दिन के रुझान गेल"],
+ "Train smarter": ["समझदारी से ट्रेन करें", "ਸਮਝਦਾਰੀ ਨਾਲ ਟ੍ਰੇਨ ਕਰੋ", "हुशारीने ट्रेन करा", "समझदारी तै ट्रेन करो"],
+ "Understand your body": ["अपने शरीर को समझें", "ਆਪਣੇ ਸਰੀਰ ਨੂੰ ਸਮਝੋ", "आपले शरीर समजून घ्या", "अपणे शरीर नै समझो"],
+ "Eat right": ["सही खाएँ", "ਸਹੀ ਖਾਓ", "योग्य खा", "सही खाओ"],
+ "Daily protein and calorie targets": ["रोज़ के प्रोटीन और कैलोरी लक्ष्य", "ਰੋਜ਼ਾਨਾ ਪ੍ਰੋਟੀਨ ਅਤੇ ਕੈਲੋਰੀ ਟੀਚੇ", "रोजची प्रोटीन आणि कॅलरी लक्ष्ये", "रोज के प्रोटीन अर कैलोरी लक्ष्य"],
+ "Protein plan: how much to eat, and when, around training": ["प्रोटीन प्लान: ट्रेनिंग के आसपास कितना और कब खाएँ", "ਪ੍ਰੋਟੀਨ ਪਲਾਨ: ਟ੍ਰੇਨਿੰਗ ਦੇ ਆਲੇ-ਦੁਆਲੇ ਕਿੰਨਾ ਅਤੇ ਕਦੋਂ ਖਾਣਾ", "प्रोटीन प्लॅन: ट्रेनिंगच्या आसपास किती आणि कधी खावे", "प्रोटीन प्लान: ट्रेनिंग के आसपास कितना अर कद खाणा"],
+ "Food logging with one-tap repeats": ["एक टैप में दोबारा खाना लॉग करें", "ਇੱਕ ਟੈਪ ਵਿੱਚ ਦੁਬਾਰਾ ਖਾਣਾ ਲੌਗ ਕਰੋ", "एका टॅपमध्ये पुन्हा जेवण नोंदवा", "एक टैप म्हं दोबारा खाणा लिखो"],
+ "Learn and stay on track": ["सीखें और टिके रहें", "ਸਿੱਖੋ ਅਤੇ ਟਿਕੇ ਰਹੋ", "शिका आणि टिकून राहा", "सीखो अर टिके रहो"],
+ "Floor: fresh cards every time you open it": ["फ़्लोर: हर बार खोलने पर नए कार्ड", "ਫ਼ਲੋਰ: ਹਰ ਵਾਰ ਖੋਲ੍ਹਣ 'ਤੇ ਨਵੇਂ ਕਾਰਡ", "फ्लोअर: प्रत्येक वेळी उघडल्यावर नवे कार्ड", "फ्लोर: हर बार खोलण पै नए कार्ड"],
+ "10 a day": ["रोज़ 10", "ਰੋਜ਼ 10", "दररोज 10", "रोज 10"],
+ "Endless": ["बिना सीमा", "ਬਿਨਾਂ ਹੱਦ", "अमर्याद", "बिना हद"],
+ "Lessons, gym words and Ask": ["पाठ, जिम के शब्द और पूछें", "ਪਾਠ, ਜਿਮ ਦੇ ਸ਼ਬਦ ਅਤੇ ਪੁੱਛੋ", "धडे, जिमचे शब्द आणि विचारा", "पाठ, जिम के सबद अर पूछो"],
+ "Your weekly story and share cards": ["आपकी हफ़्ते की कहानी और शेयर कार्ड", "ਤੁਹਾਡੀ ਹਫ਼ਤੇ ਦੀ ਕਹਾਣੀ ਅਤੇ ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਕਾਰਡ", "तुमची आठवड्याची कथा आणि शेअर कार्ड", "थारी हफ्ते की कहाणी अर शेयर कार्ड"],
+ "Extras": ["और भी", "ਹੋਰ ਵੀ", "आणखी", "और बी"],
+ "Health Connect, backups and music controls": ["हेल्थ कनेक्ट, बैकअप और म्यूज़िक कंट्रोल", "ਹੈਲਥ ਕਨੈਕਟ, ਬੈਕਅੱਪ ਅਤੇ ਮਿਊਜ਼ਿਕ ਕੰਟਰੋਲ", "हेल्थ कनेक्ट, बॅकअप आणि म्युझिक कंट्रोल", "हेल्थ कनेक्ट, बैकअप अर म्यूजिक कंट्रोल"],
+ "Family plan: up to 4 people on one plan": ["फ़ैमिली प्लान: एक प्लान में 4 लोग तक", "ਫ਼ੈਮਿਲੀ ਪਲਾਨ: ਇੱਕ ਪਲਾਨ ਵਿੱਚ 4 ਲੋਕਾਂ ਤੱਕ", "फॅमिली प्लॅन: एका प्लॅनमध्ये 4 जणांपर्यंत", "फैमिली प्लान: एक प्लान म्हं 4 माणस तक"],
+ "Partner-gym member price": ["पार्टनर जिम के मेंबर का दाम", "ਪਾਰਟਨਰ ਜਿਮ ਮੈਂਬਰ ਦੀ ਕੀਮਤ", "पार्टनर जिम सदस्यांची किंमत", "पार्टनर जिम के मेंबर का दाम"],
+ "How your free days work": ["आपके फ़्री दिन कैसे चलते हैं", "ਤੁਹਾਡੇ ਮੁਫ਼ਤ ਦਿਨ ਕਿਵੇਂ ਚੱਲਦੇ ਹਨ", "तुमचे फ्री दिवस कसे चालतात", "थारे फ्री दिन क्यूकर चालैं सैं"],
+ "They start when you finish your first workout": ["पहला वर्कआउट पूरा होते ही शुरू होते हैं", "ਪਹਿਲਾ ਵਰਕਆਊਟ ਪੂਰਾ ਹੁੰਦੇ ਹੀ ਸ਼ੁਰੂ ਹੁੰਦੇ ਹਨ", "पहिला वर्कआउट पूर्ण झाल्यावर सुरू होतात", "पहला वर्कआउट पूरा होते ए शुरू होवैं सैं"],
+ "We tell you the day before they end": ["ख़त्म होने से एक दिन पहले हम बताते हैं", "ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਇੱਕ ਦਿਨ ਪਹਿਲਾਂ ਅਸੀਂ ਦੱਸਦੇ ਹਾਂ", "संपण्याच्या आदल्या दिवशी आम्ही सांगतो", "खतम होण तै एक दिन पहल्यां हम बतावैंगे"],
+ "Nothing is charged; you choose": ["कोई पैसा नहीं कटता, फ़ैसला आपका", "ਕੋਈ ਪੈਸਾ ਨਹੀਂ ਕੱਟਦਾ, ਫ਼ੈਸਲਾ ਤੁਹਾਡਾ", "पैसे कापले जात नाहीत, निर्णय तुमचा", "कोए पीसा ना कटै, फैसला थारा"],
+ "Pay with": ["भुगतान का तरीका", "ਭੁਗਤਾਨ ਦਾ ਤਰੀਕਾ", "पैसे कसे द्याल", "भुगतान का तरीका"],
+ "Google Pay, PhonePe, Paytm, any UPI app": ["गूगल पे, फ़ोनपे, पेटीएम, कोई भी यूपीआई ऐप", "ਗੂਗਲ ਪੇ, ਫ਼ੋਨਪੇ, ਪੇਟੀਐਮ, ਕੋਈ ਵੀ ਯੂਪੀਆਈ ਐਪ", "गूगल पे, फोनपे, पेटीएम, कोणतेही यूपीआय अ‍ॅप", "गूगल पे, फोनपे, पेटीएम, कोए बी यूपीआई ऐप"],
+ "Card": ["कार्ड", "ਕਾਰਡ", "कार्ड", "कार्ड"],
+ "Debit or credit card": ["डेबिट या क्रेडिट कार्ड", "ਡੈਬਿਟ ਜਾਂ ਕ੍ਰੈਡਿਟ ਕਾਰਡ", "डेबिट किंवा क्रेडिट कार्ड", "डेबिट या क्रेडिट कार्ड"],
+ "Pay at your gym": ["अपने जिम में दें", "ਆਪਣੇ ਜਿਮ ਵਿੱਚ ਦਿਓ", "आपल्या जिममध्ये द्या", "अपणे जिम म्हं द्यो"],
+ "Cash or UPI at the front desk": ["रिसेप्शन पर नकद या यूपीआई", "ਰਿਸੈਪਸ਼ਨ 'ਤੇ ਨਕਦ ਜਾਂ ਯੂਪੀਆਈ", "रिसेप्शनवर रोख किंवा यूपीआय", "रिसेप्शन पै नकद या यूपीआई"],
+ "Simulated payment. In the live app this is Google Play or Razorpay.": ["यह दिखावटी भुगतान है। असली ऐप में गूगल प्ले या रेज़रपे होगा।", "ਇਹ ਨਕਲੀ ਭੁਗਤਾਨ ਹੈ। ਅਸਲੀ ਐਪ ਵਿੱਚ ਗੂਗਲ ਪਲੇ ਜਾਂ ਰੇਜ਼ਰਪੇ ਹੋਵੇਗਾ।", "हे नमुना पेमेंट आहे. खऱ्या अ‍ॅपमध्ये गूगल प्ले किंवा रेझरपे असेल.", "यो दिखावटी भुगतान सै। असली ऐप म्हं गूगल प्ले या रेजरपे होवैगा।"],
+ "Welcome to Pro": ["Pro में स्वागत है", "Pro ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ", "Pro मध्ये स्वागत आहे", "Pro म्हं स्वागत सै"],
+ "Here’s what you just unlocked": ["देखिए आपके लिए क्या खुला", "ਵੇਖੋ ਤੁਹਾਡੇ ਲਈ ਕੀ ਖੁੱਲ੍ਹਿਆ", "तुमच्यासाठी काय उघडले ते पहा", "देखो थारे खात्तर के खुल्या"],
+ "A 30-second tour. Tap “Show me” on anything to jump straight to it.": ["30 सेकंड का टूर। किसी भी चीज़ पर सीधे जाने के लिए “मुझे दिखाएँ” दबाएँ।", "30 ਸਕਿੰਟ ਦਾ ਟੂਰ। ਕਿਸੇ ਵੀ ਚੀਜ਼ 'ਤੇ ਸਿੱਧੇ ਜਾਣ ਲਈ “ਮੈਨੂੰ ਦਿਖਾਓ” ਦਬਾਓ।", "30 सेकंदांची टूर. थेट जाण्यासाठी “मला दाखवा” दाबा.", "30 सेकंड का टूर। किसे बी चीज पै सीधे जाण खात्तर “मन्नै दिखाओ” दबाओ।"],
+ "Start the tour": ["टूर शुरू करें", "ਟੂਰ ਸ਼ੁਰੂ ਕਰੋ", "टूर सुरू करा", "टूर शुरू करो"],
+ "Show me": ["मुझे दिखाएँ", "ਮੈਨੂੰ ਦਿਖਾਓ", "मला दाखवा", "मन्नै दिखाओ"],
+ "Next": ["आगे", "ਅੱਗੇ", "पुढे", "आग्गै"],
+ "Start using Pro": ["Pro इस्तेमाल करें", "Pro ਵਰਤੋ", "Pro वापरा", "Pro बरतो"],
+ "Your body, in 3D": ["आपका शरीर, 3D में", "ਤੁਹਾਡਾ ਸਰੀਰ, 3D ਵਿੱਚ", "तुमचे शरीर, 3D मध्ये", "थारा शरीर, 3D म्हं"],
+ "Every muscle you train lights up by how hard it worked and how rested it is. Spin it, tap a muscle, see its history.": ["हर मसल अपनी मेहनत और आराम के हिसाब से चमकती है। घुमाएँ, मसल पर टैप करें, इतिहास देखें।", "ਹਰ ਮਾਸਪੇਸ਼ੀ ਆਪਣੀ ਮਿਹਨਤ ਅਤੇ ਆਰਾਮ ਮੁਤਾਬਕ ਚਮਕਦੀ ਹੈ। ਘੁਮਾਓ, ਮਾਸਪੇਸ਼ੀ 'ਤੇ ਟੈਪ ਕਰੋ, ਇਤਿਹਾਸ ਵੇਖੋ।", "प्रत्येक स्नायू मेहनत आणि विश्रांतीनुसार उजळतो. फिरवा, स्नायूवर टॅप करा, इतिहास पहा.", "हर मसल अपणी मेहनत अर आराम के हिसाब तै चमकै सै। घुमाओ, मसल पै टैप करो, इतिहास देखो।"],
+ "Each exercise suggests the weight and reps to beat last time, so every session moves you forward.": ["हर एक्सरसाइज़ पिछली बार से आगे का वज़न और रेप्स बताती है, ताकि हर सेशन आपको आगे बढ़ाए।", "ਹਰ ਕਸਰਤ ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਅੱਗੇ ਦਾ ਭਾਰ ਅਤੇ ਰੈਪ ਦੱਸਦੀ ਹੈ, ਤਾਂ ਜੋ ਹਰ ਸੈਸ਼ਨ ਤੁਹਾਨੂੰ ਅੱਗੇ ਵਧਾਏ।", "प्रत्येक व्यायाम मागच्या वेळेपेक्षा पुढचे वजन आणि रेप्स सुचवतो, म्हणजे प्रत्येक सत्र तुम्हाला पुढे नेते.", "हर कसरत पिछली बार तै आग्गै का वजन अर रेप बतावै सै, ताके हर सेशन थमनै आग्गै बधावै।"],
+ "Protein, planned around you": ["आपके हिसाब से प्रोटीन", "ਤੁਹਾਡੇ ਮੁਤਾਬਕ ਪ੍ਰੋਟੀਨ", "तुमच्यानुसार प्रोटीन", "थारे हिसाब तै प्रोटीन"],
+ "How much to eat and when, built from your weight, goal and training. Reminders only if you want them.": ["कितना और कब खाएँ, आपके वज़न, लक्ष्य और ट्रेनिंग से तय। रिमाइंडर तभी जब आप चाहें।", "ਕਿੰਨਾ ਅਤੇ ਕਦੋਂ ਖਾਣਾ, ਤੁਹਾਡੇ ਭਾਰ, ਟੀਚੇ ਅਤੇ ਟ੍ਰੇਨਿੰਗ ਤੋਂ ਤੈਅ। ਰਿਮਾਈਂਡਰ ਤਾਂ ਹੀ ਜੇ ਤੁਸੀਂ ਚਾਹੋ।", "किती आणि कधी खावे, तुमच्या वजन, लक्ष्य आणि ट्रेनिंगवरून. रिमाइंडर फक्त तुम्हाला हवे असल्यास.", "कितना अर कद खाणा, थारे वजन, लक्ष्य अर ट्रेनिंग तै तय। रिमाइंडर तबे जद थम चाहो।"],
+ "Photos and share cards": ["फ़ोटो और शेयर कार्ड", "ਫ਼ੋਟੋਆਂ ਅਤੇ ਸਾਂਝੇ ਕਾਰਡ", "फोटो आणि शेअर कार्ड", "फोटो अर शेयर कार्ड"],
+ "Private progress photos you can compare side by side, and clean cards to show off your week.": ["निजी प्रोग्रेस फ़ोटो जिनकी साथ-साथ तुलना करें, और अपना हफ़्ता दिखाने के लिए साफ़ कार्ड।", "ਨਿੱਜੀ ਪ੍ਰੋਗਰੈੱਸ ਫ਼ੋਟੋਆਂ ਜਿਨ੍ਹਾਂ ਦੀ ਨਾਲ-ਨਾਲ ਤੁਲਨਾ ਕਰੋ, ਅਤੇ ਆਪਣਾ ਹਫ਼ਤਾ ਦਿਖਾਉਣ ਲਈ ਸਾਫ਼ ਕਾਰਡ।", "शेजारी ठेवून तुलना करता येणारे खासगी फोटो, आणि तुमचा आठवडा दाखवणारे सुंदर कार्ड.", "निजी प्रोग्रेस फोटो जिनकी साथ-साथ तुलना करो, अर अपणा हफ्ता दिखाण खात्तर साफ कार्ड।"],
+ "A Floor that never runs out": ["कभी ख़त्म न होने वाला फ़्लोर", "ਕਦੇ ਨਾ ਮੁੱਕਣ ਵਾਲਾ ਫ਼ਲੋਰ", "कधीही न संपणारा फ्लोअर", "कदे खतम ना होण आळा फ्लोर"],
+ "Keep scrolling. New cards keep coming, picked from how you train.": ["स्क्रोल करते रहें। आपकी ट्रेनिंग के हिसाब से नए कार्ड आते रहेंगे।", "ਸਕ੍ਰੋਲ ਕਰਦੇ ਰਹੋ। ਤੁਹਾਡੀ ਟ੍ਰੇਨਿੰਗ ਮੁਤਾਬਕ ਨਵੇਂ ਕਾਰਡ ਆਉਂਦੇ ਰਹਿਣਗੇ।", "स्क्रोल करत राहा. तुमच्या ट्रेनिंगनुसार नवे कार्ड येत राहतील.", "स्क्रोल करते रहो। थारी ट्रेनिंग के हिसाब तै नए कार्ड आते रहवैंगे।"],
+ "Your free Pro days end tomorrow": ["आपके फ़्री Pro दिन कल ख़त्म होंगे", "ਤੁਹਾਡੇ ਮੁਫ਼ਤ Pro ਦਿਨ ਕੱਲ੍ਹ ਖ਼ਤਮ ਹੋਣਗੇ", "तुमचे फ्री Pro दिवस उद्या संपतील", "थारे फ्री Pro दिन काल खतम होवैंगे"],
+ "Nothing is charged and nothing you logged goes away. Targets, the full body map and your protein plan pause.": ["कोई पैसा नहीं कटेगा और आपका लॉग कहीं नहीं जाएगा। लक्ष्य, पूरा बॉडी मैप और प्रोटीन प्लान रुक जाएँगे।", "ਕੋਈ ਪੈਸਾ ਨਹੀਂ ਕੱਟੇਗਾ ਅਤੇ ਤੁਹਾਡਾ ਲੌਗ ਕਿਤੇ ਨਹੀਂ ਜਾਵੇਗਾ। ਟੀਚੇ, ਪੂਰਾ ਬਾਡੀ ਮੈਪ ਅਤੇ ਪ੍ਰੋਟੀਨ ਪਲਾਨ ਰੁਕ ਜਾਣਗੇ।", "पैसे कापले जाणार नाहीत आणि नोंदी कुठेही जाणार नाहीत. लक्ष्ये, पूर्ण बॉडी मॅप आणि प्रोटीन प्लॅन थांबतील.", "कोए पीसा ना कटैगा अर थारा लिख्या कित्तै ना जावैगा। लक्ष्य, पूरा बॉडी मैप अर प्रोटीन प्लान रुक ज्यांगे।"],
+ "Got it": ["ठीक है", "ਠੀਕ ਹੈ", "ठीक आहे", "ठीक सै"],
+ "See plans": ["प्लान देखें", "ਪਲਾਨ ਵੇਖੋ", "प्लॅन पहा", "प्लान देखो"],
+ "See Pro plans": ["Pro प्लान देखें", "Pro ਪਲਾਨ ਵੇਖੋ", "Pro प्लॅन पहा", "Pro प्लान देखो"],
+ "See prices": ["दाम देखें", "ਕੀਮਤਾਂ ਵੇਖੋ", "किमती पहा", "दाम देखो"],
+ "You are on Free now": ["अब आप फ़्री पर हैं", "ਹੁਣ ਤੁਸੀਂ ਮੁਫ਼ਤ 'ਤੇ ਹੋ", "आता तुम्ही फ्रीवर आहात", "इब थम फ्री पै सो"],
+ "Your workout is safe.": ["आपका वर्कआउट सुरक्षित है।", "ਤੁਹਾਡਾ ਵਰਕਆਊਟ ਸੁਰੱਖਿਅਤ ਹੈ।", "तुमचा वर्कआउट सुरक्षित आहे.", "थारा वर्कआउट सुरक्षित सै।"],
+ "Continue with Free": ["फ़्री के साथ जारी रखें", "ਮੁਫ਼ਤ ਨਾਲ ਜਾਰੀ ਰੱਖੋ", "फ्रीसह पुढे चला", "फ्री गेल जारी राखो"],
+ "Which days can you train?": ["आप किन दिनों ट्रेन कर सकते हैं?", "ਤੁਸੀਂ ਕਿਹੜੇ ਦਿਨ ਟ੍ਰੇਨ ਕਰ ਸਕਦੇ ਹੋ?", "तुम्ही कोणत्या दिवशी ट्रेन करू शकता?", "थम किन दिनां ट्रेन कर सको सो?"],
+ "Pick at least one day": ["कम से कम एक दिन चुनें", "ਘੱਟੋ-ਘੱਟ ਇੱਕ ਦਿਨ ਚੁਣੋ", "किमान एक दिवस निवडा", "कम तै कम एक दिन चुणो"],
+ "1 day a week": ["हफ़्ते में 1 दिन", "ਹਫ਼ਤੇ ਵਿੱਚ 1 ਦਿਨ", "आठवड्यात 1 दिवस", "हफ्ते म्हं 1 दिन"],
+ "Remind me on those days": ["उन दिनों मुझे याद दिलाएँ", "ਉਨ੍ਹਾਂ ਦਿਨਾਂ ਮੈਨੂੰ ਯਾਦ ਕਰਾਓ", "त्या दिवशी मला आठवण करा", "उन दिनां मन्नै याद दिवाओ"],
+ "Your name": ["आपका नाम", "ਤੁਹਾਡਾ ਨਾਮ", "तुमचे नाव", "थारा नाम"],
+ "Here is your week": ["यह रहा आपका हफ़्ता", "ਇਹ ਰਿਹਾ ਤੁਹਾਡਾ ਹਫ਼ਤਾ", "हा तुमचा आठवडा", "यो रह्या थारा हफ्ता"],
+ "steps a day": ["कदम रोज़", "ਕਦਮ ਰੋਜ਼", "पावले दररोज", "कदम रोज"],
+ "protein a day": ["प्रोटीन रोज़", "ਪ੍ਰੋਟੀਨ ਰੋਜ਼", "प्रोटीन दररोज", "प्रोटीन रोज"],
+ "kcal a day": ["kcal रोज़", "kcal ਰੋਜ਼", "kcal दररोज", "kcal रोज"],
+ "Finish your first workout and 3 days of Pro open by themselves. No payment needed.": ["पहला वर्कआउट पूरा करें और 3 दिन का Pro अपने आप खुल जाएगा। कोई भुगतान नहीं।", "ਪਹਿਲਾ ਵਰਕਆਊਟ ਪੂਰਾ ਕਰੋ ਅਤੇ 3 ਦਿਨਾਂ ਦਾ Pro ਆਪਣੇ ਆਪ ਖੁੱਲ੍ਹ ਜਾਵੇਗਾ। ਕੋਈ ਭੁਗਤਾਨ ਨਹੀਂ।", "पहिला वर्कआउट पूर्ण करा आणि 3 दिवसांचे Pro आपोआप उघडेल. पैसे लागत नाहीत.", "पहला वर्कआउट पूरा करो अर 3 दिन का Pro अपणे आप खुल ज्यागा। कोए भुगतान ना।"],
+ "You can change all of this later. Calories use the Mifflin-St Jeor formula.": ["यह सब आप बाद में बदल सकते हैं। कैलोरी मिफ़्लिन-सेंट जिओर फ़ॉर्मूले से।", "ਇਹ ਸਭ ਤੁਸੀਂ ਬਾਅਦ ਵਿੱਚ ਬਦਲ ਸਕਦੇ ਹੋ। ਕੈਲੋਰੀ ਮਿਫ਼ਲਿਨ-ਸੇਂਟ ਜਿਓਰ ਫ਼ਾਰਮੂਲੇ ਨਾਲ।", "हे सर्व नंतर बदलता येते. कॅलरी मिफ्लिन-सेंट जिओर सूत्राने.", "यो सब थम बाद म्हं बदल सको सो। कैलोरी मिफ्लिन-सेंट जिओर फार्मूले तै।"],
+ "Save my plan": ["मेरा प्लान सेव करें", "ਮੇਰਾ ਪਲਾਨ ਸੇਵ ਕਰੋ", "माझा प्लॅन सेव्ह करा", "मेरा प्लान सेव करो"],
+ "I will build my own workout": ["अपना वर्कआउट ख़ुद बनाना है", "ਆਪਣਾ ਵਰਕਆਊਟ ਖ਼ੁਦ ਬਣਾਉਣਾ ਹੈ", "मी माझा वर्कआउट स्वतः बनवेन", "अपणा वर्कआउट खुद बणाणा सै"],
+ "You will build your own workout": ["आप अपना वर्कआउट ख़ुद बनाएँगे", "ਤੁਸੀਂ ਆਪਣਾ ਵਰਕਆਊਟ ਖ਼ੁਦ ਬਣਾਓਗੇ", "तुम्ही तुमचा वर्कआउट स्वतः बनवाल", "थम अपणा वर्कआउट खुद बणाओगे"],
+ "Tap to use a suggested plan instead": ["सुझाया गया प्लान लेने के लिए टैप करें", "ਸੁਝਾਇਆ ਪਲਾਨ ਵਰਤਣ ਲਈ ਟੈਪ ਕਰੋ", "सुचवलेला प्लॅन वापरण्यासाठी टॅप करा", "सुझाया प्लान लेण खात्तर टैप करो"],
+ "So food ideas fit your plate.": ["ताकि खाने के सुझाव आपकी थाली के हिसाब से हों।", "ਤਾਂ ਜੋ ਖਾਣੇ ਦੇ ਸੁਝਾਅ ਤੁਹਾਡੀ ਥਾਲੀ ਮੁਤਾਬਕ ਹੋਣ।", "म्हणजे जेवणाच्या सूचना तुमच्या ताटाला साजेशा असतील.", "ताके खाणे के सुझाव थारी थाळी के हिसाब तै हों।"],
+ "What will you train today?": ["आज क्या ट्रेन करेंगे?", "ਅੱਜ ਕੀ ਟ੍ਰੇਨ ਕਰੋਗੇ?", "आज काय ट्रेन करणार?", "आज के ट्रेन करोगे?"],
+ "Log this day": ["इस दिन का लॉग करें", "ਇਸ ਦਿਨ ਦਾ ਲੌਗ ਕਰੋ", "या दिवसाची नोंद करा", "इस दिन का लिखो"],
+ "Pick your exercises once. Next time they are ready with your last weights.": ["एक्सरसाइज़ एक बार चुनें। अगली बार वे आपके पिछले वज़न के साथ तैयार मिलेंगी।", "ਕਸਰਤਾਂ ਇੱਕ ਵਾਰ ਚੁਣੋ। ਅਗਲੀ ਵਾਰ ਉਹ ਤੁਹਾਡੇ ਪਿਛਲੇ ਭਾਰ ਨਾਲ ਤਿਆਰ ਮਿਲਣਗੀਆਂ।", "व्यायाम एकदाच निवडा. पुढच्या वेळी ते मागच्या वजनासह तयार असतील.", "कसरत एक बार चुणो। आगली बार वे थारे पिछले वजन गेल तैयार मिलैंगी।"],
+ "Pick exercises": ["एक्सरसाइज़ चुनें", "ਕਸਰਤਾਂ ਚੁਣੋ", "व्यायाम निवडा", "कसरत चुणो"],
+ "Edit": ["बदलें", "ਬਦਲੋ", "बदला", "बदलो"],
+ "Normal": ["सामान्य", "ਆਮ", "सामान्य", "सामान्य"],
+ "Optional, and it stays on your phone. We'll choose gentler exercises and targets. This isn't medical advice; check with your doctor if you're unsure.": ["ज़रूरी नहीं, और यह आपके फ़ोन में ही रहता है। हम हल्की एक्सरसाइज़ और लक्ष्य चुनेंगे। यह डॉक्टरी सलाह नहीं है; शक हो तो अपने डॉक्टर से पूछें।", "ਜ਼ਰੂਰੀ ਨਹੀਂ, ਅਤੇ ਇਹ ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਹੀ ਰਹਿੰਦਾ ਹੈ। ਅਸੀਂ ਹਲਕੀਆਂ ਕਸਰਤਾਂ ਅਤੇ ਟੀਚੇ ਚੁਣਾਂਗੇ। ਇਹ ਡਾਕਟਰੀ ਸਲਾਹ ਨਹੀਂ; ਸ਼ੱਕ ਹੋਵੇ ਤਾਂ ਆਪਣੇ ਡਾਕਟਰ ਨੂੰ ਪੁੱਛੋ।", "ऐच्छिक आहे आणि हे तुमच्या फोनमध्येच राहते. आम्ही सोपे व्यायाम आणि लक्ष्ये निवडू. हा वैद्यकीय सल्ला नाही; शंका असल्यास डॉक्टरांना विचारा.", "जरूरी ना सै, अर यो थारे फोन म्हं ए रहवै सै। हम हल्की कसरत अर लक्ष्य चुणैंगे। या डाक्टरी सलाह ना सै; शक हो तो अपणे डाक्टर तै पूछो।"],
+ "min": ["मिनट", "ਮਿੰਟ", "मिनिटे", "मिनट"],
+ "You're on Pro": ["अब आप Pro पर हैं", "ਹੁਣ ਤੁਸੀਂ Pro 'ਤੇ ਹੋ", "आता तुम्ही Pro वर आहात", "इब थम Pro पै सो"],
+ "Start training": ["ट्रेनिंग शुरू करें", "ਟ੍ਰੇਨਿੰਗ ਸ਼ੁਰੂ ਕਰੋ", "ट्रेनिंग सुरू करा", "ट्रेनिंग शुरू करो"],
+ "Processing…": ["हो रहा है…", "ਹੋ ਰਿਹਾ ਹੈ…", "सुरू आहे…", "होण लागरया सै…"]};
+ const NR = [
+ ["^(\\d+) of (\\d+)$", "$2 में से $1", "$2 ਵਿੱਚੋਂ $1", "$2 पैकी $1", "$2 म्हं तै $1"],
+ ["^Save (\\d+) days? a week$", "हफ़्ते में $1 दिन सेव करें", "ਹਫ਼ਤੇ ਵਿੱਚ $1 ਦਿਨ ਸੇਵ ਕਰੋ", "आठवड्यात $1 दिवस सेव्ह करा", "हफ्ते म्हं $1 दिन सेव करो"],
+ ["^(\\d+) days a week$", "हफ़्ते में $1 दिन", "ਹਫ਼ਤੇ ਵਿੱਚ $1 ਦਿਨ", "आठवड्यात $1 दिवस", "हफ्ते म्हं $1 दिन"],
+ ["^Last done (.+) · (\\d+) sets in (\\d+) min\\. Beat it today\\.$", "पिछली बार {1} · $3 मिनट में $2 सेट। आज इससे आगे बढ़ें।", "ਪਿਛਲੀ ਵਾਰ {1} · $3 ਮਿੰਟਾਂ ਵਿੱਚ $2 ਸੈੱਟ। ਅੱਜ ਇਸ ਤੋਂ ਅੱਗੇ ਵਧੋ।", "मागच्या वेळी {1} · $3 मिनिटांत $2 सेट. आज त्याच्या पुढे जा.", "पिछली बार {1} · $3 मिनट म्हं $2 सेट। आज इसतै आग्गै बधो।"],
+ ["^Up ([\\d.]+) kg from last time$", "पिछली बार से $1 kg ज़्यादा", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ $1 kg ਵੱਧ", "मागच्या वेळेपेक्षा $1 kg जास्त", "पिछली बार तै $1 kg बत्ती"],
+ ["^exercise (\\d+) of (\\d+)$", "$2 में से एक्सरसाइज़ $1", "$2 ਵਿੱਚੋਂ ਕਸਰਤ $1", "$2 पैकी व्यायाम $1", "$2 म्हं तै कसरत $1"],
+ ["^(\\d+)/(\\d+) sets done today$", "आज $2 में से $1 सेट हुए", "ਅੱਜ $2 ਵਿੱਚੋਂ $1 ਸੈੱਟ ਹੋਏ", "आज $2 पैकी $1 सेट झाले", "आज $2 म्हं तै $1 सेट होए"],
+ ["^· (\\d+) logged$", "· $1 लॉग हुए", "· $1 ਲੌਗ ਹੋਏ", "· $1 नोंदवले", "· $1 लिखे"],
+ ["^· (\\d+)–(\\d+) reps$", "· $1–$2 रेप्स", "· $1–$2 ਰੈਪ", "· $1–$2 रेप्स", "· $1–$2 रेप"],
+ ["^Add (\\d+) exercises?$", "$1 एक्सरसाइज़ जोड़ें", "$1 ਕਸਰਤਾਂ ਜੋੜੋ", "$1 व्यायाम जोडा", "$1 कसरत जोड़ो"],
+ ["^Create “(.+)”$", "“$1” बनाएँ", "“$1” ਬਣਾਓ", "“$1” तयार करा", "“$1” बणाओ"],
+ ["^Update set (\\d+)$", "सेट $1 बदलें", "ਸੈੱਟ $1 ਬਦਲੋ", "सेट $1 बदला", "सेट $1 बदलो"],
+ ["^(\\d+) sets left$", "$1 सेट बाकी", "$1 ਸੈੱਟ ਬਾਕੀ", "$1 सेट बाकी", "$1 सेट बाकी"],
+ ["^(\\d+) personal bests$", "$1 पर्सनल बेस्ट", "$1 ਨਿੱਜੀ ਬੈਸਟ", "$1 वैयक्तिक बेस्ट", "$1 पर्सनल बेस्ट"],
+ ["^Pro sets one for each of your (\\d+) exercises, from what you lifted today\\.$", "आज आपने जितना उठाया, उससे Pro आपकी सभी $1 एक्सरसाइज़ का लक्ष्य तय करता है।", "ਅੱਜ ਤੁਸੀਂ ਜਿੰਨਾ ਚੁੱਕਿਆ, ਉਸ ਤੋਂ Pro ਤੁਹਾਡੀਆਂ ਸਾਰੀਆਂ $1 ਕਸਰਤਾਂ ਦਾ ਟੀਚਾ ਤੈਅ ਕਰਦਾ ਹੈ।", "आज तुम्ही जे उचलले त्यावरून Pro तुमच्या सर्व $1 व्यायामांचे लक्ष्य ठरवते.", "आज थमनै जितना ठाया, उसतै Pro थारी सारी $1 कसरतां का लक्ष्य तय करै सै।"],
+ ["^Pro has one ready for each of your (\\d+) exercises\\.$", "Pro ने आपकी सभी $1 एक्सरसाइज़ के लिए ऐसा लक्ष्य तैयार कर रखा है।", "Pro ਨੇ ਤੁਹਾਡੀਆਂ ਸਾਰੀਆਂ $1 ਕਸਰਤਾਂ ਲਈ ਅਜਿਹਾ ਟੀਚਾ ਤਿਆਰ ਰੱਖਿਆ ਹੈ।", "Pro ने तुमच्या सर्व $1 व्यायामांसाठी असे लक्ष्य तयार ठेवले आहे.", "Pro नै थारी सारी $1 कसरतां खात्तर इसा लक्ष्य तैयार कर राख्या सै।"],
+ ["^All (\\d+) of your workouts are yours to keep\\.$", "आपके सभी $1 वर्कआउट आपके ही रहेंगे।", "ਤੁਹਾਡੇ ਸਾਰੇ $1 ਵਰਕਆਊਟ ਤੁਹਾਡੇ ਹੀ ਰਹਿਣਗੇ।", "तुमचे सर्व $1 वर्कआउट तुमचेच राहतील.", "थारे सारे $1 वर्कआउट थारे ए रहवैंगे।"],
+ ["^Your (\\d+) workouts are safe\\. Logging, history and rest days work as before\\.$", "आपके $1 वर्कआउट सुरक्षित हैं। लॉगिंग, इतिहास और आराम के दिन पहले जैसे ही चलेंगे।", "ਤੁਹਾਡੇ $1 ਵਰਕਆਊਟ ਸੁਰੱਖਿਅਤ ਹਨ। ਲੌਗਿੰਗ, ਇਤਿਹਾਸ ਅਤੇ ਆਰਾਮ ਦੇ ਦਿਨ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਚੱਲਣਗੇ।", "तुमचे $1 वर्कआउट सुरक्षित आहेत. नोंदी, इतिहास आणि विश्रांतीचे दिवस पूर्वीसारखेच चालतील.", "थारे $1 वर्कआउट सुरक्षित सैं। लिखणा, इतिहास अर आराम के दिन पहल्यां की तरियां चालैंगे।"],
+ ["^Your workout is safe\\. Logging, history and rest days work as before\\.$", "आपका वर्कआउट सुरक्षित है। लॉगिंग, इतिहास और आराम के दिन पहले जैसे ही चलेंगे।", "ਤੁਹਾਡਾ ਵਰਕਆਊਟ ਸੁਰੱਖਿਅਤ ਹੈ। ਲੌਗਿੰਗ, ਇਤਿਹਾਸ ਅਤੇ ਆਰਾਮ ਦੇ ਦਿਨ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਚੱਲਣਗੇ।", "तुमचा वर्कआउट सुरक्षित आहे. नोंदी, इतिहास आणि विश्रांतीचे दिवस पूर्वीसारखेच चालतील.", "थारा वर्कआउट सुरक्षित सै। लिखणा, इतिहास अर आराम के दिन पहल्यां की तरियां चालैंगे।"],
+ ["^Pay ₹([\\d,]+)$", "₹$1 का भुगतान", "₹$1 ਦਾ ਭੁਗਤਾਨ", "₹$1 भरा", "₹$1 का भुगतान"],
+ ["^Pay ₹([\\d,]+) \\(test\\)$", "₹$1 दें (टेस्ट)", "₹$1 ਦਿਓ (ਟੈਸਟ)", "₹$1 भरा (टेस्ट)", "₹$1 द्यो (टेस्ट)"],
+ ["^₹([\\d,]+) a month$", "₹$1 महीना", "₹$1 ਮਹੀਨਾ", "₹$1 दरमहा", "₹$1 महीना"],
+ ["^([A-Z][a-z]{2}), (\\d+) ([A-Z][a-z]{2})$", "{1}, $2 {3}", "{1}, $2 {3}", "{1}, $2 {3}", "{1}, $2 {3}"],
+ ["^(\\d+) g now$", "अभी $1 g", "ਹੁਣ $1 g", "आता $1 g", "इब $1 g"],
+ ["^Pro · until (\\d+) (\\w+),? (\\d{4})$", "Pro · $1 {2} $3 तक", "Pro · $1 {2} $3 ਤੱਕ", "Pro · $1 {2} $3 पर्यंत", "Pro · $1 {2} $3 तक"]];
+ const li = { hi: 0, pa: 1, mr: 2, bgc: 3 }, L = LANG(), ix = li[L]; for (const l in li) if (DICT[l]) for (const k in NL) DICT[l][k] = NL[k][li[l]];
+ const FD = {"Roti": ["रोटी", "ਰੋਟੀ", "पोळी"], "Phulka": ["फुल्का", "ਫੁਲਕਾ", "फुलका"], "Paratha, plain": ["सादा पराठा", "ਸਾਦਾ ਪਰੌਂਠਾ", "साधा पराठा"], "Aloo paratha": ["आलू पराठा", "ਆਲੂ ਪਰੌਂਠਾ", "आलू पराठा"], "Naan": ["नान", "ਨਾਨ", "नान"], "Jeera rice": ["जीरा चावल", "ਜੀਰਾ ਚੌਲ", "जिरा राईस"], "Veg pulao": ["वेज पुलाव", "ਵੈੱਜ ਪੁਲਾਅ", "व्हेज पुलाव"], "Veg biryani": ["वेज बिरयानी", "ਵੈੱਜ ਬਿਰਿਆਨੀ", "व्हेज बिर्याणी"], "Dal tadka": ["दाल तड़का", "ਦਾਲ ਤੜਕਾ", "डाळ तडका"], "Dal makhani": ["दाल मखनी", "ਦਾਲ ਮੱਖਣੀ", "डाळ मखनी"], "Chole": ["छोले", "ਛੋਲੇ", "छोले"], "Moong dal chilla": ["मूंग दाल चीला", "ਮੂੰਗ ਦਾਲ ਚਿੱਲਾ", "मूग डाळ चिला"], "Besan chilla": ["बेसन चीला", "ਵੇਸਣ ਚਿੱਲਾ", "बेसन चिला"], "Khichdi": ["खिचड़ी", "ਖਿਚੜੀ", "खिचडी"], "Sprouts salad": ["अंकुरित सलाद", "ਪੁੰਗਰੀ ਦਾਲ ਸਲਾਦ", "मोड आलेल्या कडधान्याचे सॅलड"], "Paneer bhurji": ["पनीर भुर्जी", "ਪਨੀਰ ਭੁਰਜੀ", "पनीर भुर्जी"], "Palak paneer": ["पालक पनीर", "ਪਾਲਕ ਪਨੀਰ", "पालक पनीर"], "Paneer butter masala": ["पनीर बटर मसाला", "ਪਨੀਰ ਬਟਰ ਮਸਾਲਾ", "पनीर बटर मसाला"], "Shahi paneer": ["शाही पनीर", "ਸ਼ਾਹੀ ਪਨੀਰ", "शाही पनीर"], "Matar paneer": ["मटर पनीर", "ਮਟਰ ਪਨੀਰ", "मटर पनीर"], "Greek yogurt": ["ग्रीक योगर्ट", "ਗ੍ਰੀਕ ਯੋਗਰਟ", "ग्रीक योगर्ट"], "Raita": ["रायता", "ਰਾਇਤਾ", "रायता"], "Sweet lassi": ["मीठी लस्सी", "ਮਿੱਠੀ ਲੱਸੀ", "गोड लस्सी"], "Chaas": ["छाछ", "ਲੱਸੀ (ਨਮਕੀਨ)", "ताक"], "Toned milk": ["टोन्ड दूध", "ਟੋਨਡ ਦੁੱਧ", "टोन्ड दूध"], "Soy milk": ["सोया दूध", "ਸੋਇਆ ਦੁੱਧ", "सोया दूध"], "Tea with milk and sugar": ["दूध-चीनी की चाय", "ਦੁੱਧ-ਖੰਡ ਵਾਲੀ ਚਾਹ", "दूध-साखरेचा चहा"], "Coffee with milk": ["दूध वाली कॉफ़ी", "ਦੁੱਧ ਵਾਲੀ ਕੌਫ਼ੀ", "दुधाची कॉफी"], "Poha": ["पोहा", "ਪੋਹਾ", "पोहे"], "Upma": ["उपमा", "ਉਪਮਾ", "उपमा"], "Idli": ["इडली", "ਇਡਲੀ", "इडली"], "Plain dosa": ["सादा डोसा", "ਸਾਦਾ ਡੋਸਾ", "साधा डोसा"], "Masala dosa": ["मसाला डोसा", "ਮਸਾਲਾ ਡੋਸਾ", "मसाला डोसा"], "Sambar": ["सांभर", "ਸਾਂਬਰ", "सांबार"], "Uttapam": ["उत्तपम", "ਉੱਤਪਮ", "उत्तप्पा"], "Medu vada": ["मेदू वड़ा", "ਮੇਦੂ ਵੜਾ", "मेदू वडा"], "Aloo sabzi": ["आलू की सब्ज़ी", "ਆਲੂ ਦੀ ਸਬਜ਼ੀ", "बटाट्याची भाजी"], "Bhindi sabzi": ["भिंडी की सब्ज़ी", "ਭਿੰਡੀ ਦੀ ਸਬਜ਼ੀ", "भेंडीची भाजी"], "Mixed veg": ["मिक्स सब्ज़ी", "ਮਿਕਸ ਸਬਜ਼ੀ", "मिक्स भाजी"], "Oats with milk": ["दूध ओट्स", "ਦੁੱਧ ਓਟਸ", "दूध ओट्स"], "Muesli with milk": ["दूध म्यूसली", "ਦੁੱਧ ਮਿਊਸਲੀ", "दूध म्युसली"], "Peanut butter": ["पीनट बटर", "ਪੀਨਟ ਬਟਰ", "पीनट बटर"], "Almonds": ["बादाम", "ਬਦਾਮ", "बदाम"], "Banana": ["केला", "ਕੇਲਾ", "केळे"], "Apple": ["सेब", "ਸੇਬ", "सफरचंद"], "Samosa": ["समोसा", "ਸਮੋਸਾ", "समोसा"], "Pav bhaji": ["पाव भाजी", "ਪਾਵ ਭਾਜੀ", "पाव भाजी"], "Vada pav": ["वड़ा पाव", "ਵੜਾ ਪਾਵ", "वडा पाव"], "Pani puri": ["पानी पूरी", "ਗੋਲਗੱਪੇ", "पाणीपुरी"], "Instant noodles": ["इंस्टेंट नूडल्स", "ਇੰਸਟੈਂਟ ਨੂਡਲਜ਼", "इन्स्टंट नूडल्स"], "Veg sandwich": ["वेज सैंडविच", "ਵੈੱਜ ਸੈਂਡਵਿਚ", "व्हेज सँडविच"], "Pizza": ["पिज़्ज़ा", "ਪੀਜ਼ਾ", "पिझ्झा"], "Veg burger": ["वेज बर्गर", "ਵੈੱਜ ਬਰਗਰ", "व्हेज बर्गर"], "Sattu drink": ["सत्तू", "ਸੱਤੂ", "सत्तू"], "Plant protein": ["प्लांट प्रोटीन", "ਪਲਾਂਟ ਪ੍ਰੋਟੀਨ", "प्लांट प्रोटीन"], "Boiled egg": ["उबला अंडा", "ਉਬਲਿਆ ਆਂਡਾ", "उकडलेले अंडे"], "Egg whites": ["अंडे की सफ़ेदी", "ਆਂਡੇ ਦੀ ਸਫ਼ੈਦੀ", "अंड्याचा पांढरा भाग"], "Omelette": ["ऑमलेट", "ਆਮਲੇਟ", "ऑम्लेट"], "Egg bhurji": ["अंडा भुर्जी", "ਆਂਡਾ ਭੁਰਜੀ", "अंडा भुर्जी"], "Egg curry": ["अंडा करी", "ਆਂਡਾ ਕਰੀ", "अंडा करी"], "Chicken breast": ["चिकन ब्रेस्ट", "ਚਿਕਨ ਬ੍ਰੈਸਟ", "चिकन ब्रेस्ट"], "Chicken curry": ["चिकन करी", "ਚਿਕਨ ਕਰੀ", "चिकन करी"], "Butter chicken": ["बटर चिकन", "ਬਟਰ ਚਿਕਨ", "बटर चिकन"], "Chicken tikka": ["चिकन टिक्का", "ਚਿਕਨ ਟਿੱਕਾ", "चिकन टिक्का"], "Tandoori chicken": ["तंदूरी चिकन", "ਤੰਦੂਰੀ ਚਿਕਨ", "तंदुरी चिकन"], "Chicken biryani": ["चिकन बिरयानी", "ਚਿਕਨ ਬਿਰਿਆਨੀ", "चिकन बिर्याणी"], "Mutton curry": ["मटन करी", "ਮਟਨ ਕਰੀ", "मटण करी"], "Keema": ["कीमा", "ਕੀਮਾ", "खिमा"], "Fish curry": ["फ़िश करी", "ਮੱਛੀ ਕਰੀ", "फिश करी"], "Grilled fish": ["ग्रिल्ड मछली", "ਗਰਿੱਲਡ ਮੱਛੀ", "ग्रिल्ड मासे"], "Fish": ["मछली", "ਮੱਛੀ", "मासे"], "Prawns": ["झींगे", "ਝੀਂਗੇ", "कोळंबी"], "Tuna": ["टूना", "ਟੂਨਾ", "ट्युना"]};
+ const FU = {bowl:['कटोरी','ਕੌਲੀ','वाटी','कटोरी'],plate:['प्लेट','ਪਲੇਟ','प्लेट','प्लेट'],cup:['कप','ਕੱਪ','कप','कप'],glass:['गिलास','ਗਲਾਸ','ग्लास','गिलास'],scoop:['स्कूप','ਸਕੂਪ','स्कूप','स्कूप'],tbsp:['बड़े चम्मच','ਵੱਡੇ ਚਮਚ','मोठे चमचे','बड़े चम्मच'],pack:['पैकेट','ਪੈਕਟ','पाकीट','पैकेट'],slice:['स्लाइस','ਸਲਾਈਸ','स्लाइस','स्लाइस'],can:['डिब्बा','ਡੱਬਾ','डबा','डिब्बा'],pieces:['पीस','ਪੀਸ','तुकडे','पीस'],eggs:['अंडे','ਆਂਡੇ','अंडी','अंडे'],'g cooked':['g पका हुआ','g ਪੱਕਿਆ','g शिजवलेले','g पक्या होया'],g:['g','g','g','g']};
+ if (ix != null) { RX[L] = RX[L] || []; RX[L].unshift(...NR.map(([re, ...t]) => [new RegExp(re), (...m) => t[ix].replace(/\{(\d)\}/g, (_, i) => trS(m[+i])).replace(/\$(\d)/g, (_, i) => m[+i])]), [/^([A-Z][A-Za-z ]+(?:, plain)?), (\d+)(?: (bowl|plate|cup|glass|scoop|tbsp|pack|slice|can|pieces|eggs|g cooked|g))?$/, (s, n, q, u) => FD[n] ? FD[n][ix === 3 ? 0 : ix] + ', ' + q + (u ? ' ' + FU[u][ix] : '') : s]) } }
+/* choosing a language on first launch reloads once, so every later step is fully in that language */
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#xonb [data-a=oqlang]'); if (!b || b.classList.contains('soon') || CU().onb) return; const v = b.dataset.v; if (v === LANG()) return; ev.stopImmediatePropagation(); ev.preventDefault(); PF_().lang = v; saveCu(); try { flushSave(); sessionStorage.setItem('ll_ob1', '1') } catch (e) {} document.documentElement.classList.add('xpreob'); $('#xonb').style.opacity = 0; setTimeout(() => location.reload(), 120) }, true);
+try { if (!CU().onb && sessionStorage.getItem('ll_ob1')) { sessionStorage.removeItem('ll_ob1'); setTimeout(() => { if ($('#xonb')) { OB.step = 1; obRender() } }, 80) } } catch (e) {}
+
+try { render() } catch (e) {}
 
 }
 }
