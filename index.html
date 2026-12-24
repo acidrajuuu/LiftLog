@@ -933,7 +933,7 @@ function snap(rx,w){const s=cfg();
   if(rx.t==='bb'){const p=nums(s.plates);const inc=2*(p[0]||2.5);return Math.max(s.bar,Math.round((w-s.bar)/inc)*inc+s.bar)}
   return r1(w)}
 function lastSession(n,before){const ks=Object.keys(S.days).filter(k=>k<before).sort().reverse();
-  for(const k of ks){const e=(S.days[k].ex||[]).find(x=>x.n===n&&x.sets.some(s=>num(s.r)>0));if(e)return {k,e}}return null}
+  for(const k of ks){const e=(S.days[k].ex||[]).find(x=>x.n===n&&!x.ez&&x.sets.some(s=>num(s.r)>0));if(e)return {k,e}}return null}
 function bestBefore(n,before){let b=0;for(const k in S.days){if(k>=before)continue;for(const e of S.days[k].ex||[])if(e.n===n)for(const s of e.sets)b=Math.max(b,e1rm(num(s.w),num(s.r)))}return b}
 function plan(rx,before){const n=rx.sets,last=lastSession(rx.n,before);
   if(!last){const w=rx.start||[];return {w:Array.from({length:n},(_,i)=>w[i]??w[w.length-1]??''),note:''}}
@@ -973,7 +973,7 @@ const protOf=d=>(d.prot||[]).reduce((a,p)=>a+num(p.g),0);
 const kcalIn=d=>(d.prot||[]).reduce((a,p)=>a+num(p.c),0);
 const setsDone=d=>(d.ex||[]).reduce((a,e)=>a+e.sets.filter(s=>num(s.r)>0).length,0);
 const setsAll=d=>(d.ex||[]).reduce((a,e)=>a+e.sets.length,0);
-const volOf=d=>(d.ex||[]).reduce((a,e)=>a+e.sets.reduce((b,s)=>b+num(s.w)*num(s.r),0),0);
+const volOf=d=>(d.ex||[]).reduce((a,e)=>AP&&/assist/i.test(e.n)?a:a+e.sets.reduce((b,s)=>b+num(s.w)*num(s.r),0),0);
 const cmin=d=>(d.cardio||[]).reduce((a,c)=>a+num(c.min),0);
 function workMin(d){if(d.start&&d.end&&d.end>d.start)return (d.end-d.start)/60000;return setsDone(d)*2.6}
 function cals(k){const d=day(k),s=cfg(),w=bwOn(k),h=num(s.height)||175,a=num(s.age)||20;
@@ -3082,7 +3082,7 @@ initCard=function(i){if(!$id('ex'+i))return;return _ic(i)};
 const xCur=(k,d)=>{if(V.xfk===k&&V.xf!=null&&V.xf<=d.ex.length)return V.xf;const i=d.ex.findIndex(e=>e.sets.some(s=>!s.d));return i<0?d.ex.length:i};
 const xMin=d=>d.start?Math.max(0,Math.round(((d.end||Date.now())-d.start)/60000)):0;
 function xBrief(k,d){const r=S.cfg.routines.find(x=>x.id===d.rt),n=d.ex.length,ns=setsAll(d),est=window.restGo?estDay(k,d):Math.round(ns*2.1+6);
- const lk=Object.keys(S.days).filter(x=>x<k&&S.days[x].rt===d.rt&&setsDone(S.days[x])).sort().pop(),ld=lk?S.days[lk]:null;
+ const lk=Object.keys(S.days).filter(x=>x<k&&S.days[x].rt===d.rt&&!S.days[x].ez&&setsDone(S.days[x])).sort().pop(),ld=lk?S.days[lk]:null;
  let rd='';try{const ms=muscleStats(),acc={};d.ex.forEach(e=>{const M=musclesOf(e.n,e.g);for(const m in M)if(M[m]>=.6&&ms[m])acc[m]=(acc[m]||0)+M[m]});
   const G={};for(const m in acc){const n=MUS[m];G[n]=G[n]||{w:0,rs:0,ws:0};G[n].w+=acc[m];G[n].rs+=ms[m].rec*MUSW[m];G[n].ws+=MUSW[m]}rd=Object.entries(G).sort((a,b)=>b[1].w-a[1].w).slice(0,3).map(([n,g])=>{const v=Math.round(g.rs/g.ws),c=v>=80?'#3fe6c8':v>=55?'#ffd166':'#ff9f5a';return `<div><span>${esc(n)}</span><b style="color:${c}">${v}%</b></div>`}).join('')}catch(e){}
  return `<div class="xbrief xcol" style="--rc:${RTC[d.rt]||'#8fb3ff'}">
@@ -5818,7 +5818,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>.segc.ph4{display:flex!imp
 /* 28. Progression decides from working sets (warm-ups no longer block a weight increase), drops the load after
        two sessions under the rep range, and machine weights snap to what the user's plates can make */
 {const sessionsOf = (n, before, cnt) => { const out = [], ks = Object.keys(S.days).filter(k => k < before).sort().reverse();
-   for (const k of ks) { const e = (S.days[k].ex || []).find(x => x && x.n === n && (x.sets || []).some(s => num(s.r) > 0)); if (e) { out.push({k, e}); if (out.length >= cnt) break } } return out };
+   for (const k of ks) { const e = (S.days[k].ex || []).find(x => x && x.n === n && !x.ez && (x.sets || []).some(s => num(s.r) > 0)); if (e) { out.push({k, e}); if (out.length >= cnt) break } } return out };
  const work = e => { const h = hardSets(e); return h.length ? h : (e.sets || []).filter(s => num(s.r) > 0) };
  const _snap = snap; snap = function (rx, w) { try { const L = (typeof lookOf === 'function' && lookOf(rx.n)) || {}, s = cfg(), small = nums(s.plates)[0] || 2.5, inc = 2 * small;
    if (rx.t === 'sm' || L.load === 'smith') { const base = num(s.smithBar) || 0; return Math.max(base, Math.round((w - base) / inc) * inc + base) }
@@ -6146,12 +6146,12 @@ function repBest(n, before) { let b = 0; for (const x in S.days) if (x < before)
 function winData(k) { const d = day(k), ex = d.ex.map(e => ({ e, L: e.sets.filter(s => num(s.r) > 0) })).filter(x => x.L.length), bests = [];
   let fresh = 0; ex.forEach(({ e, L }) => { const b = bestBefore(e.n, k), top = L.reduce((a, s) => e1rm(num(s.w), num(s.r)) > e1rm(num(a.w), num(a.r)) ? s : a), v = e1rm(num(top.w), num(top.r)); if (!b) fresh++; else if (v > b + .05) bests.push({ n: e.n, t: `${kg(num(top.w))} kg × ${top.r}`, up: r1(v - b) }) });
   ex.forEach(({ e, L }) => { if (!L.every(s => !num(s.w))) return; const m = Math.max(...L.map(s => num(s.r))), b = repBest(e.n, k), tm = isTimed(e.n); if (b) { fresh = Math.max(0, fresh - 1); if (m > b) bests.push({ n: e.n, t: tm ? `${m} sec` : `${m} reps`, up: m - b, rep: tm ? 'sec' : 'reps' }) } });
-  const lk = Object.keys(S.days).filter(x => x < k && S.days[x].rt === d.rt && setsDone(S.days[x])).sort().pop(), n = Object.keys(S.days).filter(x => x <= k && setsDone(S.days[x])).length;
+  const lk = d.ez ? null : Object.keys(S.days).filter(x => x < k && S.days[x].rt === d.rt && !S.days[x].ez && setsDone(S.days[x])).sort().pop(), n = Object.keys(S.days).filter(x => x <= k && setsDone(S.days[x])).length;
   return { d, ex, bests, fresh, last: lk ? volOf(S.days[lk]) : 0, vol: volOf(d), n } }
 function winNext(k, list) { return list.map(({ e }) => { const rx = rxOf(e.n), p = plan(rx, addDays(k, 1)), L = e.sets.filter(s => num(s.r) > 0), w = num(p.w[0]), up = w > num(L[0].w) + .01; return { n: e.n, w, r: up ? rx.min : Math.min(rx.max, num(L[0].r) + 1), up } }) }
 /* what changed today compared with the routine, in plain words */
 function winDiff(k) { const d = day(k), r = S.cfg.routines.find(x => x.id === d.rt); if (!r) return null; const A = r.ex.map(x => x.n), B = d.ex.filter(e => !e.pr && e.n !== 'Bench PR test'), bn = B.map(e => e.n), out = []; if (B.length !== d.ex.length) return null;
-  bn.filter(n => !A.includes(n)).forEach(n => out.push([n, 'added'])); A.filter(n => !bn.includes(n)).forEach(n => out.push([n, 'removed'])); B.forEach(e => { const x = r.ex.find(y => y.n === e.n); if (x && e.sets.length !== num(x.sets)) out.push([e.n, e.sets.length + ' sets']) });
+  bn.filter(n => !A.includes(n)).forEach(n => out.push([n, 'added'])); A.filter(n => !bn.includes(n)).forEach(n => out.push([n, 'removed'])); B.forEach(e => { const x = r.ex.find(y => y.n === e.n); if (x && !e.ez && e.sets.length !== num(x.sets)) out.push([e.n, e.sets.length + ' sets']) });
   if (!out.length && A.join('|') !== bn.join('|')) out.push(['', 'New order']); return out.length ? { r, out } : null }
 function winProOK(W) { const p = PF_(); return !isPrem() && !(CU().plan && CU().plan.until > Date.now()) && (W.bests.length > 0 || W.n >= 3) && Date.now() - (p.winAsk || 0) > 5 * 864e5 }
 function winShow(k, live) { const d = day(k); if (!setsDone(d)) return; const p = PF_(); let gift = false;
@@ -6159,7 +6159,7 @@ function winShow(k, live) { const d = day(k); if (!setsDone(d)) return; const p 
   const W = winData(k), wi = weekInfo(k), r = S.cfg.routines.find(x => x.id === d.rt), st = streak(), df = live || k === today() ? winDiff(k) : null, dv = W.vol - W.last, nx = winNext(k, W.ex), prem = isPrem(), ask = live && winProOK(W); if (ask) { p.winAsk = Date.now(); saveCu() }
   const head = W.n === 1 ? 'First workout done' : W.bests.length ? (W.bests.length === 1 ? 'New personal best' : `${W.bests.length} personal bests`) : 'Workout done', nr = x => `<div class="nxr"><span>${esc(x.n)}</span><b>${x.w ? `${kg(x.w)} kg × ${x.r}` : `× ${x.r}`}</b>${x.up ? '<i>↑</i>' : ''}</div>`;
   let el = $id('xwin'); if (el) el.remove(); document.body.insertAdjacentHTML('beforeend', '<div id="xwin" class="xful"></div>'); el = $id('xwin');
-  const nk = nextPlanned(k), nr2 = S.cfg.routines.find(x => x.id === suggest(addDays(k, 1))), rm = window.Bridge && Bridge.nudge && !NOT().workout.on;
+  const nk = nextPlanned(k), nr2 = S.cfg.routines.find(x => x.id === suggest(addDays(k, 1))), rm = Bridge && Bridge.nudge && !NOT().workout.on;
   el.innerHTML = `<div class="fb"><div class="xw-h${W.bests.length ? ' gold' : ''}"><div class="xw-st" id="xwst"></div><div class="xw-cap" id="xwcap"></div><div class="xw-t"><h1>${head}</h1><p>${r ? esc(r.name[0].toUpperCase() + r.name.slice(1)) : ''}</p></div></div>
   <div class="xw-s">${d.start ? `<div><b data-n="${Math.max(1, xMin(d) || 0)}">${Math.max(1, xMin(d) || 0)}</b><span>min</span></div>` : ''}<div><b data-n="${setsDone(d)}">${setsDone(d)}</b><span>${setsDone(d) === 1 ? 'set' : 'sets'}</span></div>${W.vol ? `<div><b data-n="${Math.round(W.vol)}">${big(W.vol)}</b><span>kg lifted</span></div>` : ''}</div>
   ${W.last && W.vol ? `<div class="xw-c ${dv > 0 ? 'up' : ''}">${dv > 0 ? `<b>+${big(dv)} kg</b> <span>more than last time</span>` : `<span>Last time:</span> <b>${big(W.last)} kg</b>`}</div>` : ''}
@@ -6177,8 +6177,8 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
   if (left > 0 && !b.dataset.ok && setsDone(d)) { ev.stopImmediatePropagation(); ev.preventDefault(); sheet(`<h3>${left === 1 ? '1 set left' : `${left} sets left`}</h3><p class="small mut">What you logged is saved either way.</p><button class="btn" style="margin-top:14px" data-a="send" data-ok="1">Finish now</button><button class="btn ghost" style="margin-top:8px" data-a="sclose">Keep going</button>`); return }
   if (b.closest('#pane')) sclose(); hideTip(); { const w = $id('wkpr'); w && w.remove() } restStop(); V.xf = (d.ex || []).length; V.xfk = k; if (setsDone(d)) setTimeout(() => winShow(k, true), 120) }, true);
 window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#xwin [data-a]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); const a = b.dataset.a, k = winShow.k; tickH();
-  if (a === 'winx') return winClose(); if (a === 'winrem') return winRemind(b); if (a === 'winshare') return flexOpen(k); if (a === 'winno') { $id('xwp').remove(); return } if (a === 'winpro') return paywall('Your next targets are ready'); if (a === 'winonly') { b.closest('.xw-d').remove(); return }
-  if (a === 'winkeep') { const d = day(k), r = S.cfg.routines.find(x => x.id === d.rt); if (r) { r.ex = d.ex.map(e => { const x = r.ex.find(y => y.n === e.n) || reNew(e.n); return Object.assign(x, { sets: e.sets.length }) }); touchCfg(); try { syncRoutineDays(r.id) } catch (e) {} toast('Routine updated') } b.closest('.xw-d').remove(); return } }, true);
+  if (a === 'winx') return winClose(); if (a === 'qmall') return qmList(b); if (a === 'winrem') return winRemind(b); if (a === 'winshare') return flexOpen(k); if (a === 'winno') { $id('xwp').remove(); return } if (a === 'winpro') return paywall('Your next targets are ready'); if (a === 'winonly') { b.closest('.xw-d').remove(); return }
+  if (a === 'winkeep') { const d = day(k), r = S.cfg.routines.find(x => x.id === d.rt); if (r) { r.ex = d.ex.map(e => { const x = r.ex.find(y => y.n === e.n) || reNew(e.n); return Object.assign(x, { sets: e.ez && e.eo ? e.eo.length : e.sets.length }) }); touchCfg(); try { syncRoutineDays(r.id) } catch (e) {} toast('Routine updated') } b.closest('.xw-d').remove(); return } }, true);
 /* nothing covers a workout: tips and the help nudge wait, and the win screen speaks alone */
 const inSess = () => { try { const d = day(V.date); return !!(V.tab === 'day' && V.sec === 'work' && $id('wk')) || !!$id('xwin') || !!RE || !!PK } catch (e) { return false } };
 {const _mt = maybeTip; maybeTip = function () { if (inSess()) { const t = $('.xtip'); t && hideTip(); return } return _mt.apply(this, arguments) };
@@ -6314,7 +6314,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Cardio only": ["सिर्फ़ कार्डियो", "ਸਿਰਫ਼ ਕਾਰਡੀਓ", "फक्त कार्डिओ", "बस कार्डियो"],
  "Recover": ["रिकवर करें", "ਰਿਕਵਰ ਕਰੋ", "सावरा", "रिकवर करो"],
  "Set": ["सेट", "ਸੈੱਟ", "सेट", "सेट"],
- "Reps": ["रेप्स", "ਰੈਪ", "रेप्स", "रेप"],
+ "Reps": ["रेप्स", "ਰੈਪ", "रेप्स", "रेप्स"],
  "Weight": ["वज़न", "ਭਾਰ", "वजन", "वजन"],
  "Add set": ["सेट जोड़ें", "ਸੈੱਟ ਜੋੜੋ", "सेट जोडा", "सेट जोड़ो"],
  "Remove set": ["सेट हटाएँ", "ਸੈੱਟ ਹਟਾਓ", "सेट काढा", "सेट हटाओ"],
@@ -6337,7 +6337,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Movement": ["मूवमेंट", "ਮੂਵਮੈਂਟ", "हालचाल", "मूवमेंट"],
  "The figure and muscles it works": ["आकृति और काम करने वाली मसल्स", "ਚਿੱਤਰ ਅਤੇ ਕੰਮ ਕਰਨ ਵਾਲੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ", "आकृती आणि काम करणारे स्नायू", "आकृति अर काम करण आळी मसल्स"],
  "Set a goal": ["लक्ष्य तय करें", "ਟੀਚਾ ਤੈਅ ਕਰੋ", "लक्ष्य ठरवा", "लक्ष्य तय करो"],
- "Target weight or reps for this lift": ["इस लिफ़्ट के लिए वज़न या रेप्स का लक्ष्य", "ਇਸ ਲਿਫ਼ਟ ਲਈ ਭਾਰ ਜਾਂ ਰੈਪ ਦਾ ਟੀਚਾ", "या लिफ्टसाठी वजन किंवा रेप्सचे लक्ष्य", "इस लिफ्ट खात्तर वजन या रेप का लक्ष्य"],
+ "Target weight or reps for this lift": ["इस लिफ़्ट के लिए वज़न या रेप्स का लक्ष्य", "ਇਸ ਲਿਫ਼ਟ ਲਈ ਭਾਰ ਜਾਂ ਰੈਪ ਦਾ ਟੀਚਾ", "या लिफ्टसाठी वजन किंवा रेप्सचे लक्ष्य", "इस लिफ्ट खात्तर वजन या रेप्स का लक्ष्य"],
  "See progress chart": ["प्रगति का चार्ट देखें", "ਤਰੱਕੀ ਦਾ ਚਾਰਟ ਵੇਖੋ", "प्रगतीचा चार्ट पहा", "तरक्की का चार्ट देखो"],
  "Every session of this lift": ["इस लिफ़्ट का हर सेशन", "ਇਸ ਲਿਫ਼ਟ ਦਾ ਹਰ ਸੈਸ਼ਨ", "या लिफ्टचे प्रत्येक सत्र", "इस लिफ्ट का हर सेशन"],
  "Remove from today's workout": ["आज के वर्कआउट से हटाएँ", "ਅੱਜ ਦੇ ਵਰਕਆਊਟ ਵਿੱਚੋਂ ਹਟਾਓ", "आजच्या वर्कआउटमधून काढा", "आज के वर्कआउट तै हटाओ"],
@@ -6352,8 +6352,8 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Barbell": ["बारबेल", "ਬਾਰਬੈਲ", "बारबेल", "बारबेल"],
  "Bodyweight": ["बॉडीवेट", "ਬਾਡੀਵੇਟ", "बॉडीवेट", "बॉडीवेट"],
  "Sets": ["सेट", "ਸੈੱਟ", "सेट", "सेट"],
- "Reps from": ["रेप्स कम से कम", "ਰੈਪ ਘੱਟੋ-ਘੱਟ", "किमान रेप्स", "रेप कम तै कम"],
- "Reps up to": ["रेप्स ज़्यादा से ज़्यादा", "ਰੈਪ ਵੱਧ ਤੋਂ ਵੱਧ", "कमाल रेप्स", "रेप बत्ती तै बत्ती"],
+ "Reps from": ["रेप्स कम से कम", "ਰੈਪ ਘੱਟੋ-ਘੱਟ", "किमान रेप्स", "रेप्स कम तै कम"],
+ "Reps up to": ["रेप्स ज़्यादा से ज़्यादा", "ਰੈਪ ਵੱਧ ਤੋਂ ਵੱਧ", "कमाल रेप्स", "रेप्स बत्ती तै बत्ती"],
  "Replace": ["बदलें", "ਬਦਲੋ", "बदला", "बदलो"],
  "Remove": ["हटाएँ", "ਹਟਾਓ", "काढा", "हटाओ"],
  "Removed": ["हटाया:", "ਹਟਾਇਆ:", "काढले:", "हटाया:"],
@@ -6393,7 +6393,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Workout done": ["वर्कआउट पूरा", "ਵਰਕਆਊਟ ਪੂਰਾ", "वर्कआउट पूर्ण", "वर्कआउट पूरा"],
  "New personal best": ["नया पर्सनल बेस्ट", "ਨਵਾਂ ਨਿੱਜੀ ਬੈਸਟ", "नवा वैयक्तिक बेस्ट", "नया पर्सनल बेस्ट"],
  "more than last time": ["पिछली बार से ज़्यादा", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਵੱਧ", "मागच्या वेळेपेक्षा जास्त", "पिछली बार तै बत्ती"],
- "Gain in estimated one-rep max": ["अनुमानित एक-रेप मैक्स में बढ़त", "ਅੰਦਾਜ਼ਨ ਇੱਕ-ਰੈਪ ਮੈਕਸ ਵਿੱਚ ਵਾਧਾ", "अंदाजे वन-रेप मॅक्समधील वाढ", "अंदाजन एक-रेप मैक्स म्हं बढ़त"],
+ "Gain in estimated one-rep max": ["अनुमानित मैक्स में बढ़त", "ਅੰਦਾਜ਼ਨ ਇੱਕ-ਰੈਪ ਮੈਕਸ ਵਿੱਚ ਵਾਧਾ", "अंदाजे मॅक्समधील वाढ", "अंदाजन मैक्स म्हं बढ़त"],
  "Your starting numbers are saved. Next time you will see them beside every set.": ["आपके शुरुआती आँकड़े सेव हो गए। अगली बार वे हर सेट के साथ दिखेंगे।", "ਤੁਹਾਡੇ ਸ਼ੁਰੂਆਤੀ ਅੰਕੜੇ ਸੇਵ ਹੋ ਗਏ। ਅਗਲੀ ਵਾਰ ਉਹ ਹਰ ਸੈੱਟ ਨਾਲ ਦਿਖਣਗੇ।", "तुमचे सुरुवातीचे आकडे सेव्ह झाले. पुढच्या वेळी ते प्रत्येक सेटसोबत दिसतील.", "थारे शुरुआती आंकड़े सेव होगे। आगली बार वे हर सेट गेल दिखैंगे।"],
  "day streak": ["दिन की स्ट्रीक", "ਦਿਨਾਂ ਦੀ ਸਟ੍ਰੀਕ", "दिवसांची स्ट्रीक", "दिन की स्ट्रीक"],
  "Keep today's changes?": ["आज के बदलाव रखें?", "ਅੱਜ ਦੇ ਬਦਲਾਅ ਰੱਖਣੇ ਹਨ?", "आजचे बदल ठेवायचे?", "आज के बदलाव राखणे सैं?"],
@@ -6472,7 +6472,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Start using Pro": ["Pro इस्तेमाल करें", "Pro ਵਰਤੋ", "Pro वापरा", "Pro बरतो"],
  "Your body, in 3D": ["आपका शरीर, 3D में", "ਤੁਹਾਡਾ ਸਰੀਰ, 3D ਵਿੱਚ", "तुमचे शरीर, 3D मध्ये", "थारा शरीर, 3D म्हं"],
  "Every muscle you train lights up by how hard it worked and how rested it is. Spin it, tap a muscle, see its history.": ["हर मसल अपनी मेहनत और आराम के हिसाब से चमकती है। घुमाएँ, मसल पर टैप करें, इतिहास देखें।", "ਹਰ ਮਾਸਪੇਸ਼ੀ ਆਪਣੀ ਮਿਹਨਤ ਅਤੇ ਆਰਾਮ ਮੁਤਾਬਕ ਚਮਕਦੀ ਹੈ। ਘੁਮਾਓ, ਮਾਸਪੇਸ਼ੀ 'ਤੇ ਟੈਪ ਕਰੋ, ਇਤਿਹਾਸ ਵੇਖੋ।", "प्रत्येक स्नायू मेहनत आणि विश्रांतीनुसार उजळतो. फिरवा, स्नायूवर टॅप करा, इतिहास पहा.", "हर मसल अपणी मेहनत अर आराम के हिसाब तै चमकै सै। घुमाओ, मसल पै टैप करो, इतिहास देखो।"],
- "Each exercise suggests the weight and reps to beat last time, so every session moves you forward.": ["हर एक्सरसाइज़ पिछली बार से आगे का वज़न और रेप्स बताती है, ताकि हर सेशन आपको आगे बढ़ाए।", "ਹਰ ਕਸਰਤ ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਅੱਗੇ ਦਾ ਭਾਰ ਅਤੇ ਰੈਪ ਦੱਸਦੀ ਹੈ, ਤਾਂ ਜੋ ਹਰ ਸੈਸ਼ਨ ਤੁਹਾਨੂੰ ਅੱਗੇ ਵਧਾਏ।", "प्रत्येक व्यायाम मागच्या वेळेपेक्षा पुढचे वजन आणि रेप्स सुचवतो, म्हणजे प्रत्येक सत्र तुम्हाला पुढे नेते.", "हर कसरत पिछली बार तै आग्गै का वजन अर रेप बतावै सै, ताके हर सेशन थमनै आग्गै बधावै।"],
+ "Each exercise suggests the weight and reps to beat last time, so every session moves you forward.": ["हर एक्सरसाइज़ पिछली बार से आगे का वज़न और रेप्स बताती है, ताकि हर सेशन आपको आगे बढ़ाए।", "ਹਰ ਕਸਰਤ ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਅੱਗੇ ਦਾ ਭਾਰ ਅਤੇ ਰੈਪ ਦੱਸਦੀ ਹੈ, ਤਾਂ ਜੋ ਹਰ ਸੈਸ਼ਨ ਤੁਹਾਨੂੰ ਅੱਗੇ ਵਧਾਏ।", "प्रत्येक व्यायाम मागच्या वेळेपेक्षा पुढचे वजन आणि रेप्स सुचवतो, म्हणजे प्रत्येक सत्र तुम्हाला पुढे नेते.", "हर कसरत पिछली बार तै आग्गै का वजन अर रेप्स बतावै सै, ताके हर सेशन थमनै आग्गै बधावै।"],
  "Protein, planned around you": ["आपके हिसाब से प्रोटीन", "ਤੁਹਾਡੇ ਮੁਤਾਬਕ ਪ੍ਰੋਟੀਨ", "तुमच्यानुसार प्रोटीन", "थारे हिसाब तै प्रोटीन"],
  "How much to eat and when, built from your weight, goal and training. Reminders only if you want them.": ["कितना और कब खाएँ, आपके वज़न, लक्ष्य और ट्रेनिंग से तय। रिमाइंडर तभी जब आप चाहें।", "ਕਿੰਨਾ ਅਤੇ ਕਦੋਂ ਖਾਣਾ, ਤੁਹਾਡੇ ਭਾਰ, ਟੀਚੇ ਅਤੇ ਟ੍ਰੇਨਿੰਗ ਤੋਂ ਤੈਅ। ਰਿਮਾਈਂਡਰ ਤਾਂ ਹੀ ਜੇ ਤੁਸੀਂ ਚਾਹੋ।", "किती आणि कधी खावे, तुमच्या वजन, लक्ष्य आणि ट्रेनिंगवरून. रिमाइंडर फक्त तुम्हाला हवे असल्यास.", "कितना अर कद खाणा, थारे वजन, लक्ष्य अर ट्रेनिंग तै तय। रिमाइंडर तबे जद थम चाहो।"],
  "Photos and share cards": ["फ़ोटो और शेयर कार्ड", "ਫ਼ੋਟੋਆਂ ਅਤੇ ਸਾਂਝੇ ਕਾਰਡ", "फोटो आणि शेअर कार्ड", "फोटो अर शेयर कार्ड"],
@@ -6532,7 +6532,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Date": ["तारीख़", "ਤਾਰੀਖ਼", "तारीख", "तारीख"],
  "Best set": ["सबसे अच्छा सेट", "ਸਭ ਤੋਂ ਵਧੀਆ ਸੈੱਟ", "सर्वोत्तम सेट", "सबतै बढ़िया सेट"],
  "Working sets, last 7 days": ["पिछले 7 दिन के वर्किंग सेट", "ਪਿਛਲੇ 7 ਦਿਨਾਂ ਦੇ ਵਰਕਿੰਗ ਸੈੱਟ", "मागील 7 दिवसांचे वर्किंग सेट", "पिछले 7 दिन के वर्किंग सेट"],
- "shaded: 10–20": ["छायांकित: 10–20", "ਗੂੜ੍ਹਾ ਹਿੱਸਾ: 10–20", "छायांकित: 10–20", "गहरा हिस्सा: 10–20"],
+ "shaded: 10–20": ["रंगा हिस्सा: 10–20", "ਗੂੜ੍ਹਾ ਹਿੱਸਾ: 10–20", "रंगीत भाग: 10–20", "गहरा हिस्सा: 10–20"],
  "Suggestions": ["सुझाव", "ਸੁਝਾਅ", "सूचना", "सुझाव"],
  "kg now": ["kg अभी", "kg ਹੁਣ", "kg आता", "kg इब"],
  "kg in 7 days": ["kg 7 दिन में", "kg 7 ਦਿਨਾਂ ਵਿੱਚ", "kg 7 दिवसांत", "kg 7 दिन म्हं"],
@@ -6722,7 +6722,6 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Best side": ["सबसे अच्छी तरफ़", "ਸਭ ਤੋਂ ਵਧੀਆ ਪਾਸਾ", "सर्वोत्तम बाजू", "सबतै आच्छी ओड़"],
  "Other side": ["दूसरी तरफ़", "ਦੂਜਾ ਪਾਸਾ", "दुसरी बाजू", "दूसरी ओड़"],
  "No body": ["बॉडी नहीं", "ਬਾਡੀ ਨਹੀਂ", "बॉडी नको", "बॉडी ना"],
- "Light": ["रोशनी", "ਰੋਸ਼ਨੀ", "प्रकाश", "चांदणा"],
  "Shade": ["छाया", "ਛਾਂ", "सावली", "छाया"],
  "Add words": ["शब्द जोड़ें", "ਸ਼ਬਦ ਜੋੜੋ", "शब्द जोडा", "शब्द जोड़ो"],
  "Edit words": ["शब्द बदलें", "ਸ਼ਬਦ ਬਦਲੋ", "शब्द बदला", "शब्द बदलो"],
@@ -6744,17 +6743,17 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Seat 4, narrow grip": ["सीट 4, पकड़ पास", "ਸੀਟ 4, ਪਕੜ ਨੇੜੇ", "सीट 4, पकड जवळ", "सीट 4, पकड़ धोरै"],
  "Shows every time you do this exercise.": ["जब भी यह एक्सरसाइज़ करेंगे, यह दिखेगा।", "ਜਦੋਂ ਵੀ ਇਹ ਕਸਰਤ ਕਰੋਗੇ, ਇਹ ਦਿਖੇਗਾ।", "हा व्यायाम करताना प्रत्येक वेळी दिसेल.", "जद बी या एक्सरसाइज करोगे, यो दिखैगा।"],
  "3D view unavailable": ["इस फ़ोन पर 3D नहीं चल रहा", "ਇਸ ਫ਼ੋਨ 'ਤੇ 3D ਨਹੀਂ ਚੱਲ ਰਿਹਾ", "या फोनवर 3D चालत नाही", "इस फोन पै 3D कोनी चालता"],
- "Target hit": ["टार्गेट पूरा", "ਟਾਰਗੇਟ ਪੂਰਾ", "टार्गेट पूर्ण", "टार्गेट पूरा"],
- "targets hit": ["टार्गेट पूरे", "ਟਾਰਗੇਟ ਪੂਰੇ", "टार्गेट पूर्ण", "टार्गेट पूरे"],
- "target hit": ["टार्गेट पूरा", "ਟਾਰਗੇਟ ਪੂਰਾ", "टार्गेट पूर्ण", "टार्गेट पूरा"],
- "targets hit in your Pro days": ["टार्गेट आपने Pro के दिनों में पूरे किए", "ਟਾਰਗੇਟ ਤੁਸੀਂ Pro ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਪੂਰੇ ਕੀਤੇ", "टार्गेट तुम्ही Pro च्या दिवसांत पूर्ण केले", "टार्गेट थमनै Pro के दिनां म्हं पूरे करे"],
- "target hit in your Pro days": ["टार्गेट आपने Pro के दिनों में पूरा किया", "ਟਾਰਗੇਟ ਤੁਸੀਂ Pro ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਪੂਰਾ ਕੀਤਾ", "टार्गेट तुम्ही Pro च्या दिवसांत पूर्ण केले", "टार्गेट थमनै Pro के दिनां म्हं पूरा करा"],
+ "Target hit": ["लक्ष्य पूरा", "ਟੀਚਾ ਪੂਰਾ", "लक्ष्य पूर्ण", "लक्ष्य पूरा"],
+ "targets hit": ["लक्ष्य पूरे", "ਟੀਚੇ ਪੂਰੇ", "लक्ष्ये पूर्ण", "लक्ष्य पूरे"],
+ "target hit": ["लक्ष्य पूरा", "ਟੀਚਾ ਪੂਰਾ", "लक्ष्य पूर्ण", "लक्ष्य पूरा"],
+ "targets hit in your Pro days": ["लक्ष्य आपने Pro के दिनों में पूरे किए", "ਟੀਚੇ ਤੁਸੀਂ Pro ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਪੂਰੇ ਕੀਤੇ", "लक्ष्य तुम्ही Pro च्या दिवसांत पूर्ण केले", "लक्ष्य थमनै Pro के दिनां म्हं पूरे करे"],
+ "target hit in your Pro days": ["लक्ष्य आपने Pro के दिनों में पूरा किया", "ਟੀਚਾ ਤੁਸੀਂ Pro ਦੇ ਦਿਨਾਂ ਵਿੱਚ ਪੂਰਾ ਕੀਤਾ", "लक्ष्य तुम्ही Pro च्या दिवसांत पूर्ण केले", "लक्ष्य थमनै Pro के दिनां म्हं पूरा करा"],
  "workouts with Pro": ["वर्कआउट Pro के साथ", "ਵਰਕਆਊਟ Pro ਨਾਲ", "वर्कआउट Pro सोबत", "वर्कआउट Pro गेल"],
  "workout with Pro": ["वर्कआउट Pro के साथ", "ਵਰਕਆਊਟ Pro ਨਾਲ", "वर्कआउट Pro सोबत", "वर्कआउट Pro गेल"],
  "Add this week to reach 10 sets": ["10 सेट पूरे करने के लिए इस हफ़्ते जोड़ें", "10 ਸੈੱਟ ਪੂਰੇ ਕਰਨ ਲਈ ਇਸ ਹਫ਼ਤੇ ਜੋੜੋ", "10 सेट पूर्ण करण्यासाठी या आठवड्यात जोडा", "10 सेट पूरे करण खातर इस हफ्ते जोड़ो"],
  "1 muscle is under 10 sets this week": ["इस हफ़्ते 1 मसल 10 सेट से कम पर है", "ਇਸ ਹਫ਼ਤੇ 1 ਮਸਲ 10 ਸੈੱਟ ਤੋਂ ਘੱਟ 'ਤੇ ਹੈ", "या आठवड्यात 1 स्नायू 10 सेटपेक्षा कमी आहे", "इस हफ्ते 1 मसल 10 सेट तै कम पै सै"],
  "See which ones, and how many sets to add to each.": ["देखें कौन सी, और हर एक में कितने सेट जोड़ने हैं।", "ਦੇਖੋ ਕਿਹੜੀਆਂ, ਅਤੇ ਹਰ ਇੱਕ ਵਿੱਚ ਕਿੰਨੇ ਸੈੱਟ ਜੋੜਨੇ ਹਨ।", "कोणते, आणि प्रत्येकात किती सेट जोडायचे ते पाहा.", "देखो कोणसी, अर हर एक म्हं कितणे सेट जोड़णे सैं।"],
- "one dumbbell": ["एक डंबल", "ਇੱਕ ਡੰਬਲ", "एक डंबेल", "एक डंबल"],
+ "one dumbbell": ["एक डंबेल", "ਇੱਕ ਡੰਬਲ", "एक डंबेल", "एक डंबेल"],
  "day left": ["दिन बाकी", "ਦਿਨ ਬਾਕੀ", "दिवस बाकी", "दिन बाकी"],
  "Lift, cardio, steps, sleep": ["वज़न, कार्डियो, कदम, नींद", "ਭਾਰ, ਕਾਰਡੀਓ, ਕਦਮ, ਨੀਂਦ", "वजन, कार्डिओ, पावले, झोप", "वजन, कार्डियो, कदम, नींद"],
  "Goals ›": ["लक्ष्य ›", "ਟੀਚੇ ›", "ध्येये ›", "लक्ष्य ›"],
@@ -6771,7 +6770,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Stack": ["स्टैक", "ਸਟੈਕ", "स्टॅक", "स्टैक"],
  "Bar finish": ["बार का रंग", "ਬਾਰ ਦਾ ਰੰਗ", "बारचा रंग", "बार का रंग"],
  "Black": ["काला", "ਕਾਲਾ", "काळा", "काला"],
- "Rose": ["रोज़", "ਰੋਜ਼", "रोज", "रोज"],
+ "Rose": ["गुलाबी", "ਗੁਲਾਬੀ", "गुलाबी", "गुलाबी"],
  "Preview with one of each of your four heaviest plates": ["आपकी चार सबसे भारी प्लेटों के साथ झलक", "ਤੁਹਾਡੀਆਂ ਚਾਰ ਸਭ ਤੋਂ ਭਾਰੀਆਂ ਪਲੇਟਾਂ ਨਾਲ ਝਲਕ", "तुमच्या चार सर्वात जड प्लेट्ससह झलक", "थारी चार सबतै भारी प्लेटां गेल झलक"],
  "Ask Lift Log": ["Lift Log से पूछें", "Lift Log ਨੂੰ ਪੁੱਛੋ", "Lift Log ला विचारा", "Lift Log तै पूछो"],
  "Profile and settings": ["प्रोफ़ाइल और सेटिंग्स", "ਪ੍ਰੋਫ਼ਾਈਲ ਅਤੇ ਸੈਟਿੰਗਾਂ", "प्रोफाइल आणि सेटिंग्ज", "प्रोफाइल अर सेटिंग"],
@@ -6879,7 +6878,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Protein a day": ["एक दिन का प्रोटीन", "ਇੱਕ ਦਿਨ ਦਾ ਪ੍ਰੋਟੀਨ", "दिवसाचे प्रोटीन", "एक दिन का प्रोटीन"],
  "Steps a day": ["एक दिन के कदम", "ਇੱਕ ਦਿਨ ਦੇ ਕਦਮ", "दिवसाची पावले", "एक दिन के कदम"],
  "Your own target": ["आपका अपना लक्ष्य", "ਤੁਹਾਡਾ ਆਪਣਾ ਟੀਚਾ", "तुमचे स्वतःचे लक्ष्य", "थारा आपणा लक्ष्य"],
- "Set in Daily targets": ["रोज़ के टारगेट में तय", "ਰੋਜ਼ਾਨਾ ਟੀਚਿਆਂ ਵਿੱਚ ਤੈਅ", "दैनंदिन लक्ष्यांमध्ये ठरवलेले", "रोज के लक्ष्य म्हं तय"],
+ "Set in Daily targets": ["रोज़ के लक्ष्य में तय", "ਰੋਜ਼ਾਨਾ ਟੀਚਿਆਂ ਵਿੱਚ ਤੈਅ", "दैनंदिन लक्ष्यांमध्ये ठरवलेले", "रोज के लक्ष्य म्हं तय"],
  "Choose a number between": ["इनके बीच की संख्या चुनें:", "ਇਨ੍ਹਾਂ ਵਿਚਕਾਰ ਨੰਬਰ ਚੁਣੋ:", "यामधील संख्या निवडा:", "इनके बीच का नंबर चुणो:"],
  "years": ["साल", "ਸਾਲ", "वर्षे", "साल"],
  "Start the timer by itself": ["टाइमर अपने आप शुरू हो", "ਟਾਈਮਰ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋਵੇ", "टायमर आपोआप सुरू व्हावा", "टाइमर आपणे आप शुरू हो"],
@@ -6897,7 +6896,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Tap what you want to build. You can undo it": ["जो बनाना है उस पर टैप करें। इसे वापस ले सकते हैं", "ਜੋ ਬਣਾਉਣਾ ਹੈ ਉਸ 'ਤੇ ਟੈਪ ਕਰੋ। ਇਸਨੂੰ ਵਾਪਸ ਲੈ ਸਕਦੇ ਹੋ", "जे घडवायचे त्यावर टॅप करा. हे मागे घेता येते", "जो बणाणा सै उसपै टैप करो। इसनै वापस ले सको सो"],
  "Sets in a week": ["एक हफ़्ते के सेट", "ਇੱਕ ਹਫ਼ਤੇ ਦੇ ਸੈੱਟ", "आठवड्यातील सेट", "एक हफ्ते के सेट"],
  "The lighter band, 10 to 20, builds the most. Sets that only help count as half.": ["हल्की पट्टी, यानी 10 से 20, सबसे ज़्यादा बनाती है। जो सेट सिर्फ़ मदद करते हैं वे आधे गिने जाते हैं।", "ਹਲਕੀ ਪੱਟੀ, ਯਾਨੀ 10 ਤੋਂ 20, ਸਭ ਤੋਂ ਵੱਧ ਬਣਾਉਂਦੀ ਹੈ। ਜੋ ਸੈੱਟ ਸਿਰਫ਼ ਮਦਦ ਕਰਦੇ ਹਨ ਉਹ ਅੱਧੇ ਗਿਣੇ ਜਾਂਦੇ ਹਨ।", "फिकट पट्टा, म्हणजे 10 ते 20, सर्वात जास्त वाढवतो. फक्त मदत करणारे सेट अर्धे मोजले जातात.", "हल्की पट्टी, यानी 10 तै 20, सबतै ज़्यादा बणावै सै। जो सेट बस मदद करैं वे आधे गिणे जावैं सैं।"],
- "Your best for one rep, worked out from your heaviest sets.": ["एक रेप का आपका सबसे अच्छा वज़न, आपके सबसे भारी सेट से निकाला गया।", "ਇੱਕ ਰੈਪ ਦਾ ਤੁਹਾਡਾ ਸਭ ਤੋਂ ਵਧੀਆ ਭਾਰ, ਤੁਹਾਡੇ ਸਭ ਤੋਂ ਭਾਰੇ ਸੈੱਟਾਂ ਤੋਂ ਕੱਢਿਆ।", "एका रेपसाठी तुमचे सर्वोत्तम वजन, तुमच्या सर्वात जड सेटवरून काढलेले.", "एक रेप का थारा सबतै बढ़िया वजन, थारे सबतै भारी सेटां तै काढ्या।"],
+ "Your best for one rep, worked out from your heaviest sets.": ["आप एक बार में कितना उठा सकते हैं, आपके सबसे भारी सेट से निकाला गया।", "ਇੱਕ ਰੈਪ ਦਾ ਤੁਹਾਡਾ ਸਭ ਤੋਂ ਵਧੀਆ ਭਾਰ, ਤੁਹਾਡੇ ਸਭ ਤੋਂ ਭਾਰੇ ਸੈੱਟਾਂ ਤੋਂ ਕੱਢਿਆ।", "तुम्ही एका वेळी किती उचलू शकता, तुमच्या सर्वात जड सेटवरून काढलेले.", "थम एक बार म्हं कितना ठा सको सो, थारे सबतै भारी सेटां तै काढ्या।"],
  "Log a workout and your records appear here by themselves.": ["वर्कआउट लॉग करें और आपके रिकॉर्ड यहाँ अपने आप आ जाएँगे।", "ਵਰਕਆਊਟ ਲੌਗ ਕਰੋ ਅਤੇ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਇੱਥੇ ਆਪਣੇ ਆਪ ਆ ਜਾਣਗੇ।", "वर्कआउट नोंदवा आणि तुमचे विक्रम इथे आपोआप दिसतील.", "वर्कआउट लिखो अर थारे रिकॉर्ड आड़ै आपणे आप आ जावैंगे।"],
  "Add one you already know": ["जो रिकॉर्ड पता है उसे जोड़ें", "ਜੋ ਰਿਕਾਰਡ ਪਤਾ ਹੈ ਉਹ ਜੋੜੋ", "माहीत असलेला विक्रम जोडा", "जो रिकॉर्ड बेरा सै वो जोड़ो"],
  "Move up": ["ऊपर करें", "ਉੱਪਰ ਕਰੋ", "वर घ्या", "ऊपर करो"],
@@ -6929,7 +6928,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "First time": ["पहली बार", "ਪਹਿਲੀ ਵਾਰ", "पहिल्यांदा", "पहली बार"],
  "Same": ["उतना ही", "ਓਨਾ ਹੀ", "तितकेच", "उतणा ए"],
  "Nothing found": ["कुछ नहीं मिला", "ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ", "काही सापडले नाही", "कुछ कोनी मिल्या"],
- "The number is your estimated one-rep max. The change is over the last 4 weeks.": ["यह संख्या एक रेप का आपका अनुमानित मैक्स है। बदलाव पिछले 4 हफ़्तों का है।", "ਇਹ ਨੰਬਰ ਇੱਕ ਰੈਪ ਦਾ ਤੁਹਾਡਾ ਅਨੁਮਾਨਿਤ ਮੈਕਸ ਹੈ। ਬਦਲਾਅ ਪਿਛਲੇ 4 ਹਫ਼ਤਿਆਂ ਦਾ ਹੈ।", "हा आकडा तुमचा एका रेपचा अंदाजे मॅक्स आहे. बदल मागच्या 4 आठवड्यांचा आहे.", "यो नंबर एक रेप का थारा अंदाजी मैक्स सै। बदलाव पाछले 4 हफ्त्यां का सै।"],
+ "The number is your estimated one-rep max. The change is over the last 4 weeks.": ["यह संख्या बताती है कि आप एक बार में लगभग कितना उठा सकते हैं। बदलाव पिछले 4 हफ़्तों का है।", "ਇਹ ਨੰਬਰ ਇੱਕ ਰੈਪ ਦਾ ਤੁਹਾਡਾ ਅਨੁਮਾਨਿਤ ਮੈਕਸ ਹੈ। ਬਦਲਾਅ ਪਿਛਲੇ 4 ਹਫ਼ਤਿਆਂ ਦਾ ਹੈ।", "हा आकडा सांगतो की तुम्ही एका वेळी अंदाजे किती उचलू शकता. बदल मागच्या 4 आठवड्यांचा आहे.", "यो नंबर बतावै सै अक थम एक बार म्हं लगभग कितना ठा सको सो। बदलाव पाछले 4 हफ्त्यां का सै।"],
  "lift is stronger than 4 weeks ago": ["लिफ़्ट 4 हफ़्ते पहले से मज़बूत है", "ਲਿਫ਼ਟ 4 ਹਫ਼ਤੇ ਪਹਿਲਾਂ ਨਾਲੋਂ ਮਜ਼ਬੂਤ ਹੈ", "लिफ्ट 4 आठवड्यांपूर्वीपेक्षा मजबूत आहे", "लिफ्ट 4 हफ्ते पहल्यां तै तकड़ी सै"],
  "lifts are stronger than 4 weeks ago": ["लिफ़्ट 4 हफ़्ते पहले से मज़बूत हैं", "ਲਿਫ਼ਟਾਂ 4 ਹਫ਼ਤੇ ਪਹਿਲਾਂ ਨਾਲੋਂ ਮਜ਼ਬੂਤ ਹਨ", "लिफ्ट 4 आठवड्यांपूर्वीपेक्षा मजबूत आहेत", "लिफ्ट 4 हफ्ते पहल्यां तै तकड़ी सैं"],
  "1 workout": ["1 वर्कआउट", "1 ਵਰਕਆਊਟ", "1 वर्कआउट", "1 वर्कआउट"],
@@ -6939,7 +6938,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Your first workout": ["आपका पहला वर्कआउट", "ਤੁਹਾਡਾ ਪਹਿਲਾ ਵਰਕਆਊਟ", "तुमचा पहिला वर्कआउट", "थारा पहला वर्कआउट"],
  "Best": ["बेस्ट", "ਬੈਸਟ", "सर्वोत्तम", "बेस्ट"],
  "Show all": ["सभी दिखाएँ", "ਸਾਰੇ ਵਿਖਾਓ", "सर्व दाखवा", "सारे दिखाओ"],
- "Estimated one-rep max": ["एक रेप का अनुमानित मैक्स", "ਇੱਕ ਰੈਪ ਦਾ ਅਨੁਮਾਨਿਤ ਮੈਕਸ", "एका रेपचा अंदाजे मॅक्स", "एक रेप का अंदाजी मैक्स"],
+ "Estimated one-rep max": ["अनुमानित मैक्स", "ਇੱਕ ਰੈਪ ਦਾ ਅਨੁਮਾਨਿਤ ਮੈਕਸ", "अंदाजे मॅक्स", "अंदाजी मैक्स"],
  "At this pace, around": ["इसी रफ़्तार से, लगभग", "ਇਸੇ ਰਫ਼ਤਾਰ ਨਾਲ, ਲਗਭਗ", "याच वेगाने, सुमारे", "इसे रफ्तार तै, करीब"],
  "1 set in the last 7 days": ["पिछले 7 दिनों में 1 सेट", "ਪਿਛਲੇ 7 ਦਿਨਾਂ ਵਿੱਚ 1 ਸੈੱਟ", "मागच्या 7 दिवसांत 1 सेट", "पाछले 7 दिनां म्हं 1 सेट"],
  "That is plenty. More than 20 mostly adds tiredness.": ["इतना काफ़ी है। 20 से ज़्यादा पर ज़्यादातर थकान ही बढ़ती है।", "ਇੰਨਾ ਕਾਫ਼ੀ ਹੈ। 20 ਤੋਂ ਵੱਧ 'ਤੇ ਜ਼ਿਆਦਾਤਰ ਥਕਾਵਟ ਹੀ ਵਧਦੀ ਹੈ।", "एवढे पुरेसे आहे. 20 पेक्षा जास्त केल्यास मुख्यतः थकवा वाढतो.", "इतणा भतेरा सै। 20 तै ज़्यादा पै घणखरी थकान ए बधै सै।"],
@@ -7058,10 +7057,10 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "It starts by itself when you log a set.": ["सेट लॉग करते ही यह अपने आप शुरू होता है।", "ਸੈੱਟ ਲੌਗ ਕਰਦੇ ਹੀ ਇਹ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ।", "सेट नोंदवताच तो आपोआप सुरू होतो.", "सेट लिखते ए यो आपणे आप शुरू हो जावै सै।"],
  "Use −30 and +30 to change it.": ["इसे बदलने के लिए −30 और +30 दबाएँ।", "ਇਸਨੂੰ ਬਦਲਣ ਲਈ −30 ਅਤੇ +30 ਦਬਾਓ।", "तो बदलण्यासाठी −30 आणि +30 दाबा.", "इसनै बदलण खातर −30 अर +30 दाबो।"],
  "Your own rest times are in Settings.": ["आपके अपने आराम के समय सेटिंग्स में हैं।", "ਤੁਹਾਡੇ ਆਪਣੇ ਆਰਾਮ ਦੇ ਸਮੇਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਨ।", "तुमच्या स्वतःच्या विश्रांतीच्या वेळा सेटिंग्जमध्ये आहेत.", "थारे आपणे आराम के टेम सेटिंग म्हं सैं।"],
- "How do I change the weight or reps?": ["वज़न या रेप्स कैसे बदलें?", "ਭਾਰ ਜਾਂ ਰੈਪ ਕਿਵੇਂ ਬਦਲਾਂ?", "वजन किंवा रेप्स कसे बदलायचे?", "वजन या रेप क्यूकर बदलूं?"],
+ "How do I change the weight or reps?": ["वज़न या रेप्स कैसे बदलें?", "ਭਾਰ ਜਾਂ ਰੈਪ ਕਿਵੇਂ ਬਦਲਾਂ?", "वजन किंवा रेप्स कसे बदलायचे?", "वजन या रेप्स क्यूकर बदलूं?"],
  "Slide the rulers left or right.": ["स्केल को बाएँ या दाएँ खिसकाएँ।", "ਸਕੇਲ ਨੂੰ ਖੱਬੇ ਜਾਂ ਸੱਜੇ ਖਿਸਕਾਓ।", "मोजपट्टी डावीकडे किंवा उजवीकडे सरकवा.", "स्केल नै बाएं या दाएं खिसकाओ।"],
  "Tap a number to type it in instead.": ["या संख्या पर टैप करके उसे लिखें।", "ਜਾਂ ਨੰਬਰ 'ਤੇ ਟੈਪ ਕਰਕੇ ਉਸਨੂੰ ਲਿਖੋ।", "किंवा संख्येवर टॅप करून ती लिहा.", "या नंबर पै टैप करकै उसनै लिखो।"],
- "Slide these to set weight and reps": ["वज़न और रेप्स तय करने के लिए इन्हें खिसकाएँ", "ਭਾਰ ਅਤੇ ਰੈਪ ਤੈਅ ਕਰਨ ਲਈ ਇਨ੍ਹਾਂ ਨੂੰ ਖਿਸਕਾਓ", "वजन आणि रेप्स ठरवण्यासाठी हे सरकवा", "वजन अर रेप तय करण खातर इननै खिसकाओ"],
+ "Slide these to set weight and reps": ["वज़न और रेप्स तय करने के लिए इन्हें खिसकाएँ", "ਭਾਰ ਅਤੇ ਰੈਪ ਤੈਅ ਕਰਨ ਲਈ ਇਨ੍ਹਾਂ ਨੂੰ ਖਿਸਕਾਓ", "वजन आणि रेप्स ठरवण्यासाठी हे सरकवा", "वजन अर रेप्स तय करण खातर इननै खिसकाओ"],
  "How do I share my workout?": ["अपना वर्कआउट कैसे शेयर करें?", "ਆਪਣਾ ਵਰਕਆਊਟ ਕਿਵੇਂ ਸਾਂਝਾ ਕਰਾਂ?", "माझा वर्कआउट कसा शेअर करायचा?", "आपणा वर्कआउट क्यूकर शेयर करूं?"],
  "Tap Flex in the middle of the bar.": ["नीचे की पट्टी के बीच में “फ्लेक्स” पर टैप करें।", "ਹੇਠਲੀ ਪੱਟੀ ਦੇ ਵਿਚਕਾਰ “ਫਲੈਕਸ” 'ਤੇ ਟੈਪ ਕਰੋ।", "खालच्या पट्टीच्या मध्यभागी “फ्लेक्स” वर टॅप करा.", "नीच्चै की पट्टी के बीच “फ्लेक्स” पै टैप करो।"],
  "Take a photo or pick one.": ["फ़ोटो लें या चुनें।", "ਫ਼ੋਟੋ ਖਿੱਚੋ ਜਾਂ ਚੁਣੋ।", "फोटो काढा किंवा निवडा.", "फोटो खींचो या चुणो।"],
@@ -7069,7 +7068,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Your workout over your own photo": ["आपकी अपनी फ़ोटो पर आपका वर्कआउट", "ਤੁਹਾਡੀ ਆਪਣੀ ਫ਼ੋਟੋ 'ਤੇ ਤੁਹਾਡਾ ਵਰਕਆਊਟ", "तुमच्या स्वतःच्या फोटोवर तुमचा वर्कआउट", "थारी आपणी फोटो पै थारा वर्कआउट"],
  "Add anything you ate from here": ["जो भी खाया वह यहाँ से जोड़ें", "ਜੋ ਵੀ ਖਾਧਾ ਉਹ ਇੱਥੋਂ ਜੋੜੋ", "जे काही खाल्ले ते इथून जोडा", "जो बी खाया वो आड़ै तै जोड़ो"],
  "How do I change my calories or protein?": ["अपनी कैलोरी या प्रोटीन कैसे बदलें?", "ਆਪਣੀਆਂ ਕੈਲੋਰੀਆਂ ਜਾਂ ਪ੍ਰੋਟੀਨ ਕਿਵੇਂ ਬਦਲਾਂ?", "माझ्या कॅलरी किंवा प्रोटीन कसे बदलायचे?", "आपणी कैलोरी या प्रोटीन क्यूकर बदलूं?"],
- "Tap Daily targets.": ["“रोज़ के टारगेट” पर टैप करें।", "“ਰੋਜ਼ਾਨਾ ਟੀਚੇ” 'ਤੇ ਟੈਪ ਕਰੋ।", "“दैनंदिन लक्ष्ये” वर टॅप करा.", "“रोज के लक्ष्य” पै टैप करो।"],
+ "Tap Daily targets.": ["“रोज़ के लक्ष्य” पर टैप करें।", "“ਰੋਜ਼ਾਨਾ ਟੀਚੇ” 'ਤੇ ਟੈਪ ਕਰੋ।", "“दैनंदिन लक्ष्ये” वर टॅप करा.", "“रोज के लक्ष्य” पै टैप करो।"],
  "Tap a number to set your own.": ["अपना तय करने के लिए संख्या पर टैप करें।", "ਆਪਣਾ ਤੈਅ ਕਰਨ ਲਈ ਨੰਬਰ 'ਤੇ ਟੈਪ ਕਰੋ।", "स्वतःचे ठरवण्यासाठी संख्येवर टॅप करा.", "आपणा तय करण खातर नंबर पै टैप करो।"],
  "Your goal and daily numbers are in here": ["आपका लक्ष्य और रोज़ के आँकड़े यहाँ हैं", "ਤੁਹਾਡਾ ਟੀਚਾ ਅਤੇ ਰੋਜ਼ ਦੇ ਅੰਕੜੇ ਇੱਥੇ ਹਨ", "तुमचे लक्ष्य आणि रोजचे आकडे इथे आहेत", "थारा लक्ष्य अर रोज के आंकड़े आड़ै सैं"],
  "Open You.": ["नीचे “आप” पर टैप करें।", "ਹੇਠਾਂ “ਤੁਸੀਂ” 'ਤੇ ਟੈਪ ਕਰੋ।", "खाली “तुम्ही” वर टॅप करा.", "नीच्चै “थम” पै टैप करो।"],
@@ -7098,7 +7097,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Tap Copy backup or Save backup file.": ["“बैकअप कॉपी करें” या “बैकअप फ़ाइल सेव करें” पर टैप करें।", "“ਬੈਕਅੱਪ ਕਾਪੀ ਕਰੋ” ਜਾਂ “ਬੈਕਅੱਪ ਫ਼ਾਈਲ ਸੇਵ ਕਰੋ” 'ਤੇ ਟੈਪ ਕਰੋ।", "“बॅकअप कॉपी करा” किंवा “बॅकअप फाइल सेव्ह करा” वर टॅप करा.", "“बैकअप कॉपी करो” या “बैकअप फाइल सेव करो” पै टैप करो।"],
  "Back up from here": ["यहाँ से बैकअप लें", "ਇੱਥੋਂ ਬੈਕਅੱਪ ਲਓ", "इथून बॅकअप घ्या", "आड़ै तै बैकअप लेओ"],
  "What do I get with Pro?": ["Pro में मुझे क्या मिलता है?", "Pro ਵਿੱਚ ਮੈਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ?", "Pro मध्ये मला काय मिळते?", "Pro म्हं मन्नै के मिलै सै?"],
- "The next weight and reps for every exercise.": ["हर एक्सरसाइज़ का अगला वज़न और रेप्स।", "ਹਰ ਕਸਰਤ ਦਾ ਅਗਲਾ ਭਾਰ ਅਤੇ ਰੈਪ।", "प्रत्येक व्यायामाचे पुढचे वजन आणि रेप्स.", "हर कसरत का आगला वजन अर रेप।"],
+ "The next weight and reps for every exercise.": ["हर एक्सरसाइज़ का अगला वज़न और रेप्स।", "ਹਰ ਕਸਰਤ ਦਾ ਅਗਲਾ ਭਾਰ ਅਤੇ ਰੈਪ।", "प्रत्येक व्यायामाचे पुढचे वजन आणि रेप्स.", "हर कसरत का आगला वजन अर रेप्स।"],
  "Your whole body in 3D, with what is rested.": ["3D में आपका पूरा शरीर, और किसे आराम मिल चुका है।", "3D ਵਿੱਚ ਤੁਹਾਡਾ ਪੂਰਾ ਸਰੀਰ, ਅਤੇ ਕਿਸਨੂੰ ਆਰਾਮ ਮਿਲ ਚੁੱਕਾ ਹੈ।", "3D मध्ये तुमचे पूर्ण शरीर, आणि कशाला विश्रांती मिळाली ते.", "3D म्हं थारा पूरा शरीर, अर किसनै आराम मिल लिया।"],
  "Your protein plan and weekly sets.": ["आपका प्रोटीन प्लान और हफ़्ते के सेट।", "ਤੁਹਾਡਾ ਪ੍ਰੋਟੀਨ ਪਲਾਨ ਅਤੇ ਹਫ਼ਤੇ ਦੇ ਸੈੱਟ।", "तुमचा प्रोटीन प्लॅन आणि आठवड्याचे सेट.", "थारा प्रोटीन प्लान अर हफ्ते के सेट।"],
  "Go back": ["वापस", "ਵਾਪਸ", "मागे", "वापस"],
@@ -7142,7 +7141,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Yesterday": ["कल", "ਕੱਲ੍ਹ", "काल", "काल"],
  "What you picked comes first.": ["आपने जो चुना वह पहले आता है।", "ਤੁਸੀਂ ਜੋ ਚੁਣਿਆ ਉਹ ਪਹਿਲਾਂ ਆਉਂਦਾ ਹੈ।", "तुम्ही निवडलेले आधी येते.", "थमनै जो चुण्या वो पहल्यां आवै सै।"],
  "exercise": ["एक्सरसाइज़", "ਕਸਰਤ", "व्यायाम", "कसरत"],
- "rep": ["रेप", "ਰੈਪ", "रेप", "रेप"],
+ "rep": ["रेप्स", "ਰੈਪ", "रेप्स", "रेप्स"],
  "On your old phone, open Settings, then Backup.": ["अपने पुराने फ़ोन पर सेटिंग्स खोलें, फिर बैकअप।", "ਆਪਣੇ ਪੁਰਾਣੇ ਫ਼ੋਨ 'ਤੇ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ, ਫਿਰ ਬੈਕਅੱਪ।", "तुमच्या जुन्या फोनवर सेटिंग्ज उघडा, मग बॅकअप.", "अपणे पुराणे फोन पै सेटिंग्स खोलो, फेर बैकअप।"],
  "Tap Save backup file and send the file to this phone.": ["बैकअप फ़ाइल सेव करें पर टैप करें और फ़ाइल इस फ़ोन पर भेजें।", "ਬੈਕਅੱਪ ਫ਼ਾਈਲ ਸੇਵ ਕਰੋ 'ਤੇ ਟੈਪ ਕਰੋ ਅਤੇ ਫ਼ਾਈਲ ਇਸ ਫ਼ੋਨ 'ਤੇ ਭੇਜੋ।", "बॅकअप फाइल सेव्ह करा वर टॅप करा आणि फाइल या फोनवर पाठवा.", "बैकअप फाइल सेव करो पै टैप करो अर फाइल इस फोन पै भेजो।"],
  "Choose the file here. Everything comes back.": ["यहाँ वह फ़ाइल चुनें। सब कुछ वापस आ जाता है।", "ਇੱਥੇ ਉਹ ਫ਼ਾਈਲ ਚੁਣੋ। ਸਭ ਕੁਝ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ।", "इथे ती फाइल निवडा. सगळे परत येते.", "आड़ै वो फाइल चुणो। सब कुछ उल्टा आ ज्या सै।"],
@@ -7324,7 +7323,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Artist": ["कलाकार", "ਕਲਾਕਾਰ", "कलाकार", "कलाकार"],
  "Show": ["दिखाएँ", "ਵਿਖਾਓ", "दाखवा", "दिखाओ"],
  "Open player": ["प्लेयर खोलें", "ਪਲੇਅਰ ਖੋਲ੍ਹੋ", "प्लेअर उघडा", "प्लेयर खोलो"],
- "Disconnect": ["हटाएँ", "ਹਟਾਓ", "काढा", "हटाओ"],
+ "Disconnect": ["कनेक्शन हटाएँ", "ਕਨੈਕਸ਼ਨ ਹਟਾਓ", "कनेक्शन काढा", "कनेक्शन हटाओ"],
  "That code is not a partner gym": ["यह किसी पार्टनर जिम का कोड नहीं है", "ਇਹ ਕਿਸੇ ਪਾਰਟਨਰ ਜਿਮ ਦਾ ਕੋਡ ਨਹੀਂ ਹੈ", "हा भागीदार जिमचा कोड नाही", "यो किसे पार्टनर जिम का कोड कोनी"],
  "Invite copied": ["न्योता कॉपी हो गया", "ਸੱਦਾ ਕਾਪੀ ਹੋ ਗਿਆ", "आमंत्रण कॉपी झाले", "न्योता कॉपी हो ग्या"],
  "Copy the code above": ["ऊपर वाला कोड कॉपी करें", "ਉੱਪਰ ਵਾਲਾ ਕੋਡ ਕਾਪੀ ਕਰੋ", "वरचा कोड कॉपी करा", "ऊपर आळा कोड कॉपी करो"],
@@ -7389,7 +7388,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Open this day": ["यह दिन खोलें", "ਇਹ ਦਿਨ ਖੋਲ੍ਹੋ", "हा दिवस उघडा", "यो दिन खोलो"],
  "No plan picked.": ["कोई प्लान नहीं चुना।", "ਕੋਈ ਪਲਾਨ ਨਹੀਂ ਚੁਣਿਆ।", "प्लॅन निवडलेला नाही.", "कोए प्लान कोनी चुण्या।"],
  "Heaviest set": ["सबसे भारी सेट", "ਸਭ ਤੋਂ ਭਾਰਾ ਸੈੱਟ", "सर्वात जड सेट", "सबतै भारी सेट"],
- "Most reps in a set": ["एक सेट में सबसे ज़्यादा रेप्स", "ਇੱਕ ਸੈੱਟ ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ ਰੈਪ", "एका सेटमध्ये सर्वाधिक रेप्स", "एक सेट म्हं सबतै घणे रेप"],
+ "Most reps in a set": ["एक सेट में सबसे ज़्यादा रेप्स", "ਇੱਕ ਸੈੱਟ ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ ਰੈਪ", "एका सेटमध्ये सर्वाधिक रेप्स", "एक सेट म्हं सबतै घणे रेप्स"],
  "Most in one session": ["एक सेशन में सबसे ज़्यादा", "ਇੱਕ ਸੈਸ਼ਨ ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ", "एका सत्रात सर्वाधिक", "एक सेशन म्हं सबतै घणा"],
  "Your personal bests": ["आपके पर्सनल बेस्ट", "ਤੁਹਾਡੇ ਪਰਸਨਲ ਬੈਸਟ", "तुमचे पर्सनल बेस्ट", "थारे पर्सनल बेस्ट"],
  "Personal bests": ["पर्सनल बेस्ट", "ਪਰਸਨਲ ਬੈਸਟ", "पर्सनल बेस्ट", "पर्सनल बेस्ट"],
@@ -7420,7 +7419,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Reserved at your gym": ["आपके जिम में रिज़र्व", "ਤੁਹਾਡੇ ਜਿਮ ਵਿੱਚ ਰਾਖਵਾਂ", "तुमच्या जिममध्ये राखीव", "थारे जिम म्हं रिजर्व"],
  "Show this code at the front desk. Pay there by cash or UPI.": ["यह कोड फ़्रंट डेस्क पर दिखाएँ। वहीं कैश या UPI से भुगतान करें।", "ਇਹ ਕੋਡ ਫਰੰਟ ਡੈਸਕ 'ਤੇ ਵਿਖਾਓ। ਉੱਥੇ ਹੀ ਨਕਦ ਜਾਂ UPI ਨਾਲ ਭੁਗਤਾਨ ਕਰੋ।", "हा कोड फ्रंट डेस्कवर दाखवा. तिथेच रोख किंवा UPI ने पैसे द्या.", "यो कोड फ्रंट डेस्क पै दिखाओ। उड़ै ए कैश या UPI तै पैसे द्यो।"],
  "Leave this gym": ["यह जिम छोड़ें", "ਇਹ ਜਿਮ ਛੱਡੋ", "हे जिम सोडा", "यो जिम छोड़ो"],
- "Reps at a weight of at least": ["कम से कम इतने वज़न पर रेप्स", "ਘੱਟੋ-ਘੱਟ ਇੰਨੇ ਵਜ਼ਨ 'ਤੇ ਰੈਪ", "किमान इतक्या वजनावर रेप्स", "कम तै कम इतने वजन पै रेप"],
+ "Reps at a weight of at least": ["कम से कम इतने वज़न पर रेप्स", "ਘੱਟੋ-ਘੱਟ ਇੰਨੇ ਵਜ਼ਨ 'ਤੇ ਰੈਪ", "किमान इतक्या वजनावर रेप्स", "कम तै कम इतने वजन पै रेप्स"],
  "Strength for football": ["फ़ुटबॉल के लिए ताकत", "ਫ਼ੁੱਟਬਾਲ ਲਈ ਤਾਕਤ", "फुटबॉलसाठी ताकद", "फुटबॉल खातर ताकत"],
  "Strength for martial arts": ["मार्शल आर्ट के लिए ताकत", "ਮਾਰਸ਼ਲ ਆਰਟ ਲਈ ਤਾਕਤ", "मार्शल आर्टसाठी ताकद", "मार्शल आर्ट खातर ताकत"],
  "post-session": ["सेशन के बाद", "ਸੈਸ਼ਨ ਤੋਂ ਬਾਅਦ", "सत्रानंतर", "सेशन के बाद"],
@@ -7433,16 +7432,16 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "You can open this tour again in Settings": ["यह टूर सेटिंग्स से फिर खोल सकते हैं", "ਇਹ ਟੂਰ ਸੈਟਿੰਗਾਂ ਤੋਂ ਫਿਰ ਖੋਲ੍ਹ ਸਕਦੇ ਹੋ", "ही टूर सेटिंग्जमधून पुन्हा उघडता येते", "यो टूर सेटिंग्स तै फेर खोल सको सो"],
  "What you get": ["क्या-क्या मिलता है", "ਕੀ-ਕੀ ਮਿਲਦਾ ਹੈ", "काय काय मिळते", "के-के मिलै सै"],
  "One round of an exercise, done without stopping.": ["एक्सरसाइज़ का एक राउंड, बिना रुके किया हुआ।", "ਕਸਰਤ ਦਾ ਇੱਕ ਰਾਊਂਡ, ਬਿਨਾਂ ਰੁਕੇ ਕੀਤਾ ਹੋਇਆ।", "व्यायामाची एक फेरी, न थांबता केलेली.", "कसरत का एक राउंड, बिना रुके करया होया।"],
- "Do 10 reps, rest, and do 10 more: that is 2 sets. Most exercises in Lift Log have 3 or 4.": ["10 रेप करें, आराम करें, फिर 10 और करें: यह 2 सेट हुए। Lift Log में ज़्यादातर एक्सरसाइज़ के 3 या 4 सेट होते हैं।", "10 ਰੈਪ ਕਰੋ, ਆਰਾਮ ਕਰੋ, ਫਿਰ 10 ਹੋਰ ਕਰੋ: ਇਹ 2 ਸੈੱਟ ਹੋਏ। Lift Log ਵਿੱਚ ਜ਼ਿਆਦਾਤਰ ਕਸਰਤਾਂ ਦੇ 3 ਜਾਂ 4 ਸੈੱਟ ਹੁੰਦੇ ਹਨ।", "10 रेप्स करा, आराम करा, मग आणखी 10 करा: हे 2 सेट झाले. Lift Log मध्ये बहुतेक व्यायामांचे 3 किंवा 4 सेट असतात.", "10 रेप करो, आराम करो, फेर 10 और करो: ये 2 सेट हो ग्ये। Lift Log म्हं घणी कसरतां के 3 या 4 सेट होवैं सैं।"],
+ "Do 10 reps, rest, and do 10 more: that is 2 sets. Most exercises in Lift Log have 3 or 4.": ["10 रेप्स करें, आराम करें, फिर 10 और करें: यह 2 सेट हुए। Lift Log में ज़्यादातर एक्सरसाइज़ के 3 या 4 सेट होते हैं।", "10 ਰੈਪ ਕਰੋ, ਆਰਾਮ ਕਰੋ, ਫਿਰ 10 ਹੋਰ ਕਰੋ: ਇਹ 2 ਸੈੱਟ ਹੋਏ। Lift Log ਵਿੱਚ ਜ਼ਿਆਦਾਤਰ ਕਸਰਤਾਂ ਦੇ 3 ਜਾਂ 4 ਸੈੱਟ ਹੁੰਦੇ ਹਨ।", "10 रेप्स करा, आराम करा, मग आणखी 10 करा: हे 2 सेट झाले. Lift Log मध्ये बहुतेक व्यायामांचे 3 किंवा 4 सेट असतात.", "10 रेप्स करो, आराम करो, फेर 10 और करो: ये 2 सेट हो ग्ये। Lift Log म्हं घणी कसरतां के 3 या 4 सेट होवैं सैं।"],
  "One full movement of an exercise, down and back up.": ["एक्सरसाइज़ की एक पूरी हरकत, नीचे जाना और वापस ऊपर आना।", "ਕਸਰਤ ਦੀ ਇੱਕ ਪੂਰੀ ਹਰਕਤ, ਹੇਠਾਂ ਜਾਣਾ ਤੇ ਵਾਪਸ ਉੱਪਰ ਆਉਣਾ।", "व्यायामाची एक पूर्ण हालचाल, खाली जाणे आणि परत वर येणे.", "कसरत की एक पूरी हरकत, नीचै जाणा अर उल्टा ऊपर आणा।"],
- "One push-up is one rep. Ten push-ups in a row is a set of 10 reps.": ["एक पुश-अप एक रेप है। लगातार दस पुश-अप 10 रेप का एक सेट है।", "ਇੱਕ ਪੁਸ਼-ਅੱਪ ਇੱਕ ਰੈਪ ਹੈ। ਲਗਾਤਾਰ ਦਸ ਪੁਸ਼-ਅੱਪ 10 ਰੈਪ ਦਾ ਇੱਕ ਸੈੱਟ ਹੈ।", "एक पुश-अप म्हणजे एक रेप. सलग दहा पुश-अप म्हणजे 10 रेप्सचा एक सेट.", "एक पुश-अप एक रेप सै। लगातार दस पुश-अप 10 रेप का एक सेट सै।"],
+ "One push-up is one rep. Ten push-ups in a row is a set of 10 reps.": ["एक पुश-अप मतलब 1 रेप्स। लगातार दस पुश-अप मतलब 10 रेप्स का एक सेट।", "ਇੱਕ ਪੁਸ਼-ਅੱਪ ਇੱਕ ਰੈਪ ਹੈ। ਲਗਾਤਾਰ ਦਸ ਪੁਸ਼-ਅੱਪ 10 ਰੈਪ ਦਾ ਇੱਕ ਸੈੱਟ ਹੈ।", "एक पुश-अप म्हणजे 1 रेप्स. सलग दहा पुश-अप म्हणजे 10 रेप्सचा एक सेट.", "एक पुश-अप मतलब 1 रेप्स। लगातार दस पुश-अप मतलब 10 रेप्स का एक सेट।"],
  "A light set before your real sets, to get your joints and muscles ready.": ["असली सेट से पहले का हल्का सेट, जो जोड़ों और मसल्स को तैयार करता है।", "ਅਸਲੀ ਸੈੱਟਾਂ ਤੋਂ ਪਹਿਲਾਂ ਦਾ ਹਲਕਾ ਸੈੱਟ, ਜੋ ਜੋੜਾਂ ਤੇ ਮਾਸਪੇਸ਼ੀਆਂ ਨੂੰ ਤਿਆਰ ਕਰਦਾ ਹੈ।", "खऱ्या सेटआधीचा हलका सेट, जो सांधे आणि स्नायू तयार करतो.", "असली सेट तै पहले का हल्का सेट, जो जोड़ां अर मसल्स नै तैयार करै सै।"],
- "Use about half your working weight for 8 to 10 easy reps. One or two warm-up sets are enough for most exercises.": ["अपने असली वज़न का लगभग आधा लेकर 8 से 10 आसान रेप करें। ज़्यादातर एक्सरसाइज़ के लिए एक या दो वार्म-अप सेट काफ़ी हैं।", "ਆਪਣੇ ਅਸਲੀ ਵਜ਼ਨ ਦਾ ਲਗਭਗ ਅੱਧਾ ਲੈ ਕੇ 8 ਤੋਂ 10 ਸੌਖੇ ਰੈਪ ਕਰੋ। ਜ਼ਿਆਦਾਤਰ ਕਸਰਤਾਂ ਲਈ ਇੱਕ ਜਾਂ ਦੋ ਵਾਰਮ-ਅੱਪ ਸੈੱਟ ਕਾਫ਼ੀ ਹਨ।", "तुमच्या खऱ्या वजनाच्या सुमारे निम्म्याने 8 ते 10 सोपे रेप्स करा. बहुतेक व्यायामांसाठी एक-दोन वॉर्म-अप सेट पुरेसे असतात.", "अपणे असली वजन का लगभग आधा ले कै 8 तै 10 आसान रेप करो। घणी कसरतां खातर एक या दो वार्म-अप सेट भतेरे सैं।"],
- "Reps left in the tank": ["बचे हुए रेप", "ਬਾਕੀ ਬਚੇ ਰੈਪ", "उरलेले रेप्स", "बचे होए रेप"],
- "How many more reps you could have done when you stopped a set.": ["सेट रोकते समय आप और कितने रेप कर सकते थे।", "ਸੈੱਟ ਰੋਕਣ ਵੇਲੇ ਤੁਸੀਂ ਹੋਰ ਕਿੰਨੇ ਰੈਪ ਕਰ ਸਕਦੇ ਸੀ।", "सेट थांबवताना तुम्ही आणखी किती रेप्स करू शकला असता.", "सेट रोकते बखत थम और कितने रेप कर सको थे।"],
- "Stopping with 1 to 3 reps left is the sweet spot: hard enough to grow, safe enough to keep good form.": ["1 से 3 रेप बचाकर रुकना सबसे सही है: मसल बढ़ाने जितनी मेहनत, और फ़ॉर्म भी सही रहता है।", "1 ਤੋਂ 3 ਰੈਪ ਬਚਾ ਕੇ ਰੁਕਣਾ ਸਭ ਤੋਂ ਸਹੀ ਹੈ: ਵਧਣ ਜਿੰਨੀ ਮਿਹਨਤ, ਤੇ ਫ਼ਾਰਮ ਵੀ ਸਹੀ ਰਹਿੰਦੀ ਹੈ।", "1 ते 3 रेप्स शिल्लक ठेवून थांबणे सर्वात योग्य: वाढीसाठी पुरेशी मेहनत, आणि फॉर्मही नीट राहतो.", "1 तै 3 रेप बचा कै रुकणा सबतै सही सै: मसल बढ़ाण जितनी मेहनत, अर फॉर्म भी सही रहवै सै।"],
+ "Use about half your working weight for 8 to 10 easy reps. One or two warm-up sets are enough for most exercises.": ["अपने असली वज़न का लगभग आधा लेकर 8 से 10 आसान रेप्स करें। ज़्यादातर एक्सरसाइज़ के लिए एक या दो वार्म-अप सेट काफ़ी हैं।", "ਆਪਣੇ ਅਸਲੀ ਵਜ਼ਨ ਦਾ ਲਗਭਗ ਅੱਧਾ ਲੈ ਕੇ 8 ਤੋਂ 10 ਸੌਖੇ ਰੈਪ ਕਰੋ। ਜ਼ਿਆਦਾਤਰ ਕਸਰਤਾਂ ਲਈ ਇੱਕ ਜਾਂ ਦੋ ਵਾਰਮ-ਅੱਪ ਸੈੱਟ ਕਾਫ਼ੀ ਹਨ।", "तुमच्या खऱ्या वजनाच्या सुमारे निम्म्याने 8 ते 10 सोपे रेप्स करा. बहुतेक व्यायामांसाठी एक-दोन वॉर्म-अप सेट पुरेसे असतात.", "अपणे असली वजन का लगभग आधा ले कै 8 तै 10 आसान रेप्स करो। घणी कसरतां खातर एक या दो वार्म-अप सेट भतेरे सैं।"],
+ "Reps left in the tank": ["बचे हुए रेप्स", "ਬਾਕੀ ਬਚੇ ਰੈਪ", "उरलेले रेप्स", "बचे होए रेप्स"],
+ "How many more reps you could have done when you stopped a set.": ["सेट रोकते समय आप और कितने रेप्स कर सकते थे।", "ਸੈੱਟ ਰੋਕਣ ਵੇਲੇ ਤੁਸੀਂ ਹੋਰ ਕਿੰਨੇ ਰੈਪ ਕਰ ਸਕਦੇ ਸੀ।", "सेट थांबवताना तुम्ही आणखी किती रेप्स करू शकला असता.", "सेट रोकते बखत थम और कितने रेप्स कर सको थे।"],
+ "Stopping with 1 to 3 reps left is the sweet spot: hard enough to grow, safe enough to keep good form.": ["1 से 3 रेप्स बचाकर रुकना सबसे सही है: मसल बढ़ाने जितनी मेहनत, और फ़ॉर्म भी सही रहता है।", "1 ਤੋਂ 3 ਰੈਪ ਬਚਾ ਕੇ ਰੁਕਣਾ ਸਭ ਤੋਂ ਸਹੀ ਹੈ: ਵਧਣ ਜਿੰਨੀ ਮਿਹਨਤ, ਤੇ ਫ਼ਾਰਮ ਵੀ ਸਹੀ ਰਹਿੰਦੀ ਹੈ।", "1 ते 3 रेप्स शिल्लक ठेवून थांबणे सर्वात योग्य: वाढीसाठी पुरेशी मेहनत, आणि फॉर्मही नीट राहतो.", "1 तै 3 रेप्स बचा कै रुकणा सबतै सही सै: मसल बढ़ाण जितनी मेहनत, अर फॉर्म भी सही रहवै सै।"],
  "Failure": ["फ़ेलियर", "ਫ਼ੇਲੀਅਰ", "फेल्युअर", "फेलियर"],
- "The point where you cannot do one more rep with good form.": ["वह जगह जहाँ सही फ़ॉर्म से एक और रेप नहीं हो पाता।", "ਉਹ ਬਿੰਦੂ ਜਿੱਥੇ ਸਹੀ ਫ਼ਾਰਮ ਨਾਲ ਇੱਕ ਹੋਰ ਰੈਪ ਨਹੀਂ ਹੁੰਦਾ।", "योग्य फॉर्मने आणखी एकही रेप होत नाही अशी जागा.", "वा जगहां जड़ै सही फॉर्म तै एक और रेप कोनी होवै।"],
+ "The point where you cannot do one more rep with good form.": ["वह जगह जहाँ सही फ़ॉर्म से और रेप्स नहीं हो पाते।", "ਉਹ ਬਿੰਦੂ ਜਿੱਥੇ ਸਹੀ ਫ਼ਾਰਮ ਨਾਲ ਇੱਕ ਹੋਰ ਰੈਪ ਨਹੀਂ ਹੁੰਦਾ।", "योग्य फॉर्मने आणखी रेप्स होत नाहीत अशी जागा.", "वा जगहां जड़ै सही फॉर्म तै और रेप्स कोनी होवैं।"],
  "You do not need to hit failure every set. Getting close is enough for growth and much easier to recover from.": ["हर सेट में फ़ेलियर तक जाना ज़रूरी नहीं। उसके पास पहुँचना ही बढ़त के लिए काफ़ी है, और रिकवरी भी आसान रहती है।", "ਹਰ ਸੈੱਟ ਵਿੱਚ ਫ਼ੇਲੀਅਰ ਤੱਕ ਜਾਣਾ ਜ਼ਰੂਰੀ ਨਹੀਂ। ਉਸਦੇ ਨੇੜੇ ਪਹੁੰਚਣਾ ਹੀ ਵਾਧੇ ਲਈ ਕਾਫ਼ੀ ਹੈ, ਤੇ ਰਿਕਵਰੀ ਵੀ ਸੌਖੀ ਰਹਿੰਦੀ ਹੈ।", "प्रत्येक सेटमध्ये फेल्युअरपर्यंत जाण्याची गरज नाही. त्याच्या जवळ पोहोचणे वाढीसाठी पुरेसे असते आणि रिकव्हरीही सोपी होते.", "हर सेट म्हं फेलियर तक जाणा जरूरी कोनी। उसके धोरै पहुंचणा ए बढ़त खातर भतेरा सै, अर रिकवरी भी आसान रहवै सै।"],
  "Compound exercise": ["कंपाउंड एक्सरसाइज़", "ਕੰਪਾਊਂਡ ਕਸਰਤ", "कंपाउंड व्यायाम", "कंपाउंड कसरत"],
  "An exercise that works several muscles at once, like squats, bench press or rows.": ["ऐसी एक्सरसाइज़ जो एक साथ कई मसल्स पर काम करे, जैसे स्क्वॉट, बेंच प्रेस या रो।", "ਅਜਿਹੀ ਕਸਰਤ ਜੋ ਇੱਕੋ ਵੇਲੇ ਕਈ ਮਾਸਪੇਸ਼ੀਆਂ 'ਤੇ ਕੰਮ ਕਰੇ, ਜਿਵੇਂ ਸਕੁਐਟ, ਬੈਂਚ ਪ੍ਰੈੱਸ ਜਾਂ ਰੋਅ।", "एकाच वेळी अनेक स्नायूंवर काम करणारा व्यायाम, जसे स्क्वॅट, बेंच प्रेस किंवा रो.", "इसी कसरत जो एक साथ कई मसल्स पै काम करै, जिसे स्क्वॉट, बेंच प्रेस या रो।"],
@@ -7454,14 +7453,14 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Two exercises done back to back with no rest between them.": ["दो एक्सरसाइज़ एक के बाद एक, बीच में बिना आराम।", "ਦੋ ਕਸਰਤਾਂ ਇੱਕ ਤੋਂ ਬਾਅਦ ਇੱਕ, ਵਿਚਕਾਰ ਬਿਨਾਂ ਆਰਾਮ।", "दोन व्यायाम एकापाठोपाठ, मध्ये आराम न घेता.", "दो कसरत एक के बाद एक, बीच म्हं बिना आराम।"],
  "A quick way to save time, best with muscles that do not overlap, like biceps and triceps.": ["समय बचाने का आसान तरीका। उन मसल्स के साथ सबसे अच्छा जो साथ काम नहीं करतीं, जैसे बाइसेप्स और ट्राइसेप्स।", "ਸਮਾਂ ਬਚਾਉਣ ਦਾ ਸੌਖਾ ਤਰੀਕਾ। ਉਹਨਾਂ ਮਾਸਪੇਸ਼ੀਆਂ ਨਾਲ ਸਭ ਤੋਂ ਵਧੀਆ ਜੋ ਇਕੱਠੀਆਂ ਕੰਮ ਨਹੀਂ ਕਰਦੀਆਂ, ਜਿਵੇਂ ਬਾਈਸੈਪਸ ਤੇ ਟ੍ਰਾਈਸੈਪਸ।", "वेळ वाचवण्याचा सोपा मार्ग. एकत्र काम न करणाऱ्या स्नायूंसाठी सर्वोत्तम, जसे बायसेप्स आणि ट्रायसेप्स.", "टैम बचाण का आसान तरीका। उन मसल्स गेल्यां सबतै बढ़िया जो साथ काम कोनी करती, जिसे बाइसेप्स अर ट्राइसेप्स।"],
  "Drop set": ["ड्रॉप सेट", "ਡ੍ਰੌਪ ਸੈੱਟ", "ड्रॉप सेट", "ड्रॉप सेट"],
- "Finishing a set, lowering the weight straight away, and doing more reps.": ["सेट पूरा करके तुरंत वज़न घटाना और फिर और रेप करना।", "ਸੈੱਟ ਪੂਰਾ ਕਰਕੇ ਤੁਰੰਤ ਵਜ਼ਨ ਘਟਾਉਣਾ ਤੇ ਫਿਰ ਹੋਰ ਰੈਪ ਕਰਨਾ।", "सेट संपताच वजन कमी करून लगेच आणखी रेप्स करणे.", "सेट पूरा कर कै तुरंत वजन घटाणा अर फेर और रेप करणा।"],
+ "Finishing a set, lowering the weight straight away, and doing more reps.": ["सेट पूरा करके तुरंत वज़न घटाना और फिर और रेप्स करना।", "ਸੈੱਟ ਪੂਰਾ ਕਰਕੇ ਤੁਰੰਤ ਵਜ਼ਨ ਘਟਾਉਣਾ ਤੇ ਫਿਰ ਹੋਰ ਰੈਪ ਕਰਨਾ।", "सेट संपताच वजन कमी करून लगेच आणखी रेप्स करणे.", "सेट पूरा कर कै तुरंत वजन घटाणा अर फेर और रेप्स करणा।"],
  "Hard and tiring. Use it now and then on the last set of a small exercise, not on every set.": ["मुश्किल और थकाने वाला। कभी-कभार छोटी एक्सरसाइज़ के आखिरी सेट में करें, हर सेट में नहीं।", "ਔਖਾ ਤੇ ਥਕਾਉਣ ਵਾਲਾ। ਕਦੇ-ਕਦੇ ਛੋਟੀ ਕਸਰਤ ਦੇ ਆਖਰੀ ਸੈੱਟ ਵਿੱਚ ਕਰੋ, ਹਰ ਸੈੱਟ ਵਿੱਚ ਨਹੀਂ।", "अवघड आणि थकवणारे. अधूनमधून छोट्या व्यायामाच्या शेवटच्या सेटमध्ये करा, प्रत्येक सेटमध्ये नाही.", "मुश्किल अर थकाण आळा। कदे-कदे छोटी कसरत के आखरी सेट म्हं करो, हर सेट म्हं ना।"],
  "Form": ["फ़ॉर्म", "ਫ਼ਾਰਮ", "फॉर्म", "फॉर्म"],
  "How you do the movement: the path, the control and the full range.": ["आप हरकत कैसे करते हैं: रास्ता, काबू और पूरी रेंज।", "ਤੁਸੀਂ ਹਰਕਤ ਕਿਵੇਂ ਕਰਦੇ ਹੋ: ਰਾਹ, ਕਾਬੂ ਤੇ ਪੂਰੀ ਰੇਂਜ।", "तुम्ही हालचाल कशी करता: मार्ग, नियंत्रण आणि पूर्ण रेंज.", "थम हरकत किस तरिया करो सो: रास्ता, काबू अर पूरी रेंज।"],
  "Good form puts the work on the right muscle and keeps your joints safe. If form breaks down, the weight is too heavy for now.": ["सही फ़ॉर्म से मेहनत सही मसल पर पड़ती है और जोड़ सुरक्षित रहते हैं। फ़ॉर्म बिगड़े तो समझें कि वज़न अभी ज़्यादा है।", "ਸਹੀ ਫ਼ਾਰਮ ਨਾਲ ਮਿਹਨਤ ਸਹੀ ਮਾਸਪੇਸ਼ੀ 'ਤੇ ਪੈਂਦੀ ਹੈ ਤੇ ਜੋੜ ਸੁਰੱਖਿਅਤ ਰਹਿੰਦੇ ਹਨ। ਫ਼ਾਰਮ ਵਿਗੜੇ ਤਾਂ ਸਮਝੋ ਵਜ਼ਨ ਅਜੇ ਜ਼ਿਆਦਾ ਹੈ।", "योग्य फॉर्ममुळे मेहनत योग्य स्नायूवर पडते आणि सांधे सुरक्षित राहतात. फॉर्म बिघडला तर वजन सध्या जास्त आहे.", "सही फॉर्म तै मेहनत सही मसल पै पड़ै सै अर जोड़ सुरक्षित रहवैं सैं। फॉर्म बिगड़ै तो समझो वजन इब घणा सै।"],
  "Full range": ["पूरी रेंज", "ਪੂਰੀ ਰੇਂਜ", "पूर्ण रेंज", "पूरी रेंज"],
- "Moving all the way down and all the way up in each rep.": ["हर रेप में पूरा नीचे जाना और पूरा ऊपर आना।", "ਹਰ ਰੈਪ ਵਿੱਚ ਪੂਰਾ ਹੇਠਾਂ ਜਾਣਾ ਤੇ ਪੂਰਾ ਉੱਪਰ ਆਉਣਾ।", "प्रत्येक रेपमध्ये पूर्ण खाली जाणे आणि पूर्ण वर येणे.", "हर रेप म्हं पूरा नीचै जाणा अर पूरा ऊपर आणा।"],
- "Half reps let you use more weight, but full reps build more muscle for most exercises.": ["आधे रेप में ज़्यादा वज़न उठ जाता है, पर ज़्यादातर एक्सरसाइज़ में पूरे रेप से मसल ज़्यादा बनती है।", "ਅੱਧੇ ਰੈਪ ਨਾਲ ਵੱਧ ਵਜ਼ਨ ਚੁੱਕਿਆ ਜਾਂਦਾ ਹੈ, ਪਰ ਜ਼ਿਆਦਾਤਰ ਕਸਰਤਾਂ ਵਿੱਚ ਪੂਰੇ ਰੈਪ ਨਾਲ ਮਾਸਪੇਸ਼ੀ ਵੱਧ ਬਣਦੀ ਹੈ।", "अर्ध्या रेप्सने जास्त वजन उचलता येते, पण बहुतेक व्यायामांत पूर्ण रेप्सने स्नायू जास्त वाढतात.", "आधे रेप म्हं घणा वजन उठ ज्या सै, पर घणी कसरतां म्हं पूरे रेप तै मसल घणी बणै सै।"],
+ "Moving all the way down and all the way up in each rep.": ["हर बार पूरा नीचे जाना और पूरा ऊपर आना।", "ਹਰ ਰੈਪ ਵਿੱਚ ਪੂਰਾ ਹੇਠਾਂ ਜਾਣਾ ਤੇ ਪੂਰਾ ਉੱਪਰ ਆਉਣਾ।", "प्रत्येक वेळी पूर्ण खाली जाणे आणि पूर्ण वर येणे.", "हर बार पूरा नीचै जाणा अर पूरा ऊपर आणा।"],
+ "Half reps let you use more weight, but full reps build more muscle for most exercises.": ["आधे रेप्स में ज़्यादा वज़न उठ जाता है, पर ज़्यादातर एक्सरसाइज़ में पूरे रेप्स से मसल ज़्यादा बनती है।", "ਅੱਧੇ ਰੈਪ ਨਾਲ ਵੱਧ ਵਜ਼ਨ ਚੁੱਕਿਆ ਜਾਂਦਾ ਹੈ, ਪਰ ਜ਼ਿਆਦਾਤਰ ਕਸਰਤਾਂ ਵਿੱਚ ਪੂਰੇ ਰੈਪ ਨਾਲ ਮਾਸਪੇਸ਼ੀ ਵੱਧ ਬਣਦੀ ਹੈ।", "अर्ध्या रेप्सने जास्त वजन उचलता येते, पण बहुतेक व्यायामांत पूर्ण रेप्सने स्नायू जास्त वाढतात.", "आधे रेप्स म्हं घणा वजन उठ ज्या सै, पर घणी कसरतां म्हं पूरे रेप्स तै मसल घणी बणै सै।"],
  "A planned week where you train lighter, with fewer sets.": ["पहले से तय एक हफ़्ता जिसमें आप हल्की ट्रेनिंग और कम सेट करते हैं।", "ਪਹਿਲਾਂ ਤੋਂ ਤੈਅ ਇੱਕ ਹਫ਼ਤਾ ਜਿਸ ਵਿੱਚ ਤੁਸੀਂ ਹਲਕੀ ਟ੍ਰੇਨਿੰਗ ਤੇ ਘੱਟ ਸੈੱਟ ਕਰਦੇ ਹੋ।", "आधीच ठरवलेला एक आठवडा, ज्यात तुम्ही हलके ट्रेनिंग आणि कमी सेट करता.", "पहले तै तय एक हफ्ता जिस म्हं थम हल्की ट्रेनिंग अर कम सेट करो सो।"],
  "Every 6 to 10 weeks, or whenever you feel run down. You come back stronger, not weaker.": ["हर 6 से 10 हफ़्ते में, या जब भी थकान जमा लगे। आप कमज़ोर नहीं, ज़्यादा ताकतवर होकर लौटते हैं।", "ਹਰ 6 ਤੋਂ 10 ਹਫ਼ਤਿਆਂ ਬਾਅਦ, ਜਾਂ ਜਦੋਂ ਵੀ ਥਕਾਵਟ ਜਮ੍ਹਾਂ ਲੱਗੇ। ਤੁਸੀਂ ਕਮਜ਼ੋਰ ਨਹੀਂ, ਵੱਧ ਤਾਕਤਵਰ ਹੋ ਕੇ ਮੁੜਦੇ ਹੋ।", "दर 6 ते 10 आठवड्यांनी, किंवा थकवा साचल्यासारखे वाटेल तेव्हा. तुम्ही कमजोर नाही, अधिक ताकदवान होऊन परतता.", "हर 6 तै 10 हफ्ते म्हं, या जिब भी थकान जमा लागै। थम कमजोर ना, घणे ताकतवर हो कै उल्टे आओ सो।"],
  "Routine": ["रूटीन", "ਰੂਟੀਨ", "रूटीन", "रूटीन"],
@@ -7498,7 +7497,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Works best for beginners and people coming back after a break. Eat about at maintenance with plenty of protein.": ["नए लोगों और ब्रेक के बाद लौटने वालों में सबसे अच्छा काम करता है। लगभग मेंटेनेंस जितना खाएँ और प्रोटीन भरपूर लें।", "ਨਵੇਂ ਲੋਕਾਂ ਤੇ ਬ੍ਰੇਕ ਮਗਰੋਂ ਮੁੜਨ ਵਾਲਿਆਂ ਵਿੱਚ ਸਭ ਤੋਂ ਵਧੀਆ ਕੰਮ ਕਰਦਾ ਹੈ। ਲਗਭਗ ਮੇਨਟੇਨੈਂਸ ਜਿੰਨਾ ਖਾਓ ਤੇ ਪ੍ਰੋਟੀਨ ਭਰਪੂਰ ਲਓ।", "नवशिक्यांमध्ये आणि विश्रांतीनंतर परतणाऱ्यांमध्ये सर्वात चांगले चालते. साधारण मेंटेनन्सइतके खा आणि भरपूर प्रोटीन घ्या.", "नये लोगां अर ब्रेक के बाद आण आळां म्हं सबतै बढ़िया काम करै सै। लगभग मेंटेनेंस जितना खाओ अर प्रोटीन भरपूर ल्यो।"],
  "Protein taken from milk and dried into a powder.": ["दूध से निकाला गया प्रोटीन, जिसे सुखाकर पाउडर बनाया जाता है।", "ਦੁੱਧ ਤੋਂ ਕੱਢਿਆ ਪ੍ਰੋਟੀਨ, ਜਿਸਨੂੰ ਸੁਕਾ ਕੇ ਪਾਊਡਰ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ।", "दुधातून काढलेले प्रोटीन, जे वाळवून पावडर केले जाते.", "दूध तै काढ्या होया प्रोटीन, जिसनै सुखा कै पाउडर बणाया ज्या सै।"],
  "It is just food in a convenient form. Useful when meals alone do not reach your protein target.": ["यह बस आसान रूप में खाना ही है। जब सिर्फ़ खाने से प्रोटीन पूरा न हो तब काम आता है।", "ਇਹ ਬੱਸ ਸੌਖੇ ਰੂਪ ਵਿੱਚ ਖਾਣਾ ਹੀ ਹੈ। ਜਦੋਂ ਸਿਰਫ਼ ਖਾਣੇ ਨਾਲ ਪ੍ਰੋਟੀਨ ਪੂਰਾ ਨਾ ਹੋਵੇ ਉਦੋਂ ਕੰਮ ਆਉਂਦਾ ਹੈ।", "हे फक्त सोयीच्या स्वरूपातले अन्नच आहे. नुसत्या जेवणातून प्रोटीन पूर्ण होत नाही तेव्हा उपयोगी.", "यो बस आसान रूप म्हं खाणा ए सै। जिब सिर्फ खाणे तै प्रोटीन पूरा ना हो तब काम आवै सै।"],
- "A supplement that helps you do a few more reps on hard sets.": ["एक सप्लीमेंट जो मुश्किल सेट में कुछ रेप ज़्यादा करने में मदद करता है।", "ਇੱਕ ਸਪਲੀਮੈਂਟ ਜੋ ਔਖੇ ਸੈੱਟਾਂ ਵਿੱਚ ਕੁਝ ਰੈਪ ਵੱਧ ਕਰਨ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ।", "अवघड सेटमध्ये काही रेप्स जास्त करायला मदत करणारे सप्लिमेंट.", "एक सप्लीमेंट जो मुश्किल सेट म्हं कुछ रेप बत्ती करण म्हं मदद करै सै।"],
+ "A supplement that helps you do a few more reps on hard sets.": ["एक सप्लीमेंट जो मुश्किल सेट में कुछ रेप्स ज़्यादा करने में मदद करता है।", "ਇੱਕ ਸਪਲੀਮੈਂਟ ਜੋ ਔਖੇ ਸੈੱਟਾਂ ਵਿੱਚ ਕੁਝ ਰੈਪ ਵੱਧ ਕਰਨ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ।", "अवघड सेटमध्ये काही रेप्स जास्त करायला मदत करणारे सप्लिमेंट.", "एक सप्लीमेंट जो मुश्किल सेट म्हं कुछ रेप्स बत्ती करण म्हं मदद करै सै।"],
  "3 to 5 g a day, every day, any time. Plain creatine monohydrate is all you need.": ["रोज़ 3 से 5 g, किसी भी समय। सादा क्रिएटिन मोनोहाइड्रेट ही काफ़ी है।", "ਰੋਜ਼ 3 ਤੋਂ 5 g, ਕਿਸੇ ਵੀ ਵੇਲੇ। ਸਾਦਾ ਕ੍ਰੀਏਟੀਨ ਮੋਨੋਹਾਈਡ੍ਰੇਟ ਹੀ ਕਾਫ਼ੀ ਹੈ।", "रोज 3 ते 5 g, कधीही. साधे क्रिएटिन मोनोहायड्रेट पुरेसे आहे.", "रोज 3 तै 5 g, किसे भी टैम। सादा क्रिएटिन मोनोहाइड्रेट ए भतेरा सै।"],
  "How many steps you took today.": ["आज आप कितने कदम चले।", "ਅੱਜ ਤੁਸੀਂ ਕਿੰਨੇ ਕਦਮ ਤੁਰੇ।", "आज तुम्ही किती पावले चाललात.", "आज थम कितने कदम चाले।"],
  "Walking adds to your active calories without eating into your recovery.": ["चलने से एक्टिव कैलोरी बढ़ती है और रिकवरी पर असर नहीं पड़ता।", "ਤੁਰਨ ਨਾਲ ਐਕਟਿਵ ਕੈਲੋਰੀਆਂ ਵਧਦੀਆਂ ਹਨ ਤੇ ਰਿਕਵਰੀ 'ਤੇ ਅਸਰ ਨਹੀਂ ਪੈਂਦਾ।", "चालण्याने ॲक्टिव्ह कॅलरी वाढतात आणि रिकव्हरीवर परिणाम होत नाही.", "चालण तै एक्टिव कैलोरी बढ़ै सै अर रिकवरी पै असर कोनी पड़ता।"],
@@ -7533,7 +7532,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "The muscles on the inside of your thighs. Their gym name is the adductors.": ["जाँघ के अंदर की मसल्स। जिम में इन्हें एडक्टर कहते हैं।", "ਪੱਟ ਦੇ ਅੰਦਰਲੇ ਪਾਸੇ ਦੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ। ਜਿਮ ਵਿੱਚ ਇਹਨਾਂ ਨੂੰ ਐਡਕਟਰ ਕਹਿੰਦੇ ਹਨ।", "मांडीच्या आतल्या बाजूचे स्नायू. जिममध्ये यांना ॲडक्टर म्हणतात.", "जांघ के भीतर की मसल्स। जिम म्हं इननै एडक्टर कहवैं सैं।"],
  "Worked by wide-stance squats, lunges and the adductor machine. They help keep your knees steady.": ["चौड़े पैर वाले स्क्वॉट, लंज और एडक्टर मशीन से काम करती हैं। घुटनों को स्थिर रखने में मदद करती हैं।", "ਚੌੜੇ ਪੈਰਾਂ ਵਾਲੇ ਸਕੁਐਟ, ਲੰਜ ਤੇ ਐਡਕਟਰ ਮਸ਼ੀਨ ਨਾਲ ਕੰਮ ਕਰਦੀਆਂ ਹਨ। ਗੋਡਿਆਂ ਨੂੰ ਸਥਿਰ ਰੱਖਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀਆਂ ਹਨ।", "पाय रुंद ठेवून केलेले स्क्वॅट, लंज आणि ॲडक्टर मशीनने काम करतात. गुडघे स्थिर ठेवायला मदत करतात.", "चौड़े पैर आळे स्क्वॉट, लंज अर एडक्टर मशीन तै काम करैं सैं। गोड्यां नै स्थिर राखण म्हं मदद करैं सैं।"],
  "The muscles at the back of your lower legs.": ["पिंडलियों की मसल्स, घुटने के नीचे पैर के पीछे।", "ਪਿੰਨੀਆਂ ਦੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ, ਗੋਡੇ ਦੇ ਹੇਠਾਂ ਲੱਤ ਦੇ ਪਿੱਛੇ।", "पोटऱ्यांचे स्नायू, गुडघ्याखाली पायाच्या मागे.", "पिंडलियां की मसल्स, गोडे के नीचै पैर के पाछै।"],
- "Worked by standing and seated calf raises. They respond best to slow, full reps.": ["खड़े और बैठे काफ़ रेज़ से काम करती हैं। धीमे, पूरे रेप से सबसे अच्छा असर होता है।", "ਖੜ੍ਹੇ ਤੇ ਬੈਠੇ ਕਾਫ਼ ਰੇਜ਼ ਨਾਲ ਕੰਮ ਕਰਦੀਆਂ ਹਨ। ਹੌਲੀ, ਪੂਰੇ ਰੈਪ ਨਾਲ ਸਭ ਤੋਂ ਵਧੀਆ ਅਸਰ ਹੁੰਦਾ ਹੈ।", "उभे राहून आणि बसून केलेल्या काफ रेजने काम करतात. संथ, पूर्ण रेप्सचा सर्वात चांगला परिणाम होतो.", "खड़े अर बैठे काफ रेज तै काम करैं सैं। धीमे, पूरे रेप तै सबतै बढ़िया असर होवै सै।"],
+ "Worked by standing and seated calf raises. They respond best to slow, full reps.": ["खड़े और बैठे काफ़ रेज़ से काम करती हैं। धीमे, पूरे रेप्स से सबसे अच्छा असर होता है।", "ਖੜ੍ਹੇ ਤੇ ਬੈਠੇ ਕਾਫ਼ ਰੇਜ਼ ਨਾਲ ਕੰਮ ਕਰਦੀਆਂ ਹਨ। ਹੌਲੀ, ਪੂਰੇ ਰੈਪ ਨਾਲ ਸਭ ਤੋਂ ਵਧੀਆ ਅਸਰ ਹੁੰਦਾ ਹੈ।", "उभे राहून आणि बसून केलेल्या काफ रेजने काम करतात. संथ, पूर्ण रेप्सचा सर्वात चांगला परिणाम होतो.", "खड़े अर बैठे काफ रेज तै काम करैं सैं। धीमे, पूरे रेप्स तै सबतै बढ़िया असर होवै सै।"],
  "The long bar you load with plates. A standard one weighs 20 kg.": ["लंबी रॉड जिस पर प्लेट चढ़ाते हैं। आम बारबेल 20 kg का होता है।", "ਲੰਮੀ ਰਾਡ ਜਿਸ 'ਤੇ ਪਲੇਟਾਂ ਚੜ੍ਹਾਉਂਦੇ ਹਨ। ਆਮ ਬਾਰਬੈੱਲ 20 kg ਦੀ ਹੁੰਦੀ ਹੈ।", "प्लेट्स लावायचा लांब रॉड. नेहमीचा बारबेल 20 kg चा असतो.", "लांबी रॉड जिस पै प्लेट चढ़ावैं सैं। आम बारबेल 20 kg का होवै सै।"],
  "Lift Log counts the bar in your total, so enter the whole weight you lift.": ["Lift Log कुल वज़न में रॉड भी गिनता है, इसलिए पूरा उठाया हुआ वज़न लिखें।", "Lift Log ਕੁੱਲ ਵਜ਼ਨ ਵਿੱਚ ਰਾਡ ਵੀ ਗਿਣਦਾ ਹੈ, ਇਸ ਲਈ ਪੂਰਾ ਚੁੱਕਿਆ ਵਜ਼ਨ ਲਿਖੋ।", "Lift Log एकूण वजनात रॉडही मोजते, म्हणून पूर्ण उचललेले वजन लिहा.", "Lift Log कुल वजन म्हं रॉड भी गिणै सै, इस खातर पूरा ठाया होया वजन लिखो।"],
  "Short handheld weights, used one in each hand.": ["हाथ में पकड़े जाने वाले छोटे वज़न, हर हाथ में एक।", "ਹੱਥ ਵਿੱਚ ਫੜੇ ਜਾਣ ਵਾਲੇ ਛੋਟੇ ਵਜ਼ਨ, ਹਰ ਹੱਥ ਵਿੱਚ ਇੱਕ।", "हातात धरायची छोटी वजने, प्रत्येक हातात एक.", "हाथ म्हं पकड़े जाण आळे छोटे वजन, हर हाथ म्हं एक।"],
@@ -7541,14 +7540,14 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "A barbell that slides up and down on fixed rails.": ["बारबेल जो तय पटरियों पर ऊपर-नीचे सरकता है।", "ਬਾਰਬੈੱਲ ਜੋ ਪੱਕੀਆਂ ਪਟੜੀਆਂ 'ਤੇ ਉੱਪਰ-ਹੇਠਾਂ ਸਰਕਦੀ ਹੈ।", "ठरावीक रुळांवर वर-खाली सरकणारा बारबेल.", "बारबेल जो तय पटरियां पै ऊपर-नीचै सरकै सै।"],
  "Easier to balance than a free barbell, so it is good for learning a movement or training safely alone.": ["खुले बारबेल से संतुलन आसान है, इसलिए हरकत सीखने या अकेले सुरक्षित ट्रेनिंग के लिए अच्छी।", "ਖੁੱਲ੍ਹੀ ਬਾਰਬੈੱਲ ਨਾਲੋਂ ਸੰਤੁਲਨ ਸੌਖਾ ਹੈ, ਇਸ ਲਈ ਹਰਕਤ ਸਿੱਖਣ ਜਾਂ ਇਕੱਲੇ ਸੁਰੱਖਿਅਤ ਟ੍ਰੇਨਿੰਗ ਲਈ ਵਧੀਆ।", "मोकळ्या बारबेलपेक्षा तोल सांभाळणे सोपे, त्यामुळे हालचाल शिकण्यासाठी किंवा एकट्याने सुरक्षित ट्रेनिंगसाठी चांगले.", "खुले बारबेल तै संतुलन आसान सै, इस खातर हरकत सीखण या अकेले सुरक्षित ट्रेनिंग खातर बढ़िया।"],
  "A machine where you pull a handle attached to a stack of weights.": ["मशीन जिसमें वज़न के ढेर से जुड़ा हैंडल खींचते हैं।", "ਮਸ਼ੀਨ ਜਿਸ ਵਿੱਚ ਵਜ਼ਨਾਂ ਦੇ ਢੇਰ ਨਾਲ ਜੁੜਿਆ ਹੈਂਡਲ ਖਿੱਚਦੇ ਹਨ।", "वजनांच्या थराला जोडलेले हँडल खेचायचे मशीन.", "मशीन जिस म्हं वजन के ढेर तै जुड़्या हैंडल खींचैं सैं।"],
- "The weight pulls on the muscle through the whole rep, which makes it great for flies, push-downs and rows.": ["पूरे रेप में मसल पर खिंचाव बना रहता है, इसलिए फ़्लाई, पुश-डाउन और रो के लिए बढ़िया।", "ਪੂਰੇ ਰੈਪ ਦੌਰਾਨ ਮਾਸਪੇਸ਼ੀ 'ਤੇ ਖਿੱਚ ਬਣੀ ਰਹਿੰਦੀ ਹੈ, ਇਸ ਲਈ ਫ਼ਲਾਈ, ਪੁਸ਼-ਡਾਊਨ ਤੇ ਰੋਅ ਲਈ ਵਧੀਆ।", "पूर्ण रेपभर स्नायूवर ताण राहतो, म्हणून फ्लाय, पुश-डाउन आणि रोसाठी उत्तम.", "पूरे रेप म्हं मसल पै खिंचाव बण्या रहवै सै, इस खातर फ्लाई, पुश-डाउन अर रो खातर बढ़िया।"],
+ "The weight pulls on the muscle through the whole rep, which makes it great for flies, push-downs and rows.": ["पूरी हरकत में मसल पर खिंचाव बना रहता है, इसलिए फ़्लाई, पुश-डाउन और रो के लिए बढ़िया।", "ਪੂਰੇ ਰੈਪ ਦੌਰਾਨ ਮਾਸਪੇਸ਼ੀ 'ਤੇ ਖਿੱਚ ਬਣੀ ਰਹਿੰਦੀ ਹੈ, ਇਸ ਲਈ ਫ਼ਲਾਈ, ਪੁਸ਼-ਡਾਊਨ ਤੇ ਰੋਅ ਲਈ ਵਧੀਆ।", "पूर्ण हालचालीत स्नायूवर ताण राहतो, म्हणून फ्लाय, पुश-डाउन आणि रोसाठी उत्तम.", "पूरी हरकत म्हं मसल पै खिंचाव बण्या रहवै सै, इस खातर फ्लाई, पुश-डाउन अर रो खातर बढ़िया।"],
  "A machine you load with plates, like the leg press.": ["मशीन जिस पर प्लेट चढ़ाते हैं, जैसे लेग प्रेस।", "ਮਸ਼ੀਨ ਜਿਸ 'ਤੇ ਪਲੇਟਾਂ ਚੜ੍ਹਾਉਂਦੇ ਹਨ, ਜਿਵੇਂ ਲੈੱਗ ਪ੍ਰੈੱਸ।", "प्लेट्स लावायचे मशीन, जसे लेग प्रेस.", "मशीन जिस पै प्लेट चढ़ावैं सैं, जिसे लेग प्रेस।"],
  "Enter the plates you added. Some gyms count the sled weight too; just be consistent.": ["जितनी प्लेट चढ़ाईं उतना लिखें। कुछ जिम मशीन के हिस्से का वज़न भी गिनते हैं; बस हर बार एक जैसा लिखें।", "ਜਿੰਨੀਆਂ ਪਲੇਟਾਂ ਚੜ੍ਹਾਈਆਂ ਓਨਾ ਲਿਖੋ। ਕੁਝ ਜਿਮ ਮਸ਼ੀਨ ਦੇ ਹਿੱਸੇ ਦਾ ਵਜ਼ਨ ਵੀ ਗਿਣਦੇ ਹਨ; ਬੱਸ ਹਰ ਵਾਰ ਇੱਕੋ ਜਿਹਾ ਲਿਖੋ।", "जेवढ्या प्लेट्स लावल्या तेवढे लिहा. काही जिम मशीनच्या भागाचे वजनही मोजतात; फक्त दरवेळी सारखेच लिहा.", "जितनी प्लेट चढ़ाई उतना लिखो। कुछ जिम मशीन के हिस्से का वजन भी गिणैं सैं; बस हर बार एक जिसा लिखो।"],
  "Exercises using your own body as the weight, like push-ups and pull-ups.": ["अपने शरीर के वज़न से की जाने वाली एक्सरसाइज़, जैसे पुश-अप और पुल-अप।", "ਆਪਣੇ ਸਰੀਰ ਦੇ ਭਾਰ ਨਾਲ ਕੀਤੀਆਂ ਜਾਣ ਵਾਲੀਆਂ ਕਸਰਤਾਂ, ਜਿਵੇਂ ਪੁਸ਼-ਅੱਪ ਤੇ ਪੁੱਲ-ਅੱਪ।", "स्वतःच्या शरीराच्या वजनाने करायचे व्यायाम, जसे पुश-अप आणि पुल-अप.", "अपणे शरीर के वजन तै करी जाण आळी कसरत, जिसे पुश-अप अर पुल-अप।"],
- "Add reps or slow them down to make them harder.": ["मुश्किल बढ़ाने के लिए रेप बढ़ाएँ या धीरे करें।", "ਔਖਾ ਕਰਨ ਲਈ ਰੈਪ ਵਧਾਓ ਜਾਂ ਹੌਲੀ ਕਰੋ।", "अवघड करण्यासाठी रेप्स वाढवा किंवा संथ करा.", "मुश्किल बढ़ाण खातर रेप बढ़ाओ या धीरे करो।"],
+ "Add reps or slow them down to make them harder.": ["मुश्किल बढ़ाने के लिए रेप्स बढ़ाएँ या धीरे करें।", "ਔਖਾ ਕਰਨ ਲਈ ਰੈਪ ਵਧਾਓ ਜਾਂ ਹੌਲੀ ਕਰੋ।", "अवघड करण्यासाठी रेप्स वाढवा किंवा संथ करा.", "मुश्किल बढ़ाण खातर रेप्स बढ़ाओ या धीरे करो।"],
  "Muscles": ["मसल्स", "ਮਾਸਪੇਸ਼ੀਆਂ", "स्नायू", "मसल्स"],
  "One tap per set": ["हर सेट एक टैप में", "ਹਰ ਸੈੱਟ ਇੱਕ ਟੈਪ ਵਿੱਚ", "प्रत्येक सेट एका टॅपमध्ये", "हर सेट एक टैप म्हं"],
- "A supplement that helps you do a few more reps on working sets.": ["एक सप्लीमेंट जो असली सेट में कुछ रेप ज़्यादा करने में मदद करता है।", "ਇੱਕ ਸਪਲੀਮੈਂਟ ਜੋ ਅਸਲੀ ਸੈੱਟਾਂ ਵਿੱਚ ਕੁਝ ਰੈਪ ਵੱਧ ਕਰਨ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ।", "खऱ्या सेटमध्ये काही रेप्स जास्त करायला मदत करणारे सप्लिमेंट.", "एक सप्लीमेंट जो असली सेट म्हं कुछ रेप बत्ती करण म्हं मदद करै सै।"],
+ "A supplement that helps you do a few more reps on working sets.": ["एक सप्लीमेंट जो असली सेट में कुछ रेप्स ज़्यादा करने में मदद करता है।", "ਇੱਕ ਸਪਲੀਮੈਂਟ ਜੋ ਅਸਲੀ ਸੈੱਟਾਂ ਵਿੱਚ ਕੁਝ ਰੈਪ ਵੱਧ ਕਰਨ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ।", "खऱ्या सेटमध्ये काही रेप्स जास्त करायला मदत करणारे सप्लिमेंट.", "एक सप्लीमेंट जो असली सेट म्हं कुछ रेप्स बत्ती करण म्हं मदद करै सै।"],
  "Tip": ["सुझाव", "ਸੁਝਾਅ", "टिप", "सुझाव"],
  "Quick question": ["एक छोटा सवाल", "ਇੱਕ ਛੋਟਾ ਸਵਾਲ", "एक छोटा प्रश्न", "एक छोटा सवाल"],
  "Auto-play": ["अपने आप चले", "ਆਪਣੇ ਆਪ ਚੱਲੇ", "आपोआप सुरू", "अपणे आप चालै"],
@@ -7561,13 +7560,93 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Repeat": ["दोहराएँ", "ਦੁਹਰਾਓ", "पुन्हा वाजवा", "दोहराओ"],
  "Shuffle": ["शफ़ल", "ਸ਼ਫ਼ਲ", "शफल", "शफल"],
  "Spotify link": ["Spotify लिंक", "Spotify ਲਿੰਕ", "Spotify लिंक", "Spotify लिंक"],
- "Volume": ["आवाज़", "ਆਵਾਜ਼", "आवाज", "आवाज"],
+ "Volume": ["वॉल्यूम", "ਵਾਲੀਅਮ", "व्हॉल्यूम", "वॉल्यूम"],
  "Music": ["म्यूज़िक", "ਮਿਊਜ਼ਿਕ", "म्युझिक", "म्यूजिक"],
  "Here": ["यहाँ", "ਇੱਥੇ", "इथे", "आड़ै"],
  "That is not on this screen right now": ["वह अभी इस स्क्रीन पर नहीं है", "ਉਹ ਹੁਣ ਇਸ ਸਕ੍ਰੀਨ 'ਤੇ ਨਹੀਂ ਹੈ", "ते सध्या या स्क्रीनवर नाही", "वो इब इस स्क्रीन पै कोनी"],
  "This workout is running. Swap, move or remove an exercise in here": ["यह वर्कआउट चल रहा है। एक्सरसाइज़ यहाँ से बदलें, आगे-पीछे करें या हटाएँ", "ਇਹ ਵਰਕਆਊਟ ਚੱਲ ਰਿਹਾ ਹੈ। ਕਸਰਤ ਇੱਥੋਂ ਬਦਲੋ, ਅੱਗੇ-ਪਿੱਛੇ ਕਰੋ ਜਾਂ ਹਟਾਓ", "हा वर्कआउट सुरू आहे. व्यायाम इथून बदला, पुढे-मागे करा किंवा काढा", "यो वर्कआउट चाल रह्या सै। कसरत आड़े तै बदलो, आगै-पाछै करो या हटाओ"],
  "Gym words": ["जिम के शब्द", "ਜਿਮ ਦੇ ਸ਼ਬਦ", "जिमचे शब्द", "जिम के शब्द"],
  "Short lessons": ["छोटे पाठ", "ਛੋਟੇ ਪਾਠ", "छोटे धडे", "छोटे पाठ"],
+ "yesterday": ["कल", "ਕੱਲ੍ਹ", "काल", "काल"],
+ "+1 rep": ["+1 रेप्स", "+1 ਰੈਪ", "+1 रेप्स", "+1 रेप्स"],
+ "Today it was your first set.": ["आज यही आपका पहला सेट था।", "ਅੱਜ ਇਹੀ ਤੁਹਾਡਾ ਪਹਿਲਾ ਸੈੱਟ ਸੀ।", "आज तोच तुमचा पहिला सेट होता.", "आज योए थारा पहला सेट था।"],
+ "Easier on purpose today": ["आज जानबूझकर हल्का रखा है", "ਅੱਜ ਜਾਣਬੁੱਝ ਕੇ ਹਲਕਾ ਰੱਖਿਆ ਹੈ", "आज मुद्दाम हलके ठेवले आहे", "आज जाणबूझ कै हल्का राख्या सै"],
+ "Full plan": ["पूरा प्लान", "ਪੂਰਾ ਪਲਾਨ", "पूर्ण प्लॅन", "पूरा प्लान"],
+ "Waiting for tomorrow": ["कल के लिए तैयार", "ਕੱਲ੍ਹ ਲਈ ਤਿਆਰ", "उद्यासाठी तयार", "काल खातर तैयार"],
+ "Waiting for your next workout": ["अगले वर्कआउट के लिए तैयार", "ਅਗਲੇ ਵਰਕਆਊਟ ਲਈ ਤਿਆਰ", "पुढच्या वर्कआउटसाठी तयार", "अगले वर्कआउट खातर तैयार"],
+ "One rep more than you have ever done.": ["आपके अब तक के रेप्स से एक ज़्यादा।", "ਤੁਸੀਂ ਹੁਣ ਤੱਕ ਜਿੰਨਾ ਕੀਤਾ, ਉਸ ਤੋਂ ਇੱਕ ਰੈਪ ਵੱਧ।", "तुमच्या आतापर्यंतच्या रेप्सपेक्षा एक जास्त.", "थारे ईब तक के रेप्स तै एक ज्यादा।"],
+ "One rep more than today.": ["आज के रेप्स से एक ज़्यादा।", "ਅੱਜ ਤੋਂ ਇੱਕ ਰੈਪ ਵੱਧ।", "आजच्या रेप्सपेक्षा एक जास्त.", "आज के रेप्स तै एक ज्यादा।"],
+ "One rep more than last time.": ["पिछली बार के रेप्स से एक ज़्यादा।", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਇੱਕ ਰੈਪ ਵੱਧ।", "मागच्या वेळेच्या रेप्सपेक्षा एक जास्त.", "पिछली बार के रेप्स तै एक ज्यादा।"],
+ "Right where you left it.": ["वहीं, जहाँ आपने छोड़ा था।", "ਉੱਥੇ ਹੀ, ਜਿੱਥੇ ਤੁਸੀਂ ਛੱਡਿਆ ਸੀ।", "जिथे सोडले होते तिथेच.", "ओड़ै ए, जड़ै थमनै छोड्या था।"],
+ "Yesterday is still working": ["कल की मेहनत अब भी काम कर रही है", "ਕੱਲ੍ਹ ਦੀ ਮਿਹਨਤ ਹਾਲੇ ਵੀ ਕੰਮ ਕਰ ਰਹੀ ਹੈ", "कालची मेहनत अजूनही काम करतेय", "काल की मेहनत ईब बी काम कर री सै"],
+ "You don't need to do anything today. Estimated from your sets.": ["आज आपको कुछ करने की ज़रूरत नहीं। समय आपके सेट से लगाया अनुमान है।", "ਅੱਜ ਤੁਹਾਨੂੰ ਕੁਝ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ। ਸਮਾਂ ਤੁਹਾਡੇ ਸੈੱਟਾਂ ਤੋਂ ਲਾਇਆ ਅੰਦਾਜ਼ਾ ਹੈ।", "आज तुम्हाला काहीही करण्याची गरज नाही. वेळ हा तुमच्या सेटवरून केलेला अंदाज आहे.", "आज थमनै कुछ करण की जरूरत कोन्या। बखत थारे सेटां तै लाया अंदाजा सै।"],
+ "Fully rested": ["पूरा आराम", "ਪੂਰਾ ਆਰਾਮ", "पूर्ण विश्रांती", "पूरा आराम"],
+ "tonight": ["आज रात", "ਅੱਜ ਰਾਤ", "आज रात्री", "आज रात"],
+ "this evening": ["आज शाम", "ਅੱਜ ਸ਼ਾਮ", "आज संध्याकाळी", "आज सांझ"],
+ "later today": ["आज ही", "ਅੱਜ ਹੀ", "आजच", "आज ए"],
+ "Good to see you": ["आपको देखकर अच्छा लगा", "ਤੁਹਾਨੂੰ ਦੇਖ ਕੇ ਚੰਗਾ ਲੱਗਾ", "तुम्हाला पाहून छान वाटलं", "थमनै देख कै आच्छा लाग्या"],
+ "Your workout is still here.": ["आपका वर्कआउट यहीं है।", "ਤੁਹਾਡਾ ਵਰਕਆਊਟ ਇੱਥੇ ਹੀ ਹੈ।", "तुमचे वर्कआउट इथेच आहे.", "थारा वर्कआउट आड़ै ए सै।"],
+ "Today is shorter, so it feels good to be back.": ["आज का वर्कआउट छोटा है, ताकि लौटना अच्छा लगे।", "ਅੱਜ ਦਾ ਵਰਕਆਊਟ ਛੋਟਾ ਹੈ, ਤਾਂ ਜੋ ਵਾਪਸੀ ਚੰਗੀ ਲੱਗੇ।", "आजचे वर्कआउट छोटे आहे, म्हणजे परतणे छान वाटेल.", "आज का वर्कआउट छोटा सै, ताके वापसी आच्छी लागै।"],
+ "Today is easier, so it feels good to be back.": ["आज का वर्कआउट आसान है, ताकि लौटना अच्छा लगे।", "ਅੱਜ ਦਾ ਵਰਕਆਊਟ ਸੌਖਾ ਹੈ, ਤਾਂ ਜੋ ਵਾਪਸੀ ਚੰਗੀ ਲੱਗੇ।", "आजचे वर्कआउट सोपे आहे, म्हणजे परतणे छान वाटेल.", "आज का वर्कआउट आसान सै, ताके वापसी आच्छी लागै।"],
+ "Strength comes back faster than it was built.": ["ताकत बनने में जितना समय लगा, लौटने में उससे कम लगता है।", "ਤਾਕਤ ਬਣਨ ਵਿੱਚ ਜਿੰਨਾ ਸਮਾਂ ਲੱਗਾ, ਮੁੜਨ ਵਿੱਚ ਉਸ ਤੋਂ ਘੱਟ ਲੱਗਦਾ ਹੈ।", "ताकद कमवायला जितका वेळ लागला, त्यापेक्षा कमी वेळात ती परत येते.", "ताकत बणण म्हं जितना बखत लाग्या, उल्टी आण म्हं उसतै कम लागै सै।"],
+ "Start easy": ["हल्की शुरुआत करें", "ਹਲਕੀ ਸ਼ੁਰੂਆਤ ਕਰੋ", "हलकी सुरुवात करा", "हल्की शुरुआत करो"],
+ "Full session": ["पूरा सेशन", "ਪੂਰਾ ਸੈਸ਼ਨ", "पूर्ण सत्र", "पूरा सेशन"],
+ "Waiting for next time": ["अगली बार के लिए तैयार", "ਅਗਲੀ ਵਾਰ ਲਈ ਤਿਆਰ", "पुढच्या वेळेसाठी तयार", "अगली बार खातर तैयार"],
+ "Cable curl (behind)": ["केबल कर्ल (पीछे से)", "ਕੇਬਲ ਕਰਲ (ਪਿੱਛੋਂ)", "केबल कर्ल (मागून)", "केबल कर्ल (पाछै तै)"],
+ "Crunch / sit-up": ["क्रंच / सिट-अप", "ਕਰੰਚ / ਸਿਟ-ਅੱਪ", "क्रंच / सिट-अप", "क्रंच / सिट-अप"],
+ "Dip": ["डिप", "ਡਿੱਪ", "डिप", "डिप"],
+ "Flat press": ["फ़्लैट प्रेस", "ਫਲੈਟ ਪ੍ਰੈੱਸ", "फ़्लैट प्रेस", "फ़्लैट प्रेस"],
+ "Hinge / deadlift": ["हिंज / डेडलिफ्ट", "ਹਿੰਜ / ਡੈੱਡਲਿਫ਼ਟ", "हिंज / डेडलिफ्ट", "हिंज / डेडलिफ्ट"],
+ "Incline press": ["इनक्लाइन प्रेस", "ਇਨਕਲਾਈਨ ਪ੍ਰੈੱਸ", "इनक्लाइन प्रेस", "इनक्लाइन प्रेस"],
+ "Lunge / split squat": ["लंज / स्प्लिट स्क्वाट", "ਲੰਜ / ਸਪਲਿਟ ਸਕੁਐਟ", "लंज / स्प्लिट स्क्वाट", "लंज / स्प्लिट स्क्वाट"],
+ "Overhead extension": ["ओवरहेड एक्सटेंशन", "ਓਵਰਹੈੱਡ ਐਕਸਟੈਂਸ਼ਨ", "ओवरहेड एक्सटेंशन", "ओवरहेड एक्सटेंशन"],
+ "Pulldown": ["पुलडाउन", "ਪੁੱਲਡਾਊਨ", "पुलडाउन", "पुलडाउन"],
+ "Reverse fly": ["रिवर्स फ्लाई", "ਰਿਵਰਸ ਫਲਾਈ", "रिव्हर्स फ्लाय", "रिवर्स फ्लाई"],
+ "Seated row": ["सीटेड रो", "ਸੀਟਡ ਰੋ", "सीटेड रो", "सीटेड रो"],
+ "Shrug": ["श्रग", "ਸ਼੍ਰੱਗ", "श्रग", "श्रग"],
+ "Standing (dumbbell)": ["खड़े होकर (डंबेल)", "ਖੜ੍ਹੇ ਹੋ ਕੇ (ਡੰਬਲ)", "उभे राहून (डंबेल)", "खड़े हो कै (डंबेल)"],
+ "High to low": ["ऊपर से नीचे", "ਉੱਪਰੋਂ ਹੇਠਾਂ", "वरून खाली", "ऊपर तै नीचै"],
+ "Low to high": ["नीचे से ऊपर", "ਹੇਠੋਂ ਉੱਪਰ", "खालून वर", "नीचै तै ऊपर"],
+ "Lean": ["आगे झुककर", "ਅੱਗੇ ਝੁਕ ਕੇ", "पुढे झुकून", "आगै झुक कै"],
+ "Upright": ["सीधे रहकर", "ਸਿੱਧੇ ਰਹਿ ਕੇ", "सरळ राहून", "सीधे रह कै"],
+ "Elbows tucked": ["कोहनी पास", "ਕੂਹਣੀ ਨੇੜੇ", "कोपर जवळ", "कोहणी धोरै"],
+ "Elbows wide": ["कोहनी बाहर", "ਕੂਹਣੀ ਬਾਹਰ", "कोपर बाहेर", "कोहणी बाहर"],
+ "Close grip": ["क्लोज़ ग्रिप", "ਕਲੋਜ਼ ਗ੍ਰਿੱਪ", "क्लोज ग्रिप", "क्लोज ग्रिप"],
+ "Wide grip": ["वाइड ग्रिप", "ਵਾਈਡ ਗ੍ਰਿੱਪ", "वाइड ग्रिप", "वाइड ग्रिप"],
+ "Conventional": ["कन्वेंशनल", "ਕਨਵੈਨਸ਼ਨਲ", "कन्व्हेन्शनल", "कन्वेंशनल"],
+ "Sumo": ["सूमो", "ਸੂਮੋ", "सुमो", "सूमो"],
+ "Back focus": ["पीठ पर ज़ोर", "ਪਿੱਠ 'ਤੇ ਜ਼ੋਰ", "पाठीवर भर", "कमर पै जोर"],
+ "Glute focus": ["कूल्हों पर ज़ोर", "ਕੁੱਲ੍ਹਿਆਂ 'ਤੇ ਜ਼ੋਰ", "नितंबांवर भर", "कूल्हां पै जोर"],
+ "Quad focus": ["क्वाड्स पर ज़ोर", "ਕੁਆਡਸ 'ਤੇ ਜ਼ੋਰ", "क्वाड्सवर भर", "क्वाड्स पै जोर"],
+ "Feet high": ["पैर ऊपर", "ਪੈਰ ਉੱਪਰ", "पाय वर", "पैर ऊपर"],
+ "Feet low": ["पैर नीचे", "ਪੈਰ ਹੇਠਾਂ", "पाय खाली", "पैर नीचै"],
+ "Narrow": ["कम चौड़ी", "ਤੰਗ", "अरुंद", "भीड़ी"],
+ "Fruit, 1 piece": ["फल, 1", "ਫਲ, 1", "फळ, 1", "फल, 1"],
+ "Set weight and reps on the rulers, then tap Log. Rest starts on its own.": ["रूलर पर वज़न और रेप्स चुनें, फिर लॉग पर टैप करें। आराम अपने आप शुरू हो जाता है।", "ਰੂਲਰ 'ਤੇ ਭਾਰ ਤੇ ਰੈਪ ਚੁਣੋ, ਫਿਰ ਲੌਗ 'ਤੇ ਟੈਪ ਕਰੋ। ਆਰਾਮ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋ ਜਾਂਦਾ ਹੈ।", "रूलरवर वजन आणि रेप्स निवडा, मग लॉगवर टॅप करा. विश्रांती आपोआप सुरू होते.", "रूलर पै वजन अर रेप्स चुणो, फेर लॉग पै टैप करो। आराम आपणे आप शुरू हो ज्या सै।"],
+ "Streak": ["स्ट्रीक", "ਸਟ੍ਰੀਕ", "स्ट्रीक", "स्ट्रीक"],
+ "Your streak": ["आपकी स्ट्रीक", "ਤੁਹਾਡੀ ਸਟ੍ਰੀਕ", "तुमची स्ट्रीक", "थारी स्ट्रीक"],
+ "no streak yet": ["अभी कोई स्ट्रीक नहीं", "ਹਾਲੇ ਕੋਈ ਸਟ੍ਰੀਕ ਨਹੀਂ", "अजून स्ट्रीक नाही", "ईब तक कोए स्ट्रीक कोनी"],
+ "Daily targets": ["रोज़ के लक्ष्य", "ਰੋਜ਼ਾਨਾ ਟੀਚੇ", "दैनंदिन लक्ष्ये", "रोज के लक्ष्य"],
+ "Warm-up set": ["वॉर्म-अप सेट", "ਵਾਰਮ-ਅੱਪ ਸੈੱਟ", "वॉर्म-अप सेट", "वॉर्म-अप सेट"],
+ "Open remark": ["टिप्पणी खोलें", "ਟਿੱਪਣੀ ਖੋਲ੍ਹੋ", "टिप्पणी उघडा", "टिप्पणी खोलो"],
+ "Weight, kg": ["वज़न, kg", "ਭਾਰ, kg", "वजन, kg", "वजन, kg"],
+ "Height, cm": ["लंबाई, cm", "ਕੱਦ, cm", "उंची, cm", "लंबाई, cm"],
+ "Open Fuel.": ["नीचे “खाना” पर टैप करें।", "ਹੇਠਾਂ “ਖੁਰਾਕ” 'ਤੇ ਟੈਪ ਕਰੋ।", "खाली “आहार” वर टॅप करा.", "नीचै “खुराक” पै टैप करो।"],
+ "Open Train.": ["नीचे “ट्रेन” पर टैप करें।", "ਹੇਠਾਂ “ਟ੍ਰੇਨ” 'ਤੇ ਟੈਪ ਕਰੋ।", "खाली “ट्रेन” वर टॅप करा.", "नीचै “ट्रेन” पै टैप करो।"],
+ "Open Progress.": ["प्रगति खोलें।", "ਤਰੱਕੀ ਖੋਲ੍ਹੋ।", "प्रगती उघडा.", "तरक्की खोलो।"],
+ "Brightness": ["रोशनी", "ਰੋਸ਼ਨੀ", "प्रकाश", "रोशनी"],
+ "On for your training days, a little before you usually start": ["आपके ट्रेनिंग वाले दिन, आपके रोज़ के समय से थोड़ा पहले याद दिलाएँगे", "ਤੁਹਾਡੇ ਟ੍ਰੇਨਿੰਗ ਵਾਲੇ ਦਿਨ, ਤੁਹਾਡੇ ਆਮ ਸਮੇਂ ਤੋਂ ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ ਯਾਦ ਕਰਾਵਾਂਗੇ", "तुमच्या ट्रेनिंगच्या दिवशी, नेहमीच्या वेळेच्या थोडे आधी आठवण करू", "थारे ट्रेनिंग आले दिन, थारे रोज के बखत तै थोड़ा पहल्यां याद दिवावांगे"],
+ "On for your training days": ["आपके ट्रेनिंग वाले दिन याद दिलाएँगे", "ਤੁਹਾਡੇ ਟ੍ਰੇਨਿੰਗ ਵਾਲੇ ਦਿਨ ਯਾਦ ਕਰਾਵਾਂਗੇ", "तुमच्या ट्रेनिंगच्या दिवशी आठवण करू", "थारे ट्रेनिंग आले दिन याद दिवावांगे"],
+ "A little before you usually start.": ["आपके रोज़ के समय से थोड़ा पहले।", "ਤੁਹਾਡੇ ਆਮ ਸਮੇਂ ਤੋਂ ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ।", "तुमच्या नेहमीच्या वेळेच्या थोडे आधी.", "थारे रोज के बखत तै थोड़ा पहल्यां।"],
+ "Smart": ["स्मार्ट", "ਸਮਾਰਟ", "स्मार्ट", "स्मार्ट"],
+ "Other time": ["दूसरा समय", "ਹੋਰ ਸਮਾਂ", "दुसरी वेळ", "दूसरा बखत"],
+ "1 session": ["1 सेशन", "1 ਸੈਸ਼ਨ", "1 सत्र", "1 सेशन"],
+ "1 exercise": ["1 एक्सरसाइज़", "1 ਕਸਰਤ", "1 व्यायाम", "1 कसरत"],
+ "1 day": ["1 दिन", "1 ਦਿਨ", "1 दिवस", "1 दिन"],
+ "1 week": ["1 हफ़्ता", "1 ਹਫ਼ਤਾ", "1 आठवडा", "1 हफ्ता"],
+ "1 minute": ["1 मिनट", "1 ਮਿੰਟ", "1 मिनिट", "1 मिनट"],
+ "A 15-minute walk adds about 1,600 steps. Tap to see where you are today.": ["15 मिनट की सैर से करीब 1,600 कदम हो जाते हैं। आज के कदम देखने के लिए टैप करें।", "15 ਮਿੰਟ ਦੀ ਸੈਰ ਨਾਲ ਕਰੀਬ 1,600 ਕਦਮ ਹੋ ਜਾਂਦੇ ਹਨ। ਅੱਜ ਦੇ ਕਦਮ ਵੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।", "15 मिनिटे चालल्यावर सुमारे 1,600 पावले होतात. आजची पावले पाहण्यासाठी टॅप करा.", "15 मिनट की सैर तै करीब 1,600 कदम हो ज्यां सैं। आज के कदम देखण खात्तर टैप करो।"],
+ "An easy way to add some in the evening. Skipped if you were close to your goal when you last opened the app.": ["शाम को कुछ कदम जोड़ने का आसान तरीका। पिछली बार ऐप खोलते समय आप लक्ष्य के करीब थे तो नहीं आएगा।", "ਸ਼ਾਮ ਨੂੰ ਕੁਝ ਕਦਮ ਜੋੜਨ ਦਾ ਸੌਖਾ ਤਰੀਕਾ। ਪਿਛਲੀ ਵਾਰ ਐਪ ਖੋਲ੍ਹਣ ਵੇਲੇ ਤੁਸੀਂ ਟੀਚੇ ਦੇ ਨੇੜੇ ਸੀ ਤਾਂ ਨਹੀਂ ਆਵੇਗਾ।", "संध्याकाळी थोडी पावले वाढवण्याचा सोपा मार्ग. शेवटी अ‍ॅप उघडले तेव्हा तुम्ही लक्ष्याच्या जवळ असाल तर येणार नाही.", "सांझ नै कुछ कदम जोड़ण का आसान तरीका। पिछली बार ऐप खोलते बखत थम लक्ष्य के धोरै थे तो ना आवैगा।"],
  "Feet flat on the floor, shoulder blades pulled together.": ["पैर ज़मीन पर टिकाएँ, कंधों की हड्डियाँ पीछे की ओर मिलाएँ।", "ਪੈਰ ਜ਼ਮੀਨ 'ਤੇ ਟਿਕਾਓ, ਮੋਢਿਆਂ ਦੀਆਂ ਹੱਡੀਆਂ ਪਿੱਛੇ ਵੱਲ ਮਿਲਾਓ।", "पाय जमिनीवर टेकवा, खांद्याची हाडे मागे एकत्र आणा.", "पैर धरती पै टिकाओ, कंधां की हड्डी पाच्छै नै मिलाओ।"],
  "Lower to the middle of your chest, elbows a little tucked in.": ["छाती के बीच तक नीचे लाएँ, कोहनियाँ थोड़ी अंदर रखें।", "ਛਾਤੀ ਦੇ ਵਿਚਕਾਰ ਤੱਕ ਹੇਠਾਂ ਲਿਆਓ, ਕੂਹਣੀਆਂ ਥੋੜ੍ਹੀਆਂ ਅੰਦਰ ਰੱਖੋ।", "छातीच्या मध्यापर्यंत खाली आणा, कोपर थोडे आत ठेवा.", "छाती के बिचाळै तक नीचै ल्याओ, कोहणी थोड़ी भीतर राखो।"],
  "Press up until your arms are straight.": ["बाज़ू सीधे होने तक ऊपर धकेलें।", "ਬਾਹਾਂ ਸਿੱਧੀਆਂ ਹੋਣ ਤੱਕ ਉੱਪਰ ਧੱਕੋ।", "हात सरळ होईपर्यंत वर ढकला.", "बाजू सीधी होण तक ऊपर धकेलो।"],
@@ -7706,6 +7785,43 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  "Push forward until your arms are straight.": ["बाज़ू सीधे होने तक आगे धकेलें।", "ਬਾਹਾਂ ਸਿੱਧੀਆਂ ਹੋਣ ਤੱਕ ਅੱਗੇ ਧੱਕੋ।", "हात सरळ होईपर्यंत पुढे ढकला.", "बाजू सीधी होण तक आगै धकेलो।"],
  "Come back slowly.": ["धीरे-धीरे लौटें।", "ਹੌਲੀ-ਹੌਲੀ ਵਾਪਸ ਆਓ।", "हळू परत या.", "धीरे-धीरे उल्टे आओ।"]};
  const NR = [
+ ["^Today: (.+?) · about (\\d+) min\\. Waiting for you: (.+), ([^,]+)\\.$", "आज: {1} · लगभग $2 मिनट। आपके लिए तैयार: {3}, {4}।", "ਅੱਜ: {1} · ਲਗਭਗ $2 ਮਿੰਟ। ਤੁਹਾਡੇ ਲਈ ਤਿਆਰ: {3}, {4}।", "आज: {1} · सुमारे $2 मिनिटे. तुमच्यासाठी तयार: {3}, {4}.", "आज: {1} · लगभग $2 मिनट। थारे खातर तैयार: {3}, {4}।"],
+ ["^Today: (.+?)\\. An easy start is ready, so it feels good to be back\\.$", "आज: {1}। हल्की शुरुआत तैयार है, ताकि लौटना अच्छा लगे।", "ਅੱਜ: {1}। ਹਲਕੀ ਸ਼ੁਰੂਆਤ ਤਿਆਰ ਹੈ, ਤਾਂ ਜੋ ਵਾਪਸੀ ਚੰਗੀ ਲੱਗੇ।", "आज: {1}. हलकी सुरुवात तयार आहे, म्हणजे परतणे छान वाटेल.", "आज: {1}। हल्की शुरुआत तैयार सै, ताके वापसी आच्छी लागै।"],
+ ["^Only what you choose, at most (\\d+) a day\\. In quiet hours only your workout reminder can come\\.$", "सिर्फ़ वही जो आप चुनें, दिन में ज़्यादा से ज़्यादा $1। शांत समय में सिर्फ़ वर्कआउट रिमाइंडर आ सकता है।", "ਸਿਰਫ਼ ਉਹੀ ਜੋ ਤੁਸੀਂ ਚੁਣੋ, ਦਿਨ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ $1। ਸ਼ਾਂਤ ਸਮੇਂ ਵਿੱਚ ਸਿਰਫ਼ ਵਰਕਆਊਟ ਰਿਮਾਈਂਡਰ ਆ ਸਕਦਾ ਹੈ।", "फक्त तुम्ही निवडलेले, दिवसात जास्तीत जास्त $1. शांत वेळेत फक्त वर्कआउटची आठवण येऊ शकते.", "बस वोए जो थम चुणो, दिन म्हं बत्ती तै बत्ती $1। चुप्पी के बखत बस वर्कआउट की याद आ सकै सै।"],
+ ["^1 session, (.+) lifted\\. Tap to see your story\\.$", "1 सेशन, {1} उठाया। अपनी कहानी देखने के लिए टैप करें।", "1 ਸੈਸ਼ਨ, {1} ਚੁੱਕਿਆ। ਆਪਣੀ ਕਹਾਣੀ ਵੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।", "1 सत्र, {1} उचलले. तुमची कथा पाहण्यासाठी टॅप करा.", "1 सेशन, {1} ठाया। अपणी कहाणी देखण खात्तर टैप करो।"],
+ ["^1 session\\. Tap to see your story\\.$", "1 सेशन। अपनी कहानी देखने के लिए टैप करें।", "1 ਸੈਸ਼ਨ। ਆਪਣੀ ਕਹਾਣੀ ਵੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।", "1 सत्र. तुमची कथा पाहण्यासाठी टॅप करा.", "1 सेशन। अपणी कहाणी देखण खात्तर टैप करो।"],
+ ["^A (\\d+)-day streak\\.$", "लगातार $1 दिन की स्ट्रीक।", "ਲਗਾਤਾਰ $1 ਦਿਨਾਂ ਦੀ ਸਟ੍ਰੀਕ।", "सलग $1 दिवसांची स्ट्रीक.", "लगातार $1 दिन की स्ट्रीक।"],
+ ["^All sets hit (\\d+) last time: a little less help$", "पिछली बार सारे सेट $1 तक पहुँचे: अब मदद थोड़ी कम", "ਪਿਛਲੀ ਵਾਰ ਸਾਰੇ ਸੈੱਟ $1 ਤੱਕ ਪਹੁੰਚੇ: ਹੁਣ ਮਦਦ ਥੋੜ੍ਹੀ ਘੱਟ", "मागच्या वेळी सर्व सेट $1 पर्यंत पोहोचले: आता मदत थोडी कमी", "पिछली बार सारे सेट $1 तक पहोंचे: ईब मदद थोड़ी कम"],
+ ["^−([\\d.,]+) kg help$", "−$1 kg मदद", "−$1 kg ਮਦਦ", "−$1 kg मदत", "−$1 kg मदद"],
+ ["^(\\d+) reps?$", "$1 रेप्स", "$1 ਰੈਪਸ", "$1 रेप्स", "$1 रेप्स"],
+ ["^([\\d.,]+ kg × \\d+) sec$", "$1 सेकंड", "$1 ਸਕਿੰਟ", "$1 सेकंद", "$1 सेकंड"],
+ ["^set (\\d+) from (.+)$", "{2} के सेट $1", "{2} ਦੇ ਸੈੱਟ $1", "{2}च्या सेट $1 ", "{2} के सेट $1"],
+ ["^beats (.+) by one rep$", "{1} से एक ज़्यादा", "{1} ਤੋਂ ਇੱਕ ਰੈਪ ਵੱਧ", "{1}पेक्षा एक जास्त", "{1} तै एक ज्यादा"],
+ ["^one more than (.+)$", "{1} से एक ज़्यादा", "{1} ਤੋਂ ਇੱਕ ਵੱਧ", "{1}पेक्षा एक जास्त", "{1} तै एक ज्यादा"],
+ ["^([\\d.,]+) kg more than you have ever done\\.$", "आपने अब तक जितना किया, उससे $1 kg ज़्यादा।", "ਤੁਸੀਂ ਹੁਣ ਤੱਕ ਜਿੰਨਾ ਕੀਤਾ, ਉਸ ਤੋਂ $1 kg ਵੱਧ।", "तुम्ही आतापर्यंत केले त्यापेक्षा $1 kg जास्त.", "थमनै ईब तक जितना कर्या, उसतै $1 kg ज्यादा।"],
+ ["^([\\d.,]+) kg more than today\\.$", "आज से $1 kg ज़्यादा।", "ਅੱਜ ਤੋਂ $1 kg ਵੱਧ।", "आजपेक्षा $1 kg जास्त.", "आज तै $1 kg ज्यादा।"],
+ ["^([\\d.,]+) kg more than last time\\.$", "पिछली बार से $1 kg ज़्यादा।", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ $1 kg ਵੱਧ।", "मागच्या वेळेपेक्षा $1 kg जास्त.", "पिछली बार तै $1 kg ज्यादा।"],
+ ["^(\\d+) sec more than you have ever done\\.$", "आपने अब तक जितना किया, उससे $1 सेकंड ज़्यादा।", "ਤੁਸੀਂ ਹੁਣ ਤੱਕ ਜਿੰਨਾ ਕੀਤਾ, ਉਸ ਤੋਂ $1 ਸਕਿੰਟ ਵੱਧ।", "तुम्ही आतापर्यंत केले त्यापेक्षा $1 सेकंद जास्त.", "थमनै ईब तक जितना कर्या, उसतै $1 सेकंड ज्यादा।"],
+ ["^(\\d+) sec more than today\\.$", "आज से $1 सेकंड ज़्यादा।", "ਅੱਜ ਤੋਂ $1 ਸਕਿੰਟ ਵੱਧ।", "आजपेक्षा $1 सेकंद जास्त.", "आज तै $1 सेकंड ज्यादा।"],
+ ["^(\\d+) sec more than last time\\.$", "पिछली बार से $1 सेकंड ज़्यादा।", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ $1 ਸਕਿੰਟ ਵੱਧ।", "मागच्या वेळेपेक्षा $1 सेकंद जास्त.", "पिछली बार तै $1 सेकंड ज्यादा।"],
+ ["^([\\d.,]+) kg less help than ever before\\.$", "अब तक की सबसे कम मदद, $1 kg कम।", "ਹੁਣ ਤੱਕ ਦੀ ਸਭ ਤੋਂ ਘੱਟ ਮਦਦ, $1 kg ਘੱਟ।", "आतापर्यंतची सर्वात कमी मदत, $1 kg कमी.", "ईब तक की सबतै कम मदद, $1 kg कम।"],
+ ["^([\\d.,]+) kg less help than today\\.$", "आज से $1 kg कम मदद।", "ਅੱਜ ਤੋਂ $1 kg ਘੱਟ ਮਦਦ।", "आजपेक्षा $1 kg कमी मदत.", "आज तै $1 kg कम मदद।"],
+ ["^([\\d.,]+) kg less help than last time\\.$", "पिछली बार से $1 kg कम मदद।", "ਪਿਛਲੀ ਵਾਰ ਤੋਂ $1 kg ਘੱਟ ਮਦਦ।", "मागच्या वेळेपेक्षा $1 kg कमी मदत.", "पिछली बार तै $1 kg कम मदद।"],
+ ["^([\\d.,]+) kg more than (.+)$", "{2} से $1 kg ज़्यादा", "{2} ਤੋਂ $1 kg ਵੱਧ", "{2}पेक्षा $1 kg जास्त", "{2} तै $1 kg ज्यादा"],
+ ["^([\\d.,]+) kg less help than (.+)$", "{2} से $1 kg कम मदद", "{2} ਤੋਂ $1 kg ਘੱਟ ਮਦਦ", "{2}पेक्षा $1 kg कमी मदत", "{2} तै $1 kg कम मदद"],
+ ["^(\\d+) sec more than (.+)$", "{2} से $1 सेकंड ज़्यादा", "{2} ਤੋਂ $1 ਸਕਿੰਟ ਵੱਧ", "{2}पेक्षा $1 सेकंद जास्त", "{2} तै $1 सेकंड ज्यादा"],
+ ["^([\\d.,]+) kg was your heaviest on (.+)\\.$", "{2} को $1 kg आपका सबसे भारी वज़न था।", "{2} ਨੂੰ $1 kg ਤੁਹਾਡਾ ਸਭ ਤੋਂ ਵੱਧ ਭਾਰ ਸੀ।", "{2} रोजी $1 kg हे तुमचे सर्वात जड वजन होते.", "{2} नै $1 kg थारा सबतै भारी वजन था।"],
+ ["^“Last time” is (.+), before your easy day\\.$", "“पिछली बार” यानी {1}, आपके हल्के दिन से पहले।", "“ਪਿਛਲੀ ਵਾਰ” ਯਾਨੀ {1}, ਤੁਹਾਡੇ ਹਲਕੇ ਦਿਨ ਤੋਂ ਪਹਿਲਾਂ।", "“मागच्या वेळी” म्हणजे {1}, तुमच्या हलक्या दिवसाआधी.", "“पिछली बार” यानी {1}, थारे हल्के दिन तै पहलां।"],
+ ["^Waiting for (.+)$", "{1} के लिए तैयार", "{1} ਲਈ ਤਿਆਰ", "{1}साठी तयार", "{1} खातर तैयार"],
+ ["^All (\\d+) targets$", "सभी $1 लक्ष्य", "ਸਾਰੇ $1 ਟੀਚੇ", "सर्व $1 लक्ष्ये", "सारे $1 लक्ष्य"],
+ ["^Pro sets one for each of your (\\d+) exercises\\.$", "Pro आपकी सभी $1 एक्सरसाइज़ के लिए ऐसा लक्ष्य तय करता है।", "Pro ਤੁਹਾਡੀਆਂ ਸਾਰੀਆਂ $1 ਕਸਰਤਾਂ ਲਈ ਅਜਿਹਾ ਟੀਚਾ ਤੈਅ ਕਰਦਾ ਹੈ।", "Pro तुमच्या सर्व $1 व्यायामांसाठी असे लक्ष्य ठरवते.", "Pro थारी सारी $1 कसरतां खातर इसा लक्ष्य तय करै सै।"],
+ ["^about (.+) morning$", "{1} सुबह के आसपास", "{1} ਸਵੇਰ ਦੇ ਨੇੜੇ", "{1} सकाळच्या सुमारास", "{1} सबेरै के लगभग"],
+ ["^about (.+) afternoon$", "{1} दोपहर के आसपास", "{1} ਦੁਪਹਿਰ ਦੇ ਨੇੜੇ", "{1} दुपारच्या सुमारास", "{1} दोपहरी के लगभग"],
+ ["^about (.+) evening$", "{1} शाम के आसपास", "{1} ਸ਼ਾਮ ਦੇ ਨੇੜੇ", "{1} संध्याकाळच्या सुमारास", "{1} सांझ के लगभग"],
+ ["^about (.+) night$", "{1} रात के आसपास", "{1} ਰਾਤ ਦੇ ਨੇੜੇ", "{1} रात्रीच्या सुमारास", "{1} रात के लगभग"],
+ ["^All (\\d+) workouts are still here\\.$", "आपके सभी $1 वर्कआउट यहीं हैं।", "ਤੁਹਾਡੇ ਸਾਰੇ $1 ਵਰਕਆਊਟ ਇੱਥੇ ਹੀ ਹਨ।", "तुमचे सर्व $1 वर्कआउट इथेच आहेत.", "थारे सारे $1 वर्कआउट आड़ै ए सैं।"],
+ ["^Today is shorter and about (\\d+)% lighter, so it feels good to be back\\.$", "आज का वर्कआउट छोटा और लगभग $1% हल्का है, ताकि लौटना अच्छा लगे।", "ਅੱਜ ਦਾ ਵਰਕਆਊਟ ਛੋਟਾ ਅਤੇ ਲਗਭਗ $1% ਹਲਕਾ ਹੈ, ਤਾਂ ਜੋ ਵਾਪਸੀ ਚੰਗੀ ਲੱਗੇ।", "आजचे वर्कआउट छोटे आणि सुमारे $1% हलके आहे, म्हणजे परतणे छान वाटेल.", "आज का वर्कआउट छोटा अर लगभग $1% हल्का सै, ताके वापसी आच्छी लागै।"],
+ ["^Today is about (\\d+)% lighter, so it feels good to be back\\.$", "आज का वर्कआउट लगभग $1% हल्का है, ताकि लौटना अच्छा लगे।", "ਅੱਜ ਦਾ ਵਰਕਆਊਟ ਲਗਭਗ $1% ਹਲਕਾ ਹੈ, ਤਾਂ ਜੋ ਵਾਪਸੀ ਚੰਗੀ ਲੱਗੇ।", "आजचे वर्कआउट सुमारे $1% हलके आहे, म्हणजे परतणे छान वाटेल.", "आज का वर्कआउट लगभग $1% हल्का सै, ताके वापसी आच्छी लागै।"],
  ["^Welcome back\\. (\\d+) workouts? \\w+ here\\.$", "आपका फिर से स्वागत है। $1 वर्कआउट यहाँ हैं।", "ਤੁਹਾਡਾ ਫਿਰ ਸੁਆਗਤ ਹੈ। $1 ਵਰਕਆਊਟ ਇੱਥੇ ਹਨ।", "पुन्हा स्वागत आहे. $1 वर्कआउट इथे आहेत.", "थारा फेर स्वागत सै। $1 वर्कआउट आड़ै सैं।"],
  ["^~(\\d+) min$", "~$1 मिनट", "~$1 ਮਿੰਟ", "~$1 मिनिटे", "~$1 मिनट"],
  ["^Kept short to fit your (\\d+)-minute workouts\\.$", "आपके $1 मिनट के वर्कआउट में फ़िट होने के लिए कम रखा है।", "ਤੁਹਾਡੇ $1 ਮਿੰਟ ਦੇ ਵਰਕਆਊਟ ਵਿੱਚ ਫਿੱਟ ਹੋਣ ਲਈ ਘੱਟ ਰੱਖਿਆ ਹੈ।", "तुमच्या $1 मिनिटांच्या वर्कआउटमध्ये बसावे म्हणून कमी ठेवली आहे.", "थारे $1 मिनट के वर्कआउट म्हं फिट होण खातर कम राख्या सै।"],
@@ -7716,8 +7832,8 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  ["^(\\d+) items$", "$1 चीज़ें", "$1 ਚੀਜ਼ਾਂ", "$1 पदार्थ", "$1 चीज"],
  ["^([\\d.]+ kg) to (.+)$", "{2} तक $1", "{2} ਤੱਕ $1", "{2} पर्यंत $1", "{2} तक $1"],
  ["^(\\d+ reps?) to (.+)$", "{2} तक {1}", "{2} ਤੱਕ {1}", "{2} पर्यंत {1}", "{2} तक {1}"],
- ["^Weight for (\\d+) reps$", "$1 रेप्स के लिए वज़न", "$1 ਰੈਪ ਲਈ ਭਾਰ", "$1 रेप्ससाठी वजन", "$1 रेप खातर वजन"],
- ["^Weight for 1 rep$", "1 रेप के लिए वज़न", "1 ਰੈਪ ਲਈ ਭਾਰ", "1 रेपसाठी वजन", "1 रेप खातर वजन"],
+ ["^Weight for (\\d+) reps$", "$1 रेप्स के लिए वज़न", "$1 ਰੈਪ ਲਈ ਭਾਰ", "$1 रेप्ससाठी वजन", "$1 रेप्स खातर वजन"],
+ ["^Weight for 1 rep$", "1 रेप्स के लिए वज़न", "1 ਰੈਪ ਲਈ ਭਾਰ", "1 रेप्ससाठी वजन", "1 रेप्स खातर वजन"],
  ["^([\\d,]+)-day streak$", "$1 दिन की स्ट्रीक", "$1 ਦਿਨਾਂ ਦੀ ਸਟ੍ਰੀਕ", "$1 दिवसांची स्ट्रीक", "$1 दिन की स्ट्रीक"],
  ["^(\\d+) training days$", "$1 ट्रेनिंग के दिन", "$1 ਟ੍ਰੇਨਿੰਗ ਦੇ ਦਿਨ", "$1 ट्रेनिंगचे दिवस", "$1 ट्रेनिंग के दिन"],
  ["^(\\d+ training days?)\\. (The lighter band.+)$", "{1}। {2}", "{1}। {2}", "{1}. {2}", "{1}। {2}"],
@@ -7778,7 +7894,7 @@ body:has(#xpw) #xpw~#sheet,body:has(#xpw) #sheet{z-index:40}
  ["^exercise (\\d+) of (\\d+)$", "$2 में से एक्सरसाइज़ $1", "$2 ਵਿੱਚੋਂ ਕਸਰਤ $1", "$2 पैकी व्यायाम $1", "$2 म्हं तै कसरत $1"],
  ["^(\\d+)/(\\d+) sets done today$", "आज $2 में से $1 सेट हुए", "ਅੱਜ $2 ਵਿੱਚੋਂ $1 ਸੈੱਟ ਹੋਏ", "आज $2 पैकी $1 सेट झाले", "आज $2 म्हं तै $1 सेट होए"],
  ["^· (\\d+) logged$", "· $1 लॉग हुए", "· $1 ਲੌਗ ਹੋਏ", "· $1 नोंदवले", "· $1 लिखे"],
- ["^· (\\d+)–(\\d+) reps$", "· $1–$2 रेप्स", "· $1–$2 ਰੈਪ", "· $1–$2 रेप्स", "· $1–$2 रेप"],
+ ["^· (\\d+)–(\\d+) reps$", "· $1–$2 रेप्स", "· $1–$2 ਰੈਪ", "· $1–$2 रेप्स", "· $1–$2 रेप्स"],
  ["^Add (\\d+) exercises?$", "$1 एक्सरसाइज़ जोड़ें", "$1 ਕਸਰਤਾਂ ਜੋੜੋ", "$1 व्यायाम जोडा", "$1 कसरत जोड़ो"],
  ["^Create “(.+)”$", "“$1” बनाएँ", "“$1” ਬਣਾਓ", "“$1” तयार करा", "“$1” बणाओ"],
  ["^Update set (\\d+)$", "सेट $1 बदलें", "ਸੈੱਟ $1 ਬਦਲੋ", "सेट $1 बदला", "सेट $1 बदलो"],
@@ -7958,7 +8074,7 @@ const fxi = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 /* the muscles a session really worked, as shares of its hardest-worked muscle */
 function fxMus(list) { const o = {}; let mx = 0; list.forEach(([n, g, v, c]) => { const M = musclesOf(n, g, v); for (const m in M) { o[m] = (o[m] || 0) + M[m] * c; mx = Math.max(mx, o[m]) } }); for (const m in o) o[m] = Math.min(1, o[m] / (mx || 1)); return o }
 function fxWork(k) { const W = winData(k), d = W.d, r = S.cfg.routines.find(x => x.id === d.rt), cap = s => s ? s[0].toUpperCase() + s.slice(1) : s, min = d.start && (d.end || k === today()) ? xMin(d) || 0 : 0;
-  let top = null; W.ex.forEach(({ e, L }) => L.forEach(s => { const v = e1rm(num(s.w), num(s.r)); if (num(s.w) && (!top || v > top.v)) top = { v, n: e.n, t: `${kg(num(s.w))} kg × ${s.r}` } }));
+  let top = null; W.ex.forEach(({ e, L }) => !qmAst(e.n) && L.forEach(s => { const v = e1rm(num(s.w), num(s.r)); if (num(s.w) && (!top || v > top.v)) top = { v, n: e.n, t: `${kg(num(s.w))} kg × ${s.r}` } }));
   const mus = fxMus(W.ex.flatMap(({ e, L }) => L.map(s => [e.n, e.g, s.v, 1])));
   return { k, name: r ? cap(r.name) : 'Workout', min, sets: setsDone(d), vol: W.vol, reps: W.ex.reduce((a, x) => a + x.L.reduce((b, s) => b + num(s.r), 0), 0), top: W.bests[0] || top, best: !!W.bests.length, mus, exn: W.ex.length, list: W.ex.map(({ e, L }) => { const b = L.slice().sort((p, q) => num(q.w) - num(p.w) || num(q.r) - num(p.r))[0]; return [e.n, num(b.w) ? `${kg(num(b.w))} × ${b.r}` : `× ${b.r}`] }) } }
 const fxDays = () => Object.keys(S.days).filter(k => k <= today() && S.days[k].ex && setsDone(S.days[k])).sort().reverse().slice(0, 20);
@@ -8066,7 +8182,7 @@ function fxPanel() { const X = FX, e = $id('fxp'); if (!X || !e || !X.shot) retu
   else if (X.tab === 'on') h = `<div class="r">${FXON.filter(([k]) => (k !== 'pr' || X.w.best) && (k !== 'min' || X.w.min) && (k !== 'top' || X.w.top) && (k !== 'vol' || X.w.vol) && (k !== 'reps' || X.w.reps) && (k !== 'str' || !X.w.plan && streak() > 1)).map(([k, l]) => chip('on', k, l, L.on[k], `<em>${L.on[k] ? '✓' : '+'}</em>`)).join('')}</div>`;
   else if (X.tab === 'txt') h = `<div class="r"><button class="c${L.cap ? ' on' : ''}" data-fx="cap">${L.cap ? 'Edit words' : 'Add words'}</button>${FXFT.map((s, i) => `<button class="c${L.font === i ? ' on' : ''}" data-fx="set" data-k="font" data-v="${i}" style="font-family:${esc(s[1]).replace(/"/g, '')}">${s[0]}</button>`).join('')}${chip('box', L.box ? 0 : 1, 'Backing', L.box)}</div><div class="r fxsw">${FXTC.map((s, i) => `<button class="${L.tc === i ? 'on' : ''}" data-fx="set" data-k="tc" data-v="${i}" aria-label="Text colour ${i + 1}">${sw(s === 'theme' ? FXTH[L.th][2] : s)}</button>`).join('')}</div>`;
   else if (X.tab === 'th') h = `<div class="r">${FXTH.map((s, i) => chip('th', i, FXTN[i], L.th === i, i === 3 && !X.w.best ? I('lock') : sw(`linear-gradient(135deg,${s[0]},${s[1]},${s[3]})`))).join('')}</div>`;
-  else if (X.tab === 'pic') h = X.img ? `<div class="r">${chip('nop', X.nophoto ? 0 : 1, 'No photo', X.nophoto)}${X.nophoto ? FXBG.map((s, i) => `<button class="q${L.bg === i ? ' on' : ''}" data-fx="set" data-k="bg" data-v="${i}" aria-label="Background ${i + 1}">${sw(`linear-gradient(${s[0]},${s[1]})`)}</button>`).join('') : FXFL.map((s, i) => chip('flt', i, s[0], L.flt === i)).join('')}</div>${X.nophoto ? '' : sl('lit', 'Light', .5, 1.6, L.lit) + sl('shade', 'Shade', 0, 1.6, L.shade)}` : `<div class="r"><button class="c" data-fx="gal">Choose a photo</button>${FXBG.map((s, i) => `<button class="q${L.bg === i ? ' on' : ''}" data-fx="set" data-k="bg" data-v="${i}" aria-label="Background ${i + 1}">${sw(`linear-gradient(${s[0]},${s[1]})`)}</button>`).join('')}</div>`;
+  else if (X.tab === 'pic') h = X.img ? `<div class="r">${chip('nop', X.nophoto ? 0 : 1, 'No photo', X.nophoto)}${X.nophoto ? FXBG.map((s, i) => `<button class="q${L.bg === i ? ' on' : ''}" data-fx="set" data-k="bg" data-v="${i}" aria-label="Background ${i + 1}">${sw(`linear-gradient(${s[0]},${s[1]})`)}</button>`).join('') : FXFL.map((s, i) => chip('flt', i, s[0], L.flt === i)).join('')}</div>${X.nophoto ? '' : sl('lit', 'Brightness', .5, 1.6, L.lit) + sl('shade', 'Shade', 0, 1.6, L.shade)}` : `<div class="r"><button class="c" data-fx="gal">Choose a photo</button>${FXBG.map((s, i) => `<button class="q${L.bg === i ? ' on' : ''}" data-fx="set" data-k="bg" data-v="${i}" aria-label="Background ${i + 1}">${sw(`linear-gradient(${s[0]},${s[1]})`)}</button>`).join('')}</div>`;
   else h = `<div class="r">${FXFM.map((s, i) => chip('fmt', i, s[0], L.fmt === i, `<u style="width:${i ? 16 : 11}px;height:${i === 2 ? 16 : 20}px"></u>`)).join('')}</div>`;
   const old = e.querySelector('.r'), sx = old && e.dataset.t === X.tab + (X.sel || '') ? old.scrollLeft : -1; e.dataset.t = X.tab + (X.sel || ''); e.innerHTML = h; const r = e.querySelector('.r'), on = r && r.querySelector('.on'); if (sx >= 0) r.scrollLeft = sx; if (on && X.tab !== 'on' && !X.sel && (sx < 0 || on.offsetLeft < r.scrollLeft || on.offsetLeft + on.offsetWidth > r.scrollLeft + r.clientWidth)) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2; if (LANG() !== 'en') trUI(e);
   document.querySelectorAll('.fxtb button').forEach(b => b.classList.toggle('on', !X.sel && b.dataset.v === X.tab)); fxUn() }
@@ -8135,7 +8251,7 @@ window.addEventListener('click', ev => { const t = ev.target.closest && ev.targe
 document.head.insertAdjacentHTML('beforeend', `<style>
 nav .wrap{overflow:visible!important}nav .xhid{display:none!important}nav .fxn{overflow:visible!important;color:#f4f4f6!important;font-weight:750!important}nav .fxn::before{display:none!important}nav .fxn i{width:52px;height:52px;margin-top:-26px;border-radius:19px;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,#7f9fff,#456ae6);box-shadow:0 8px 24px -8px rgba(91,130,245,.9),0 0 0 4px #000}nav .fxn i svg{width:26px;height:26px;stroke-width:2.1;filter:none!important}
 body:has(#wkd) nav .fxn i{width:30px;height:26px;margin-top:0;border-radius:9px;box-shadow:none}body:has(#wkd) nav .fxn i svg{width:18px;height:18px}
-.xw-ft .fxgo{flex:2.6!important;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(180deg,#5c84f7,#456ae6)!important;color:#0b0b12!important}.xw-ft .fxgo svg{width:22px;height:22px;flex:none}
+.xw-ft .fxgo{flex:2.6!important;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(180deg,#5c84f7,#456ae6)!important;color:#fff!important}.xw-ft .fxgo svg{width:22px;height:22px;flex:none}
 #xfx,#xfxo{position:fixed;inset:0;z-index:58;background:#000;opacity:0;transform:scale(1.03);transition:opacity .2s,transform .24s var(--ease);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}#xfx.on{opacity:1;transform:none}#xfxo{pointer-events:none}body:has(#xfx) #toast{z-index:66!important}
 #xfx button{border:0;background:none;color:#fff;font:inherit;padding:0}#xfx:not(.shot) .ed,#xfx.shot .cm{display:none!important}
 .fxt{flex:none;height:58px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}.fxr{display:flex;gap:8px}.fxo{width:44px;height:44px;border-radius:50%!important;display:grid!important;place-items:center;flex:none;background:#1b1b21!important}.fxo svg,.fxd svg,.fxg svg{width:22px;height:22px}.fxo.dis{opacity:.35}.fxo u{text-decoration:none;font-size:15px;font-weight:800}#fxtm{display:grid;place-items:center}
@@ -8167,7 +8283,7 @@ const beforeR = () => { try { return JSON.parse(localStorage.getItem(LSP)) } cat
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a=imp]'); if (!b || b.dataset.ok) return; let p = null; try { p = JSON.parse($('#impt').value) } catch (e) {} if (!p || !p.cfg || !p.days) return; ev.stopImmediatePropagation(); ev.preventDefault(); const n = Object.keys(p.days).length;
   sheet(`<h3>Replace your data?</h3><p class="small mut" style="margin:6px 0 14px">${n} days in this backup</p><p class="ren">What you have now is kept, so you can undo this from Settings.</p><button class="btn" id="rsok">Replace</button><button class="btn ghost" style="margin-top:8px" data-a="sclose">Cancel</button>`); $id('rsok').onclick = () => { sclose(); restoreFrom(p) } }, true);
 /* everything on this phone, gone for good: said plainly, with a backup offered first */
-async function wipeAll() { try { await PDB.all().then(L => Promise.all(L.map(x => PDB.del(x.id)))) } catch (e) {} try { Bridge && Bridge.restOff && Bridge.restOff() } catch (e) {} for (let s = 0; s < 5; s++) try { Bridge && Bridge.nudgeOff && Bridge.nudgeOff(s) } catch (e) {} persistLocal = () => {}; S = { cfg: {}, days: {} }; try { if (Bridge) Bridge.save('{}') } catch (e) {} for (const k of Object.keys(localStorage)) if (k.startsWith('ap.') || k.startsWith('ll_') || k.startsWith('liftlog')) try { localStorage.removeItem(k) } catch (e) {} Storage.prototype.setItem = () => {}; location.reload() }
+async function wipeAll() { try { await PDB.all().then(L => Promise.all(L.map(x => PDB.del(x.id)))) } catch (e) {} try { Bridge && Bridge.restOff && Bridge.restOff() } catch (e) {} for (let s = 0; s < 7; s++) try { Bridge && Bridge.nudgeOff && Bridge.nudgeOff(s) } catch (e) {} persistLocal = () => {}; S = { cfg: {}, days: {} }; try { if (Bridge) Bridge.save('{}') } catch (e) {} for (const k of Object.keys(localStorage)) if (k.startsWith('ap.') || k.startsWith('ll_') || k.startsWith('liftlog')) try { localStorage.removeItem(k) } catch (e) {} Storage.prototype.setItem = () => {}; location.reload() }
 function wipeSheet() { sheet(`<h3>Delete all my data?</h3><p class="ren" style="margin:8px 0 14px">Workouts, food, body numbers, photos and settings on this phone will be deleted. This cannot be undone.</p><button class="btn ghost" data-a="${Bridge && Bridge.exportBackup ? 'bsave' : 'exp'}">Save a backup first</button><button class="btn wpb" id="wp1" style="margin-top:8px">Delete everything</button><button class="btn" style="margin-top:8px" data-a="sclose">Keep my data</button>`); $id('wp1').onclick = () => { const b = $id('wp1'); if (b.dataset.sure) return wipeAll(); b.dataset.sure = 1; b.textContent = trS('Tap again to delete') } }
 function privSheet() { const P = [['lock', 'On this phone', 'Your workouts, food, body numbers and photos are stored on this phone. There is no account and no server.'], ['share', 'Only when you share', 'A card or a backup leaves the phone when you tap Share or Save. Nothing is posted by itself.'], ['cam', 'Camera', 'Used only while Flex or a progress photo is open. The picture stays here unless you share it.'], ['bolt', 'No ads, no tracking', 'The app does not send your activity to anyone.']]; sheet(`<h3>Your privacy</h3>${P.map(([i, t, s]) => `<div class="pvr"><i>${i === 'cam' ? fxi(i) : I(i)}</i><div><b>${t}</b><span>${s}</span></div></div>`).join('')}<p class="xnote" style="text-align:left">On Android, the phone’s own Google backup can keep a copy in your Google account. You can turn that off in phone settings.</p><button class="btn" style="margin-top:14px" data-a="sclose">Done</button>`) }
 {const _rs = renderSet; renderSet = function () { _rs.apply(this, arguments); try { const m = $('#main'), row = (a, ic, c, t, s) => `<button class="sidx" data-a="${a}"><i style="--ic:${c}">${I(ic, '#0b0b12')}</i><span><b>${t}</b><small>${s}</small></span><em>›</em></button>`;
@@ -8294,7 +8410,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>.exnb{display:flex;align-i
 /* 48. Pro has to earn its price: a clear target on every set, the count of targets hit, and locks that show your own numbers first */
 /* ---------- the target for each set: last time plus one rep, or the next weight once every set reached the top of the range ---------- */
 let TGC = { k: '', t: 0 };
-function tgtOf(k, e, j) { if (!e || e.pr) return null; const key = k + '|' + e.n, now = performance.now(); if (TGC.k !== key || now - TGC.t > 1500) { const rx = rxOf(e.n); TGC = { k: key, t: now, rx, p: plan(rx, k) } } const { rx, p } = TGC, l = p.last && p.last.e.sets[j]; if (!l || !(num(l.r) > 0)) return null;
+function tgtOf(k, e, j) { if (!e || e.pr || e.ez) return null; const key = k + '|' + e.n, now = performance.now(); if (TGC.k !== key || now - TGC.t > 1500) { const rx = rxOf(e.n); TGC = { k: key, t: now, rx, p: plan(rx, k) } } const { rx, p } = TGC, l = p.last && p.last.e.sets[j]; if (!l || !(num(l.r) > 0)) return null;
   const w = num(p.w[j]), lr = num(l.r); return w > num(l.w) + .01 ? { w, r: rx.min } : { w, r: Math.max(lr, Math.min(rx.max, lr + (isTimed(e.n) ? 5 : 1))) } }
 const tgtMet = (g, s) => num(s.r) > 0 && (num(s.w) >= g.w - .01 && num(s.r) >= g.r || g.w > 0 && num(s.w) > g.w && num(s.w) * (1 + num(s.r) / 30) >= g.w * (1 + g.r / 30));
 function tgtRow(k, e, j, s) { if (!isPrem()) return ''; const g = tgtOf(k, e, j); if (!g) return ''; if (s.d) return tgtMet(g, s) ? '<small class="tg ok">Target hit</small>' : ''; return `<small class="tg"><em>Target</em> ${g.w ? kg(g.w) + ' × ' : '× '}${g.r}</small>` }
@@ -8440,10 +8556,10 @@ function stBody(host, o = {}) { const cv = document.createElement('canvas'), cx 
 document.head.insertAdjacentHTML('beforeend', '<style>.stcv{display:block;width:100%;height:100%}.stno{display:none!important}</style>');
 /* ---------- still pictures of the same body: on cards, zoomed to the muscles a workout trains ---------- */
 const stBox = (s, m) => { const bx = STA.bx[s]; if (!bx) return null; let B = null, n = 0; for (const k in m) { const b = m[k] > .25 && bx[STL.indexOf(k) + 1]; if (!b || b[4] < 200) continue; n++; B = B ? [Math.min(B[0], b[0]), Math.min(B[1], b[1]), Math.max(B[2], b[2]), Math.max(B[3], b[3])] : b.slice(0, 4) } return n ? B : null };
-function stStill(cv, m, o = {}) { const s = o.side == null ? (fxBackDay({ mus: m }) ? 1 : 0) : o.side, w = cv.clientWidth || o.w || 60, h = cv.clientHeight || o.h || 90, d = Math.min(2.5, window.devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d); const c = cv.getContext('2d'); let B = o.full ? null : stBox(s, m); if (!B) B = [0, 0, STW, STH]; const cx = (B[0] + B[2]) / 2, cy = (B[1] + B[3]) / 2, k = Math.min(cv.height / Math.min(STH, (B[3] - B[1]) * 1.22), cv.width / Math.min(STW, (B[2] - B[0]) * 1.12)), hh = cv.height / k, y = hh >= STH ? (STH - hh) / 2 : Math.max(0, Math.min(STH - hh, cy - hh / 2)); c.imageSmoothingQuality = 'high'; c.translate(cv.width / 2 - cx * k, -y * k); c.scale(k, k); c.drawImage(STA.b[s], 0, 0, STW, STH); const T = [{}, {}]; for (const n in m) if (m[n] > .06) T[m[n] > .6 ? 1 : 0][n] = m[n] > .6 ? 1 : .35 + m[n] * .6; T.forEach(t => { const p = stSpr(s, t, o.c || STBLUE); if (!p) return; c.globalCompositeOperation = 'lighter'; c.globalAlpha = .6; c.drawImage(p.g, p.gx, p.gy, p.gw, p.gh); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(p.c, p.x, p.y, p.w, p.h) }) }
+function stStill(cv, m, o = {}) { const s = o.side == null ? (fxBackDay({ mus: m }) ? 1 : 0) : o.side, w = cv.clientWidth || o.w || 60, h = cv.clientHeight || o.h || 90, d = Math.min(2.5, window.devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d); const c = cv.getContext('2d'); let B = o.full ? null : stBox(s, m); if (!B) B = [0, 0, STW, STH]; const cx = (B[0] + B[2]) / 2, cy = (B[1] + B[3]) / 2, k = Math.min(cv.height / Math.min(STH, (B[3] - B[1]) * 1.22), cv.width / Math.min(STW, (B[2] - B[0]) * 1.12)), hh = cv.height / k, y = hh >= STH ? (STH - hh) / 2 : Math.max(0, Math.min(STH - hh, cy - hh / 2)); c.imageSmoothingQuality = 'high'; c.translate(cv.width / 2 - cx * k, -y * k); c.scale(k, k); c.drawImage(STA.b[s], 0, 0, STW, STH); if (o.dark) return; const T = [{}, {}]; for (const n in m) if (m[n] > .06) T[m[n] > .6 ? 1 : 0][n] = m[n] > .6 ? 1 : .35 + m[n] * .6; T.forEach(t => { const p = stSpr(s, t, o.c || STBLUE); if (!p) return; c.globalCompositeOperation = 'lighter'; c.globalAlpha = .6; c.drawImage(p.g, p.gx, p.gy, p.gw, p.gh); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(p.c, p.x, p.y, p.w, p.h) }) }
 /* <canvas class="stm" data-m="{...}"> anywhere on a page is drawn once the page is on screen */
-const stTag = (m, cls, o = {}) => `<canvas class="stm ${cls || ''}" data-m="${esc(JSON.stringify(m))}"${o.side == null ? '' : ` data-s="${o.side}"`}${o.full ? ' data-f="1"' : ''}${o.c ? ` data-c="${o.c}"` : ''} aria-hidden="true"></canvas>`;
-function stFill(r) { const L = [...(r || document).querySelectorAll('canvas.stm:not([data-ok])')]; if (!L.length) return; L.forEach(e => { e.dataset.ok = 1 }); stLoad().then(() => L.forEach(e => { if (e.isConnected) try { stStill(e, JSON.parse(e.dataset.m), { side: e.dataset.s == null ? null : +e.dataset.s, full: !!e.dataset.f, c: e.dataset.c }) } catch (x) {} })).catch(() => {}) }
+const stTag = (m, cls, o = {}) => `<canvas class="stm ${cls || ''}" data-m="${esc(JSON.stringify(m))}"${o.side == null ? '' : ` data-s="${o.side}"`}${o.full ? ' data-f="1"' : ''}${o.dark ? ' data-d="1"' : ''}${o.c ? ` data-c="${o.c}"` : ''} aria-hidden="true"></canvas>`;
+function stFill(r) { const L = [...(r || document).querySelectorAll('canvas.stm:not([data-ok])')]; if (!L.length) return; L.forEach(e => { e.dataset.ok = 1 }); stLoad().then(() => L.forEach(e => { if (e.isConnected) try { stStill(e, JSON.parse(e.dataset.m), { side: e.dataset.s == null ? null : +e.dataset.s, full: !!e.dataset.f, dark: !!e.dataset.d, c: e.dataset.c }) } catch (x) {} })).catch(() => {}) }
 if (AP) { const _r = render; render = function () { const x = _r.apply(this, arguments); stFill(); return x } }
 
 /* 52. The 3D body wears the same stone as the pictures: quiet where nothing happened, lit where work was done.
@@ -8511,7 +8627,8 @@ function fsSetLang(v) { const x = document.querySelector('.fsls'); if (v === LAN
 function fsDone(go, mine) { const D = OB.data, cu = CU(), first = !cu.onb; D.wantPlan = mine ? 'no' : 'yes'; D.goal = D.goal || 'build'; D.exp = D.exp || 'new'; D.days = D.wd.length; D.remind = D.remind || 'none'; if (!D.imported) { D.sex = D.sex || 'm'; if (!PF_().bw) { D.age = 30; D.height = 167; D.bw = 65; PF_().noBody = 1 } } FB && FB.stop(); FB = null; clearTimeout(fsT);
   applyPlan(Object.assign({}, D, { keepRoutines: !!D.imported })); cu.onb = 1; cu.v2 = 1; if (first && !cu.plan) PF_().trialDue = 1; if (!D.diet) PF_().askDiet = 1; setDays(D.wd); V.xTrain = first ? today() : null; V.tab = 'day'; V.sec = 'work'; V.date = today(); saveCu(); applyTier(); obClose(); musicVis(); if (go && !mine) { const b = $('#main [data-a=xstart]') || $('#main [data-a=trainany]'); if (b) b.click() } }
 if (AP) {
-  if (!CU().onb) { obSet(FSS); if (!PF_().lang) { const g = (navigator.languages || [navigator.language || '']).map(x => String(x).slice(0, 2)).find(x => ['en', 'hi', 'pa', 'mr'].includes(x)); if (g && g !== 'en' && g !== LANG()) { PF_().lang = g; saveCu(); try { flushSave() } catch (e) {} if (!sessionStorage.getItem('ll_fl')) { sessionStorage.setItem('ll_fl', '1'); location.reload() } } } }
+  /* everyone starts in English; the language button sits on the first screen */
+  if (!CU().onb) obSet(FSS);
   const _ob = obRender; obRender = function () { if (fsOwn()) { obDef(OB.data); return fsRender() } FB && FB.stop(); FB = null; return _ob.apply(this, arguments) };
   const _oo = obOpen; obOpen = function (st) { const x = _oo.apply(this, arguments); if (!fsOwn()) return x; const D = OB.data, t = wkdOf(today()), p = PF_(); D.focus = D.focus || []; if (!p.wd) D.wd = [t, (t + 2) % 7, (t + 4) % 7].sort((a, b) => a - b); if (!D.where.length) D.where = ['gym']; D.mins = p.mins || 45; if (!p.exp) D.exp = ''; if (!p.goal) D.goal = ''; D.care = (D.care || []).filter(x => x !== 'none'); try { const q = JSON.parse(sessionStorage.getItem('ll_fs') || 'null'); if (q) { sessionStorage.removeItem('ll_fs'); Object.assign(OB.data, { focus: q.f || [], exp: q.e || '', goal: q.g || '', seen: 1 }); if (q.w && q.w.length) OB.data.where = q.w; OB.step = q.s || 0; obRender() } } catch (e) {} return x };
   window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#xonb [data-fs]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); const D = OB.data, a = b.dataset.fs, v = b.dataset.v, tog = (L, x) => { const i = L.indexOf(x); i < 0 ? L.push(x) : L.splice(i, 1) };
@@ -8553,7 +8670,7 @@ function winBody(k, W, live, el) { const host = $id('xwst'), cap = $id('xwcap');
   const play = i => { if (i >= order.length) { cap.classList.add('off'); el.classList.add('told'); try { navigator.vibrate && navigator.vibrate([12, 60, 18]) } catch (e) {} if (body.side !== main) wait(() => body.face(main), 1500); else if (other && !order.some(x => x.s !== main)) wait(() => body.face(1 - main, () => wait(() => body.face(main), 1500)), 700); return } const x = order[i], go = () => { on.push(...x.u); body.light(on, { d: 420 }); cap.innerHTML = `<b>${esc(x.n)}</b><span>${x.c === 1 ? '1 set' : `${x.c} sets`}</span>`; if (LANG() !== 'en') trUI(cap); cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); tickH(); wait(() => play(i + 1), step) }; if (x.s !== body.side) body.face(x.s, () => { if (winBody.b === body && el.isConnected && !el.classList.contains('told')) go() }); else go() };
   stLoad().then(() => wait(() => play(0), 420)).catch(done) }
 /* the best moment to ask about reminders is when the next day is already on the screen */
-function winRemind(b) { const N = NOT(), h = new Date(day(winShow.k).start || Date.now()).getHours(); N.workout.t = h < 7 ? '06:30' : h < 11 ? '07:30' : h < 15 ? '12:30' : h < 20 ? '18:30' : '20:00'; const ok = () => { N.workout.on = true; saveCu(); schedule(); b.outerHTML = `<em>${WKCK}<span>${esc(hm(+N.workout.t.split(':')[0] * 60 + +N.workout.t.split(':')[1]))}</span></em>` }; if (Bridge.notifyAllowed && !Bridge.notifyAllowed()) { winRemind.ok = ok; Bridge.notifyPerm(); return } ok() }
+function winRemind(b) { const ok = () => { const w = NOT().workout; if (!w.own) rmAuto(); w.on = true; saveCu(); schedule(); b.outerHTML = `<em>${WKCK}<span>${esc(rmHm(w.t))}</span></em>`; toast(w.auto ? 'On for your training days, a little before you usually start' : 'On for your training days') }; if (Bridge.notifyAllowed && !Bridge.notifyAllowed()) { winRemind.ok = ok; Bridge.notifyPerm(); return } ok() }
 {const _p = window.onNotifyPerm; window.onNotifyPerm = function (ok) { const f = winRemind.ok; winRemind.ok = null; if (f) { if (ok) f(); else toast('Turn on notifications for this app in your phone settings'); return } return _p && _p.apply(this, arguments) } }
 document.head.insertAdjacentHTML('beforeend', `<style>
 #xwin{background:radial-gradient(90% 40% at 50% 22%,#16203a,transparent 75%),#050608}#xwin:has(.gold){background:radial-gradient(90% 40% at 50% 22%,#2b2210,transparent 75%),#060504}#xwin .fb{padding-top:8px}
@@ -8716,6 +8833,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 
 /* 58. One exercise, and everything a person asks while standing at the rack: how is it done, the machine is taken, how long do I rest, how do I warm up. */
+/* grip and foot names that mean one thing only: "Close" alone was read as "shut", "High" as "more" in the other languages */
+{const set = (re, m) => EXP.forEach(x => { if (String(x[0]) === re && x[2]) x[2].forEach(v => { if (m[v[0]]) v[1] = m[v[0]] }) });
+ set('/pulldown|lat pull/', { wide: 'Wide grip', close: 'Close grip' }); set('/leg press/', { high: 'Feet high', low: 'Feet low' }); for (const k in EXC) delete EXC[k] }
 Object.assign(ICO, { up: '<path d="M12 19V5M6 11l6-6 6 6"/>', dn: '<path d="M12 5v14M6 13l6 6 6-6"/>', note: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>', heat: '<path d="M5 20v-4M10 20v-8M15 20V8M20 20V4"/>', move2: '<circle cx="12" cy="4.5" r="2.2"/><path d="M5 9h14M12 9v6M12 15l-4 6M12 15l4 6"/>' });
 EXP.unshift([/pike push/, 'fdelt:1 sdelt:.7 triS:.6 triL:.4 trapU:.4 pecU:.3']); delete EXC['pike push-up'];
 if (AP) { POSES.pike = P_({ h: [74, 62], s: [82, 50], hp: [114, 24], k: [134, 54], f: [150, 84], e: [74, 67], w: [66, 84] }, { h: [63, 77], s: [74, 63], hp: [112, 30], e: [86, 74] }, { eq: `<path d="M34 87h140" stroke="${EQ2}" stroke-width="4" stroke-linecap="round"/>` }); POSEL.pike = 'Pike push-up'; if (!LIBRARY.some(x => x.n === 'Pike push-up')) LIBRARY.push(L_('Pike push-up', 'Shoulders', 'bw', 'pike', 6, 12)) }
@@ -8786,7 +8906,7 @@ if (AP) { const LB = .45359237, _wk = wkKey; wkKey = function (i, f) { _wk.apply
 document.head.insertAdjacentHTML('beforeend', '<style>.hwlb{display:flex;align-items:center;gap:14px;margin-top:10px}.hwlb .segc{width:128px;margin:0;flex:none}.hwlb span{font-size:16px;font-weight:650;color:#a9c2ff}</style>');
 
 /* 59. Progress that reads itself: every lift with its line and change, muscles you can tap to fill, a month at a glance, and goals taken from your own log. */
-const pgSer = n => { const W = [], R = []; let any = 0; for (const k of Object.keys(S.days).sort()) for (const e of S.days[k].ex || []) { if (e.n !== n) continue; const s = doneSets(e); if (!s.length) continue; const t = s.reduce((a, b) => e1rm(num(b.w), num(b.r)) > e1rm(num(a.w), num(a.r)) ? b : a), m = s.reduce((a, b) => num(b.r) > num(a.r) ? b : a); if (num(t.w) > 0) any = 1; W.push({ k, y: r1(e1rm(num(t.w), num(t.r))), s: t, all: s }); R.push({ k, y: num(m.r), s: m, all: s }) } const u = any ? 'kg' : isTimed(n) ? 'sec' : 'reps'; return { u, p: any ? W.filter(x => x.y > 0) : R } };
+const pgSer = n => { const W = [], R = []; let any = 0; for (const k of Object.keys(S.days).sort()) for (const e of S.days[k].ex || []) { if (e.n !== n) continue; const s = doneSets(e); if (!s.length) continue; const t = s.reduce((a, b) => e1rm(num(b.w), num(b.r)) > e1rm(num(a.w), num(a.r)) ? b : a), m = s.reduce((a, b) => num(b.r) > num(a.r) ? b : a); if (num(t.w) > 0 && !qmAst(n)) any = 1; W.push({ k, y: r1(e1rm(num(t.w), num(t.r))), s: t, all: s }); R.push({ k, y: num(m.r), s: m, all: s }) } const u = any ? 'kg' : isTimed(n) ? 'sec' : 'reps'; return { u, p: any ? W.filter(x => x.y > 0) : R } };
 const pgRef = p => { const lim = addDays(p[p.length - 1].k, -28); let r = p[0]; for (const x of p) if (x.k <= lim) r = x; return r }, pgD = v => (v > 0 ? '+' : v < 0 ? '−' : '') + kg(r1(Math.abs(v))), pgS = (s, u) => u === 'kg' ? `${kg(num(s.w))} kg × ${s.r}` : `${s.r} ${trS(u)}`, pgDay = k => fmt(k, { day: 'numeric', month: 'short' });
 const pgSpark = (p, w, h) => { const L = p.slice(-12), y = L.map(x => x.y), lo = Math.min(...y), hi = Math.max(...y), X = i => L.length < 2 ? w / 2 : 3 + i * (w - 6) / (L.length - 1), Y = v => hi === lo ? h / 2 : 4 + (hi - v) / (hi - lo) * (h - 8), n = L.length - 1; return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="none">${n ? `<polyline points="${L.map((q, i) => `${r1(X(i))},${r1(Y(q.y))}`).join(' ')}" stroke="#5b82f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}<circle cx="${r1(X(n))}" cy="${r1(Y(L[n].y))}" r="3" fill="#cfdcff"/></svg>` };
 const pgStuck = p => p.length > 3 && Math.max(...p.slice(-3).map(x => x.y)) <= p[p.length - 4].y, pgGrp = n => { for (const k of Object.keys(S.days).sort().reverse()) { const e = (S.days[k].ex || []).find(e => e.n === n); if (e) return e.g } return rxOf(n).g };
@@ -9096,6 +9216,168 @@ if (AP) {
     if (Bridge && Bridge.importBackup) { try { Bridge.importBackup() } catch (e) { toast('Could not open files') } return }
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json,text/plain'; i.onchange = () => { const f = i.files[0]; if (f) f.text().then(t => window.onBackupFile(t)) }; i.click() }, true);
 }
+
+/* 65. Six quiet moments. Each one shows a true thing from the person's own log, at the second it means the most.
+       A normal set gets no praise, nobody is pushed past rest, and a gap is never held against anyone. */
+const qmAst = n => /assist/i.test(n);                                   /* a machine that helps: less weight is the harder set */
+const qmDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const qmDay = k => { const n = qmDays(k, today()); return n === 1 ? 'yesterday' : n > 0 && n < 7 ? LD(parse(k), { weekday: 'long' }) : LD(parse(k), n > 300 ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }) };
+const qmV = (n, s) => { const v = varOf(n, s.v); return v ? v.id : '' };
+/* the same set last time, only if it was the same variation */
+function qmPrev(k, e, j) { const l = lastSession(e.n, k), p = l && l.e.sets[j]; return p && num(p.r) > 0 && qmV(e.n, p) === qmV(e.n, e.sets[j] || {}) ? { p, k: l.k, all: l.e.sets } : null }
+
+/* the number on such a machine is help: it is not weight lifted, more of it is never a record, and progress means taking some away */
+{const seen = (n, k) => Object.keys(S.days).some(x => x < k && (S.days[x].ex || []).some(e => e.n === n && e.sets.some(s => num(s.r) > 0)));
+ const _b = bestBefore; bestBefore = function (n, k) { return qmAst(n) ? seen(n, k) ? Infinity : 0 : _b.apply(this, arguments) };
+ const _t = bestSetTxt; bestSetTxt = function (n, k) { if (!qmAst(n)) return _t.apply(this, arguments); let b = null; for (const x in S.days) if (x < k) for (const e of S.days[x].ex || []) if (e.n === n) for (const s of e.sets) if (num(s.r) > 0 && (!b || num(s.w) < num(b.w) - .01 || Math.abs(num(s.w) - num(b.w)) < .01 && num(s.r) > num(b.r))) b = s; return b ? `${kg(num(b.w))} kg × ${num(b.r)}` : '' };
+ const _s = pbs; pbs = function (n) { const p = _s.apply(this, arguments); return qmAst(n) ? { hw: null, be: null, bs: null, mr: p.mr } : p };
+ const _p = plan; plan = function (rx, before) { const p = _p.apply(this, arguments); if (!qmAst(rx.n) || !p.last) return p; const D = p.last.e.sets.filter(s => num(s.r) > 0), w = Array.from({ length: rx.sets }, (_, i) => num((D[i] || D[D.length - 1]).w)), top = D.length >= rx.sets && D.every(s => num(s.r) >= rx.max) && w.some(x => x > 0), st = rx.step || 5; return { w: top ? w.map(x => Math.max(0, x - st)) : w, last: p.last, note: top ? `All sets hit ${rx.max} last time: a little less help` : 'Same weight, add a rep where you can' } } }
+
+/* ---------- 1. the set lands: the row says what this set added, and only when it added something ---------- */
+function qmGain(k, e, j, s) { if (!s.d || e.pr || e.ez || !(num(s.r) > 0)) return ''; const q = qmPrev(k, e, j); if (!q) return ''; const as = qmAst(e.n), a = (num(s.w) - num(q.p.w)) * (as ? -1 : 1), b = num(s.r) - num(q.p.r);
+  if (a > .01) return num(s.r) < rxOf(e.n).min ? '' : as ? `−${kg(a)} kg help` : `+${kg(a)} kg`;
+  return a > -.01 && b > 0 ? isTimed(e.n) ? `+${b} sec` : b === 1 ? '+1 rep' : `+${b} reps` : '' }
+let QMJ = null; /* the set logged a moment ago, so only that one moves */
+{const _t = tgtRow; tgtRow = function (k, e, j, s) { if (e.ez) return ''; if (!s.d) return _t.apply(this, arguments); const g = qmGain(k, e, j, s), pr = isPrem() && tgtOf(k, e, j); if (!g) return pr ? '<small class="tg"></small>' : '';
+   return `<small class="tg qmg${pr ? '' : ' fr'}${QMJ && QMJ.k === k && QMJ.n === e.n && QMJ.j === j && Date.now() - QMJ.t < 700 ? ' in' : ''}">${g}</small>` };
+ const _l = logSet; logSet = function (i) { const k = V.date, e = day(k).ex[i], j = e ? actSet(i, e) : 0, s = e && e.sets[j], was = s && s.d; if (e && !was) { QMJ = { k, n: e.n, j, t: Date.now() }; try { qmNotice(k, e, j, RU['rw' + i] ? RU['rw' + i].val() : num(s.w), RU['rr' + i] ? RU['rr' + i].val() : 0) } catch (x) {} }
+   const r = _l.apply(this, arguments); try { if (e && !was && !$id('wkpr') && qmGain(k, e, j, s)) setTimeout(() => navigator.vibrate && navigator.vibrate(34), 80) } catch (x) {} qmBar(); setTimeout(() => qmBar.see && qmBar.see(), 60); return r } }
+
+/* ---------- 2. one rep away: while you rest, the smallest real step ahead ---------- */
+function qmStep() { const k = V.date, d = S.days[k], e = d && d.ex && d.ex[V.xf]; if (k !== today() || !e || e.pr || e.ez || d.end) return null; const j = e.sets.findIndex(s => !s.d); if (j < 0) return null;
+  const s = e.sets[j], q = qmPrev(k, e, j), rx = rxOf(e.n), as = qmAst(e.n), m = as ? -1 : 1; if (!q) return null; const w = num(s.w), lr = num(q.p.r), up = (w - num(q.p.w)) * m, tm = isTimed(e.n), bw = !w; if (bw && lookOf(e.n).load !== 'bw' || up < -.01) return null;
+  /* the last set fell short, so this is not the moment to ask for more */
+  if (j) { const b = e.sets[j - 1], o = qmPrev(k, e, j - 1); if (o) { const a = (num(b.w) - num(o.p.w)) * m; if (a < -.01 || a <= .01 && num(b.r) < num(o.p.r) || a > .01 && num(b.r) < rx.min) return null } }
+  const st = tm ? 5 : 1, r = up > .01 ? Math.max(1, rx.min) : lr + st; if (up <= .01 && r > rx.max) return null;
+  /* "beats Friday" must be true of the whole of Friday, or it names the set */
+  const all = !q.all.some((x, y) => y !== j && num(x.r) > 0 && (num(x.w) - w) * m > -.01 && (up > .01 || num(x.r) >= r)), dn = qmDay(q.k), who = all ? dn : `set ${j + 1} from ${dn}`, R = tm ? `${r} sec` : bw ? `${r} reps` : r;
+  return [bw ? R : `${kg(w)} kg × ${R}`, up > .01 ? as ? `${kg(up)} kg less help than ${who}` : `${kg(up)} kg more than ${who}` : tm ? `5 sec more than ${who}` : bw ? `one more than ${who}` : `beats ${who} by one rep`] }
+let qmBar = () => {};
+{const bar = $id('xrbar'); if (bar) { bar.insertAdjacentHTML('beforeend', '<div class="qml"><b></b> <em></em></div>'); const L = bar.lastElementChild, B = L.firstElementChild, E = L.lastElementChild; let key = '';
+  qmBar = () => { const on = bar.classList.contains('on') && !!$id('wk'), q = on ? [V.date, V.xf, llSV(), LANG(), innerWidth].join('|') : ''; if (q === key) return; key = q; let t = null; if (on) try { t = qmStep() } catch (e) {}
+    if (t) { B.textContent = trS(t[0]); E.textContent = trS(t[1]); L.style.fontSize = '' } bar.classList.toggle('qmx', !!t); if (t && L.scrollWidth > L.clientWidth) L.style.fontSize = Math.max(11.5, Math.floor(15 * L.clientWidth / L.scrollWidth * 10) / 10 - .1) + 'px' };
+  /* the set you are on never hides behind the bar, on a small phone too */
+  const see = () => { const l = $id('wkl'), r = document.querySelector('#ex' + V.xf + ' .wsr.sel'); if (!l || !r || wkMv || !bar.classList.contains('on') || !QMJ || Date.now() - QMJ.t > 900) return; const y = r.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8; if (y > 0) l.scrollTo({ top: l.scrollTop + y, behavior: RM ? 'auto' : 'smooth' }) };
+  let was = false; new MutationObserver(() => { qmBar(); const on = bar.classList.contains('on'); if (on !== was) { was = on; if (on) requestAnimationFrame(see) } }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+  qmBar.see = see;
+  const _p = wkPaint; wkPaint = function () { const r = _p.apply(this, arguments); qmBar(); return r }; const _r = rerenderEx; rerenderEx = function () { const r = _r.apply(this, arguments); qmBar(); return r }; const _d = renderDay; renderDay = function () { const r = _d.apply(this, arguments); qmBar(); return r } } }
+
+/* ---------- 3. the app noticed: what used to be your best is now your first set. Once a workout, once in two weeks ---------- */
+function qmNotice(k, e, j, w, r) { const p = PF_(); if (j || k !== today() || e.pr || e.ez || !(w > 0) || r < Math.min(5, rxOf(e.n).min) || qmAst(e.n) || e.sets.some(x => x.d) || p.nt && qmDays(p.nt.k, k) < 14) return;
+  const v = qmV(e.n, e.sets[0]); let mx = 0, at = null, n = 0; for (const x of Object.keys(S.days).filter(x => x < k).sort()) { let top = 0; for (const y of S.days[x].ex || []) if (y.n === e.n) for (const s of y.sets) if (num(s.r) > 0 && qmV(e.n, s) === v) top = Math.max(top, num(s.w)); if (!top) continue; n++; if (top > mx + .01) { if (Math.abs(top - w) < .01) at = x; mx = top } }
+  if (at && mx > w + .01 && n > 3 && qmDays(at, k) >= 21) { p.nt = { k, n: e.n, w, at }; saveCu() } }
+const qmSaw = (k, e) => { const t = PF_().nt, s = e.sets[0]; return t && t.k === k && t.n === e.n && s && s.d && Math.abs(num(s.w) - t.w) < .01 ? t : null };
+/* after an easy day the "Last time" column goes back to the full session before it, and says so */
+const qmSkip = (k, n) => { let ez = null; for (const x of Object.keys(S.days).filter(x => x < k).sort().reverse()) { const e = (S.days[x].ex || []).find(y => y.n === n && y.sets.some(s => num(s.r) > 0)); if (!e) continue; if (e.ez) { ez = x; continue } return ez ? x : null } return null };
+{const _n = wkNote; wkNote = function (k, e) { return e.ez ? '' : _n.apply(this, arguments) };
+ const _c = wkCard; wkCard = function (k, d, i) { const h = _c.apply(this, arguments), e = d.ex[i]; let b = ''; try { const t = qmSaw(k, e), z = e.ez || t ? null : qmSkip(k, e.n);
+   if (t) b = `<div class="wknt qmn"><b>${kg(t.w)} kg was your heaviest on ${LD(parse(t.at), qmDays(t.at, k) > 300 ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' })}.</b><span>Today it was your first set.</span></div>`;
+   else if (e.ez) b = `<div class="wknt qme"><span>Easier on purpose today</span>${d.end ? '' : `<button data-a="qmback" data-i="${i}">Full plan</button>`}</div>`;
+   else if (z) b = `<div class="wknt">“Last time” is ${qmDay(z)}, before your easy day.</div>` } catch (x) {}
+   return !b ? h : /<div class="wknt">/.test(h) ? h.replace(/<div class="wknt">[\s\S]*?<\/div>/, () => b) : h.replace('<div class="wkst">', () => b + '<div class="wkst">') } }
+
+/* ---------- 4. finish: one lift is waiting, instead of a list ---------- */
+function qmAim(rx, at, k) { const p = plan(rx, at), l = p.last; if (!l) return null; const D = l.e.sets.filter(s => num(s.r) > 0), as = qmAst(rx.n), m = as ? -1 : 1, tm = isTimed(rx.n), sc = s => as ? num(s.r) - num(s.w) * 1e3 : num(s.w) ? e1rm(num(s.w), num(s.r)) : num(s.r) / 1e3, t = D.reduce((a, b) => sc(b) > sc(a) ? b : a), w = num(t.w), r = num(t.r), pick = as ? Math.min : Math.max, W = p.w.length ? pick(...p.w.map(num)) : w, up = (W - w) * m, st = tm ? 5 : 1;
+  const easy = S.days[k] && S.days[k].ez, a = easy ? { w, r, d: 0 } : up > .01 ? { w: W, r: Math.max(1, rx.min), d: up, k: 1 } : up < -.01 ? { w: W, r: Math.max(1, rx.min), d: 0 } : r + st <= rx.max ? { w, r: r + st, d: st } : { w, r, d: 0 }; Object.assign(a, { n: rx.n, tm, bw: !(a.w > 0), go: a.d > 0 }); if (easy) { a.t = 'Right where you left it.'; a.go = 1; return a } if (!a.d) return a;
+  /* "than you have ever done" is said only after reading the whole log */
+  let n = 0, was = false; for (const x in S.days) if (x < at) for (const e of S.days[x].ex || []) if (e.n === rx.n) { let any = 0; for (const s of e.sets) if (num(s.r) > 0) { any = 1; if (a.k ? (num(s.w) - w) * m > .01 : (num(s.w) - w) * m > -.01 && num(s.r) >= a.r) was = true } n += any }
+  a.ever = !was && n > 2; const than = a.ever ? 'you have ever done' : l.k === k ? 'today' : 'last time'; a.t = a.k ? as ? `${kg(a.d)} kg less help than ${a.ever ? 'ever before' : than}.` : `${kg(a.d)} kg more than ${than}.` : tm ? `5 sec more than ${than}.` : `One rep more than ${than}.`; return a }
+const qmNum = a => a.tm ? `${a.bw ? '' : kg(a.w) + ' kg × '}${a.r} sec` : a.bw ? `${a.r} reps` : `${kg(a.w)} kg × ${a.r}`;
+function qmWait(k) { const nk = nextPlanned(k), R = S.cfg.routines, of = (r, at) => { const L = r ? r.ex.map(x => { try { return qmAim(x, at, k) } catch (e) { return null } }).filter(Boolean) : [], G = L.filter(x => x.go); return G.length ? { nk, r, L, one: G.slice(0, 3).find(x => x.ever) || G[0] } : null }, a = R.find(x => x.id === suggest(addDays(k, 1))), q = of(a, nk || addDays(k, 1)); if (q) return q; const b = R.find(x => x.id === day(k).rt), z = b && b !== a ? of(b, addDays(k, 1)) : null; if (z) z.again = 1; return z }
+function qmList(b) { const l = b.closest('.qmw').querySelector('.qml2'); l.hidden = !l.hidden; b.setAttribute('aria-expanded', String(!l.hidden)); if (!l.hidden) { const f = b.closest('.fb'); f.scrollTo({ top: f.scrollTop + l.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom + 14, behavior: RM ? 'auto' : 'smooth' }) } }
+{const _w = winShow; winShow = function (k) { { const d = day(k); if (d.ez && !d.ex.some(e => e.ez)) delete d.ez } const x = _w.apply(this, arguments), el = $id('xwin'); if (!el) return x; try { if (day(k).ez) el.querySelectorAll('.xw-c').forEach(c => c.remove()); const q = k === today() ? qmWait(k) : null, old = el.querySelector('.xw-n'), ask = $id('xwp'), nx = el.querySelector('.xw-nx'), wk = el.querySelector('.xw-w'); if (!q || !wk) return x;
+   const rm = !q.again && nx && nx.querySelector('[data-a=winrem]'), n = q.L.length, day1 = q.again ? 'next time' : !q.nk ? 'your next workout' : q.nk === addDays(today(), 1) ? 'tomorrow' : LD(parse(q.nk), { weekday: 'long' }), nm = q.r.name[0].toUpperCase() + q.r.name.slice(1);
+   const h = `<div class="qmw"><div class="qmh"><small>Waiting for ${esc(day1)}</small>${rm ? rm.outerHTML : ''}</div><b>${esc(q.one.n)}</b><strong>${qmNum(q.one)}</strong><p>${q.one.t}</p>${ask ? `<div class="qmf"><span>${n > 1 ? `Pro sets one for each of your ${n} exercises.` : 'Pro sets a target for every exercise, from what you lifted.'}</span><button data-a="winpro">See Pro</button></div>` : `<div class="qmf"><span>${esc(nm)}</span>${isPrem() && n > 1 && !day(k).ez ? `<button data-a="qmall" aria-expanded="false">All ${n} targets</button>` : ''}</div>`}${isPrem() && n > 1 ? `<div class="qml2" hidden>${q.L.map(a => `<div class="nxr"><span>${esc(a.n)}</span><b>${qmNum(a)}</b>${a.k ? '<i>↑</i>' : ''}</div>`).join('')}</div>` : ''}</div>`;
+   if (nx && !q.again) nx.remove(); if (ask) ask.remove(); if (old) old.remove(); wk.insertAdjacentHTML('afterend', h); trUI(wk.nextElementSibling) } catch (e) {} return x } }
+
+/* ---------- 5. the morning after: a rest day shows yesterday's work getting done ---------- */
+function qmNight(k) { const y = addDays(k, -1), d = S.days[y]; if (k !== today() || !d || !setsDone(d)) return ''; const ms = muscleStats(), A = {}, use = []; for (const e of d.ex || []) { const c = e.sets.filter(s => num(s.r) > 0).length; if (!c) continue; use.push([e.n, e.g, null, c]); const M = musclesOf(e.n, e.g); for (const m in M) if (M[m] >= .6 && ms[m]) A[MUS[m]] = Math.max(A[MUS[m]] || 0, ms[m].fat) }
+  const R = Object.entries(A).map(([n, f]) => ({ n, f, h: 36 * Math.log(f * .9) })).filter(x => x.h >= 1).sort((a, b) => b.f - a.f).slice(0, 3); if (!R.length) return ''; const M = fxMus(use), first = V.qmA !== k; V.qmA = k;
+  const when = h => { const t = new Date(Date.now() + h * 36e5), H = t.getHours(), nt = H < 5; if (nt) t.setHours(-3); const n = qmDays(today(), key(t)), p = nt || H >= 21 ? 'night' : H < 12 ? 'morning' : H < 17 ? 'afternoon' : 'evening'; return n < 1 ? p === 'night' ? 'tonight' : p === 'evening' ? 'this evening' : 'later today' : `about ${LD(t, { weekday: 'long' })} ${p}` };
+  return `<div class="qmr${first ? ' in' : ''}"><div class="qmt"><div><h2>Yesterday is still working</h2><p>You don't need to do anything today. Estimated from your sets.</p></div><i class="qmb">${stTag(M, '', { dark: 1 })}${stTag(M, 'qmlit')}</i></div><small>Fully rested</small>${R.map(x => { const p = Math.max(4, Math.min(100, Math.round(100 - x.f * 9))); return `<div><b>${esc(x.n)}</b><span>${when(x.h)}</span><u><i style="width:${p}%"></i></u></div>` }).join('')}</div>` }
+{const _r = restCard; restCard = function (k) { const h = _r.apply(this, arguments); try { const b = qmNight(k); if (b) return h.replace(/<div class="xrd">[\s\S]*?<\/p><\/div>/, () => b).replace(/<button class="xgo[^"]*" data-a="trainany">[\s\S]*?<\/button>/, () => `<button class="xgo q" data-a="trainany">${XPLAY}<span>Train anyway</span></button>`) } catch (e) {} return h } }
+
+/* ---------- 6. after a missed week: nothing is lost, and the way back in is short and light ---------- */
+/* days since the last sets, or 0 while it is still normal: planned rest never counts as a gap */
+function qmGapOn(k) { const w = wkDays(), D = Object.keys(S.days).filter(x => x < k && setsDone(S.days[x])).sort(), l = D[D.length - 1], g = l ? qmDays(l, k) : 0; let v = 0;
+  if (g >= 7) { if (w) { let m = 0; for (let i = 1; i < g; i++) if (w.includes(wkdOf(addDays(l, i)))) m++; if (m > 1) v = g } else { const R = D.slice(-9), t = R.slice(1).map((x, i) => qmDays(R[i], x)).sort((a, b) => a - b); if (g >= 2 * (t.length ? t[t.length >> 1] : 3)) v = g } } return { v, n: D.length } }
+function qmGap(k) { if (k !== today()) return 0; const q = [llSV(), k, wkDays()].join('|'); if (qmGap.q !== q) { Object.assign(qmGap, qmGapOn(k)); qmGap.q = q } return qmGap.v }
+const qmPct = g => g < 28 ? 10 : g < 56 ? 15 : 20;
+/* the next weight down that this equipment has; a small dumbbell stays when the step below it is too big */
+function qmDown(n, w, f) { w = num(w); const V0 = rulerVals(lookOf(n).load), B = bwOn(today()) || 65, as = qmAst(n), t = as ? w + Math.max(0, B - w) * (1 - f) : lookOf(n).load === 'bw' ? Math.max(0, (B + w) * f - B) : w * f; if (!(w > 0) && !as) return w; const c = V0.filter(x => (as ? x > w + .01 : x < w - .01) && (lookOf(n).load === 'db' || Math.abs((x - V0[0]) / 2.5 - Math.round((x - V0[0]) / 2.5)) < .01)).concat(w); return c.reduce((a, b) => Math.abs(b - t) <= Math.abs(a - t) - (b === w ? .001 : 0) ? b : a) }
+/* a lighter copy of an exercise; the full plan stays inside it, so it can come back exactly */
+function qmEz(e, g) { if (e.ez || e.pr || e.sets.some(s => s.d) || !lastSession(e.n, today())) return e; const n = e.sets.length, m = n > 3 ? 3 : n > 2 ? 2 : n, f = 1 - qmPct(g) / 100; return Object.assign({}, e, { sets: e.sets.slice(0, m).map(s => Object.assign({}, s, String(s.w) === '' ? {} : { w: qmDown(e.n, s.w, f) })), ez: 1, eo: e.sets.map(s => Object.assign({}, s)) }) }
+function qmFull(e) { if (!e.ez) return e; const o = e.eo || [], x = Object.assign({}, e, { sets: o.map((s, j) => e.sets[j] && e.sets[j].d ? e.sets[j] : Object.assign({}, s)).concat(e.sets.slice(o.length)) }); delete x.ez; delete x.eo; return x }
+function qmSet(k, g) { const d = own(k); d.ex = d.ex.map(e => g ? qmEz(e, g) : qmFull(e)); if (d.ex.some(e => e.ez)) d.ez = 1; else delete d.ez; V.act = {}; touch(k) }
+{const _w = window.wkRest; window.wkRest = k => _w(k) && !qmGap(k); let hello = '';
+ const _s = weekStrip; weekStrip = function () { return hello || _s.apply(this, arguments) };
+ /* the number on top counts the short plan too */
+ const _st = xStrip; xStrip = function (k) { const h = _st.apply(this, arguments), d = day(k); if (d.start || !(d.ex || []).length || setsDone(d)) return h; const g = qmGap(k); return g ? h.replace('0/' + setsAll(d), '0/' + d.ex.reduce((a, e) => a + qmEz(e, g).sets.length, 0)) : h };
+ const _x = xBrief; xBrief = function (k, d) { const g = d.start || setsDone(d) || !(d.ex || []).length ? 0 : qmGap(k); if (!g) { const h = _x.apply(this, arguments); return d.ez ? h.replace(/<p class="xlast">[\s\S]*?<\/p>/, '') : h }
+   const F = d.ex.map(qmFull), E = F.map(e => qmEz(e, g)), sum = (L, f) => L.reduce((a, e, i) => a + f(e, i), 0), ez = i => E[i].ez && !qmAst(E[i].n) && num(E[i].sets[0].w) > 0, a = sum(E, (e, i) => ez(i) ? sum(e.sets, s => num(s.w)) : 0), b = sum(F, (e, i) => ez(i) ? sum(e.sets.slice(0, E[i].sets.length), s => num(s.w)) : 0), p = b ? Math.round((1 - a / b) * 20) * 5 : 0, sh = sum(E, e => e.sets.length) < sum(F, e => e.sets.length), n = qmGap.n;
+   if (!E.some(e => e.ez)) return _x.apply(this, arguments);
+   hello = `<div class="qmc"><h2>Good to see you</h2><p><span>${n === 1 ? 'Your workout is still here.' : `All ${n} workouts are still here.`}</span> <span>${sh && p ? `Today is shorter and about ${p}% lighter, so it feels good to be back.` : sh ? 'Today is shorter, so it feels good to be back.' : p ? `Today is about ${p}% lighter, so it feels good to be back.` : 'Today is easier, so it feels good to be back.'}</span></p></div>`; let h; try { h = _x.call(this, k, Object.assign({}, d, { ex: E })) } finally { hello = '' }
+   return h.replace(/<div class="xsec"[^>]*><span>How rested[\s\S]*?<button data-a="xready">[\s\S]*?<\/button><\/div>/, '').replace(/<p class="xlast">[\s\S]*?<\/p>/, '<p class="xlast">Strength comes back faster than it was built.</p>').replace(/<div class="xbb">[\s\S]*?<\/div>/, () => `<div class="xbb"><button class="xgo" data-a="xstart" data-qm="easy">${XPLAY}<span>Start easy</span></button><button class="xalt" data-a="xstart" data-qm="full">Full session</button></div>`).replace('<button class="wke xbe"', '<button class="wke xbe qmo" data-a="rtchg" aria-label="Change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></button><button class="wke xbe"') };
+ window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, k = V.date;
+   if (a === 'xstart' || a === 'xstartat') { const g = day(k).start || setsDone(day(k)) ? 0 : qmGap(k); if (b.dataset.qm === 'full') qmSet(k, 0); else if (g) qmSet(k, g); return }
+   if (a === 'qmback') { ev.stopImmediatePropagation(); ev.preventDefault(); tickH(); const i = +b.dataset.i, d = own(k); d.ex[i] = qmFull(d.ex[i]); if (!d.ex.some(e => e.ez)) delete d.ez; delete V.act[i]; touch(k); rerenderEx(i); return }
+ }, true);
+ /* changing the routine on an easy day keeps the day easy, and "Full plan" still brings back what the routine says now */
+ const _y = syncRoutineDays; syncRoutineDays = function (rid) { const n = _y.apply(this, arguments), k = today(), d = S.days[k], r = S.cfg.routines.find(x => x.id === rid); if (!d || !d.ez || d.rt !== rid || !r) return n; for (const e of d.ex) { const x = e.ez && r.ex.find(y => y.n === e.n); if (!x) continue; const w = Math.max(1, x.sets | 0), m = w > 3 ? 3 : w > 2 ? 2 : w, o = e.eo || (e.eo = []); while (e.sets.length > m && !(num(e.sets[e.sets.length - 1].r) > 0)) e.sets.pop(); while (o.length < w) o.push(Object.assign({}, o[o.length - 1] || e.sets[0], { r: '', d: 0 })); o.length = w } touch(k); return n };
+ /* the easy day asks for fewer reps where there is no weight to take off */
+ const _ri = repInit; repInit = function (i, e, j) { const r = _ri.apply(this, arguments), s = e.sets[j]; if (!e.ez || s && s.d || num(s && s.w) > 0) return r; const l = lastSet(i, e, j); if (!l || r !== num(l.r)) return r; return isTimed(e.n) ? Math.max(5, Math.round(r * .8 / 5) * 5) : Math.max(1, Math.round(r * .8)) } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.wsr .pv .tg.qmg{color:#8fb3ff;font-weight:750;font-size:12px}.wsr:has(.tg.fr){height:46px}.qmg.in{animation:qmg .5s cubic-bezier(.2,.9,.25,1.15) .08s backwards}@keyframes qmg{from{opacity:0;transform:translateY(7px) scale(.86)}}
+.wsr:has(.qmg.in){position:relative}.wsr:has(.qmg.in)::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(143,179,255,.26),transparent);animation:qms .75s ease-out both}@keyframes qms{from{transform:translateX(-60%);opacity:0}35%{opacity:1}to{transform:translateX(60%);opacity:0}}
+#xrbar .qml{display:none}#xrbar.on.qmx{height:88px;align-items:flex-end;padding-bottom:7px}#xrbar.qmx>span,#xrbar.qmx>b{height:40px;display:flex;align-items:center}#xrbar.qmx .qml{display:block;position:absolute;left:14px;right:14px;top:10px;font-size:15px;line-height:22px;white-space:nowrap;overflow:hidden}#xrbar .qml b{font:inherit;font-weight:700;color:#fff;margin:0;min-width:0}#xrbar .qml em{font-style:normal;font-weight:600;color:#a9c2ff}body.xwk:has(#xrbar.on.qmx) #wkl{padding-bottom:118px!important}
+.wknt.qmn{padding:11px 14px;color:#fff;background:linear-gradient(100deg,rgba(143,179,255,.24),rgba(143,179,255,.09));box-shadow:inset 0 0 0 1px rgba(143,179,255,.2);animation:qmg .5s var(--ease) .15s backwards}.wknt.qmn b{display:block;font-size:15.5px;line-height:1.35}.wknt.qmn span{font-size:14px;color:#b9c4dc}
+.wknt.qme{display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;min-height:40px}.wknt.qme span{flex:1}.wknt.qme button{min-height:40px;padding:0 10px;border:0;background:none;font:inherit;font-weight:700;color:#cfdcff}
+.qmw{margin-top:10px;padding:14px 16px 6px;border-radius:20px;background:linear-gradient(120deg,rgba(143,179,255,.17),rgba(143,179,255,.05));box-shadow:inset 0 0 0 1px rgba(143,179,255,.26)}.qmw .qmh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px}.qmw small{font-size:13.5px;font-weight:650;color:#a9c2ff}.qmw>b{display:block;margin-top:3px;font-size:19px;line-height:1.25}.qmw>strong{display:block;font:700 34px/1.15 var(--num,inherit);margin-top:2px}.qmw p{margin:3px 0 0;font-size:14.5px;color:#b9b9c4}
+.qmw .qmh button,.qmw .qmh em{display:flex;align-items:center;gap:6px;min-height:40px;margin:-6px -6px -6px 0;padding:0 12px;border:0;border-radius:13px;font:inherit;font-style:normal;font-size:13.5px;font-weight:700;color:#dbe5ff;background:rgba(91,130,245,.24)}.qmw .qmh svg{width:16px;height:16px}.qmw .qmh em{background:none;color:#4fdc7f}
+.qmw .qmf{display:flex;align-items:center;gap:10px;min-height:46px;margin-top:11px;border-top:1px solid rgba(255,255,255,.09);font-size:14px;color:#a9adba}.qmw .qmf span{flex:1;min-width:0;padding:8px 0;line-height:1.35}.qmw .qmf button{flex:none;min-height:44px;margin-right:-8px;padding:0 8px;border:0;background:none;font:inherit;font-weight:700;color:#cfdcff}.qmw .qml2{padding:2px 0 10px}.qmw .nxr{margin-top:8px}
+.qmr{margin:0 0 10px;padding:16px;border-radius:20px;background:var(--gl),#08080a;box-shadow:var(--gsh)}.qmr .qmt{display:flex;gap:8px}.qmr .qmt>div{flex:1;min-width:0;padding-top:4px}.qmr h2{margin:0;font-size:25px;line-height:1.12;letter-spacing:-.02em}.qmr p{margin:7px 0 0;font-size:14.5px;line-height:1.42;color:#a3a3ac}.qmr .qmb{position:relative;flex:none;width:104px;height:138px;margin:-6px -6px 0 0;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}.qmr .qmb canvas{position:absolute;inset:0;width:100%;height:100%}.qmr .qmb .qmlit{animation:qmp 3.6s ease-in-out infinite}@keyframes qmp{50%{opacity:.42}}
+.qmr>small{display:block;margin:4px 0 -10px;text-align:right;font-size:12px;color:#85858d}.qmr>div:not(.qmt){display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin-top:14px;font-size:15.5px}.qmr>div>b{font-weight:650}.qmr>div>span{text-align:right;font-size:14px;color:#a9a9b4}.qmr u{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.qmr u i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2aa892,#3fe6c8);transform-origin:0 50%}.qmr.in u i{animation:qmw .9s cubic-bezier(.2,.8,.2,1) .15s backwards}@keyframes qmw{from{transform:scaleX(0)}}
+.qmc{margin:0 0 10px;padding:16px 18px;border-radius:22px;background:linear-gradient(130deg,rgba(143,179,255,.18),rgba(143,179,255,.05));box-shadow:inset 0 0 0 1px rgba(143,179,255,.25)}.qmc h2{margin:0;font-size:24px;letter-spacing:-.02em}.qmc p{margin:5px 0 0;font-size:15px;line-height:1.45;color:#c6cad6}
+.xbs .xbe.qmo{right:60px}
+/* a short screen with large letters: the start button matters more than four zeros */
+@media(max-height:625px){body:has(.qmc) #main .xrs4{display:none}}
+@media(prefers-reduced-motion:reduce){.qmr .qmb .qmlit,.qmg.in,.wknt.qmn,.qmr.in u i,.wsr:has(.qmg.in)::before{animation:none}.wsr:has(.qmg.in)::before{display:none}}
+</style>`);
+
+/* 66. Reminders that keep their word. The finish screen promises one for the next workout, so it is set for the next three
+       training days (the app may stay closed until then) and it comes at its time, even early in the morning. */
+const rmHm = t => { const [h, m] = String(t).split(':').map(Number); return hm(h * 60 + (m || 0)) };
+/* a little before the person usually starts: the middle one of the last five starts */
+function rmTime() { const T = Object.keys(S.days).filter(k => k > addDays(today(), -60) && S.days[k].start && setsDone(S.days[k])).sort().slice(-5).map(k => { const t = new Date(S.days[k].start), m = t.getHours() * 60 + t.getMinutes(); return m < 240 ? m + 1440 : m }).sort((a, b) => a - b); if (!T.length) return '';
+  const m = T[T.length >> 1], q = Math.max(300, Math.min(1320, Math.round((m - (m < 600 ? 30 : 60)) / 15) * 15)); return pad(q / 60 | 0) + ':' + pad(q % 60) }
+/* the app may move the time with the habit only as long as the person has not picked one */
+function rmAuto() { const w = NOT().workout, t = rmTime(); if (!t) return 0; w.auto = 1; if (w.t === t) return 0; w.t = t; return 1 }
+const rmPlanned = k => (wkDays() || WDDEF[+(CU().goal && CU().goal.days) || 3] || [0, 2, 4]).includes(wkdOf(k));
+function rmText(k) { const r = S.cfg.routines.find(x => x.id === suggest(k)); if (!r || !r.ex.length) return 'Today: your workout.'; const nm = r.name === 'My workout' ? 'your workout' : r.name[0].toUpperCase() + r.name.slice(1);
+  if (qmGapOn(k).v) return `Today: ${nm}. An easy start is ready, so it feels good to be back.`;
+  const m = estDay(k, { rt: r.id, ex: r.ex.map(x => Object.assign({}, x, { sets: Array(num(x.sets) || 3).fill({}) })) }), ld = Object.keys(S.days).filter(x => x < k && setsDone(S.days[x])).sort().pop() || '', G = r.ex.map(x => { try { return qmAim(x, k, ld) } catch (e) { return null } }).filter(x => x && x.go), a = G.slice(0, 3).find(x => x.ever) || G[0];
+  return `Today: ${nm} · about ${m} min.${a ? ` Waiting for you: ${a.n}, ${qmNum(a)}.` : ''}` }
+schedule = function () { if (!(Bridge && Bridge.nudge)) return; const N = NOT(), td = today(), out = [], put = (s, k, t, ch, a, b, go, p) => { const x = hm2ms(new Date(k + 'T00:00'), t); return x > Date.now() + 6e4 && out.push([s, x, ch, a, b, go, p]) };
+  if (N.workout.on) { if (N.workout.auto && rmAuto()) saveCu(); for (let i = 0, n = 0; i < 22 && n < 3; i++) { const k = addDays(td, i), d = day(k); if (rmPlanned(k) && !(d.start || setsDone(d) || d.rt && !isLift(d.rt)) && put([0, 5, 6][n], k, N.workout.t, 'workout', TONE('Ready when you are', 'Let\'s go!', 'Training day'), rmText(k), 'work', 1)) n++ } }
+  /* by the evening a step count from this morning is old, so no number that may have changed is sent */
+  if (N.steps.on && !PF_().noSteps && [...Array(8)].some((_, i) => num(day(addDays(td, -i)).steps) > 0) && num(day(td).steps) < stepsGoal() * .6) put(1, td, N.steps.t, 'steps', TONE('A short walk tonight?', 'Steps check!', 'Steps'), 'A 15-minute walk adds about 1,600 steps. Tap to see where you are today.', 'body', 2);
+  if (N.move.on) [...Array(4)].some((_, i) => { const k = addDays(td, i); return wkdOf(k) < 5 && ['11:00', '15:30'].some(t => put(2, k, t, 'move', TONE('Time for a stretch', 'Stand-up break!', 'Move break'), 'Stand, reach overhead and walk for two minutes. Your back will thank you.', 'body', 4)) });
+  /* the story covers Monday to Sunday, so it can be set as soon as the week has a workout in it */
+  if (N.weekly.on) { const k = addDays(td, 6 - wkdOf(td)), D = [...Array(7)].map((_, i) => S.days[addDays(k, -i)]).filter(d => d && setsDone(d) > 0), v = D.reduce((a, d) => a + volOf(d), 0); if (D.length) put(3, k, '18:00', 'weekly', TONE('Your week is ready', 'Your week in review!', 'Weekly story'), `${D.length} session${D.length === 1 ? '' : 's'}${v > 0 ? ', ' + (v < 1000 ? big(Math.round(v)) + ' kg' : r1(v / 1000) + ' tonnes') + ' lifted' : ''}. Tap to see your story.`, 'story', 3) }
+  if (N.card.on && FL().opened !== td) put(4, td, '20:00', 'card', 'Your card for today', 'One quick card, picked from how you trained.', 'floor', 5);
+  const per = {}, keep = out.filter(x => x[2] === 'workout' || !inQuiet(x[1])).sort((a, b) => a[6] - b[6]).filter(x => { const q = new Date(x[1]).toDateString(); return (per[q] = (per[q] || 0) + 1) <= N.cap }), sig = LANG() + JSON.stringify(keep); if (sig === schedule.last) return; schedule.last = sig;
+  for (let s = 0; s < 7; s++) { const x = keep.find(y => y[0] === s); try { if (x) Bridge.nudge(s, x[1], x[2], trS(x[3]), trS(x[4]), x[5]); else Bridge.nudgeOff(s) } catch (e) {} } };
+NCAT.find(c => c[0] === 'steps')[2] = 'An easy way to add some in the evening. Skipped if you were close to your goal when you last opened the app.';
+/* settings: the smart time first, a few common ones, and any other time from the phone's own clock */
+{const _n = notifSheet; notifSheet = function () { _n.apply(this, arguments); const p = $('#pane'), w = NOT().workout, c = p && p.querySelector('.xnr .xchips2'), i = p && p.querySelector('p.small'); if (!p) return; if (i && Bridge) { i.textContent = `Only what you choose, at most ${NOT().cap} a day. In quiet hours only your workout reminder can come.`; trUI(i.parentNode) }
+  if (!c) return; const T = ['07:30', '12:30', '18:30'], u = rmTime(), own = !w.auto && !T.includes(w.t); c.innerHTML = `${u ? `<button class="${w.auto ? 'on' : ''}" data-a="ntime" data-v="auto"><span>Smart</span> · <span>${esc(rmHm(u))}</span></button>` : ''}${T.map(x => `<button class="${!w.auto && w.t === x ? 'on' : ''}" data-a="ntime" data-v="${x}">${esc(rmHm(x))}</button>`).join('')}<label class="${own ? 'on' : ''}"><span>${own ? esc(rmHm(w.t)) : 'Other time'}</span><input type="time" id="rmti" value="${esc(w.t)}" aria-label="Other time"></label>`; if (w.auto && u) c.insertAdjacentHTML('afterend', '<span style="margin-top:9px">A little before you usually start.</span>'); trUI(c.parentNode) } }
+window.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-a=ntime],[data-a=ntog]'); if (!b) return; const w = NOT().workout, v = b.dataset.v;
+  if (b.dataset.a === 'ntog') { if (v === 'workout' && !w.on && !w.own) rmAuto(); return }
+  if (v !== 'auto') { delete w.auto; w.own = 1; return } ev.stopImmediatePropagation(); ev.preventDefault(); delete w.own; rmAuto(); saveCu(); schedule(); notifSheet() }, true);
+document.addEventListener('change', ev => { const t = ev.target; if (!t || t.id !== 'rmti' || !/^\d\d:\d\d/.test(t.value)) return; const w = NOT().workout; delete w.auto; w.own = 1; w.t = t.value.slice(0, 5); saveCu(); schedule(); notifSheet() });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.xnr .xchips2 button,.xnr .xchips2 label{height:40px}.xnr .xchips2 label{position:relative;display:flex;align-items:center;padding:0 11px;border-radius:14px;font-weight:700;font-size:12.5px;color:var(--ink);background:var(--gl),#08080a;box-shadow:var(--gsh);overflow:hidden}.xnr .xchips2 label.on{background:linear-gradient(100deg,#8fb3ff,#b79cff);color:#0b0b12}.xnr .xchips2 label span,.xnr .xchips2 button span{display:inline;margin:0;font:inherit;color:inherit}.xnr .xchips2 label input{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;opacity:0}.xnr .xchips2 label input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+</style>`);
 
 /* 98. Places. A redraw never moves the page, every page remembers where you were, and Back goes to where you came from.
        Loaded last, so its render wrapper is the outermost one. */
